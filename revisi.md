@@ -7302,3 +7302,14 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html) & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Bump 3-titik PWA ke **`v3.9.14`**.
 
 > **Hasil Verifikasi:** Teruji langsung pada 4 PDF SK 2026 nyata (`SK PPID 2026 - Rev II` 11/11 pegawai, `SK Tim IT 2026` 11/11 pegawai, `SK Arsip Perkara 2026` 4/4 pegawai, `SK Alih Arsip ke Media 2026` 5/5 pegawai) serta seluruh suite `npm test` lolos dengan 0 kegagalan pada rilis `v3.9.14`.
+
+
+---
+
+## REVISI TAHAP 166: NOMOR URUT OTOMATIS DAFTAR ANGGOTA SK & PELAKSANA SOP (`v3.9.15`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/view_sk.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk.html): Mengganti ikon generik pada daftar **Susunan Anggota Tim & Peran** (`tempMembers`) serta menambahkan badge nomor urut (`1`, `2`, `3`, ...) pada panel kuning **Perlu Dicek Admin** (`skUnmatchedMembers`) dengan font `font-mono` yang dinamis mengikuti perubahan daftar.
+- [`modules/sop/view_sop.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sop/view_sop.html): Menyelaraskan badge nomor urut otomatis pada daftar **Susunan Pelaksana SOP** (`sopPelaksanaTerpilih`) dan panel kuning **Pelaksana Perlu Dicek Admin** (`sopUnmatchedPelaksana`).
+- [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan asersi template nomor urut SK & SOP, bump 3-titik PWA ke **`v3.9.15`**, serta lulus penuh `npm test`.

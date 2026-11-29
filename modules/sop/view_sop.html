@@ -368,10 +368,15 @@
                         <i class="fa-solid fa-circle-exclamation text-amber-400"></i>
                         <span>Pelaksana Berikut Belum Cocok Otomatis dengan Database Pegawai / Grup — Pilih Manual atau Abaikan:</span>
                       </div>
-                      <div v-for="uItem in sopUnmatchedPelaksana" :key="uItem.uid" class="p-2.5 bg-slate-950/80 border border-amber-500/30 rounded-xl flex flex-col sm:flex-row sm:items-center gap-2">
-                        <div class="flex-1 min-w-0">
-                          <div class="text-xs font-bold text-amber-200 truncate">{{ uItem.source_nama }}</div>
-                          <div class="text-[10px] text-slate-400 truncate">{{ uItem.source_jabatan }} • Peran: <span class="text-amber-300 font-semibold">{{ uItem.peran }}</span></div>
+                      <div v-for="(uItem, uIdx) in sopUnmatchedPelaksana" :key="uItem.uid" class="p-2.5 bg-slate-950/80 border border-amber-500/30 rounded-xl flex flex-col sm:flex-row sm:items-center gap-2">
+                        <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                          <div class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center justify-center text-[11px] font-bold font-mono shrink-0" :title="'Perlu cek #' + (uIdx + 1)">
+                            {{ uIdx + 1 }}
+                          </div>
+                          <div class="flex-1 min-w-0">
+                            <div class="text-xs font-bold text-amber-200 truncate">{{ uItem.source_nama }}</div>
+                            <div class="text-[10px] text-slate-400 truncate">{{ uItem.source_jabatan }} • Peran: <span class="text-amber-300 font-semibold">{{ uItem.peran }}</span></div>
+                          </div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                           <select v-model="uItem.selectedNip" @change="resolveUnmatchedPelaksana(uItem.uid, uItem.selectedNip)" class="max-w-[220px] px-2 py-1.5 bg-slate-900 border border-amber-500/40 rounded-lg text-[11px] text-slate-200 focus:outline-none focus:ring-1 focus:ring-amber-400">
@@ -403,10 +408,9 @@
   
                     <!-- List yang akan di submit -->
                     <div class="space-y-2">
-                        <div v-for="p in sopPelaksanaTerpilih" :key="p.nip" class="flex items-center gap-3 p-3 bg-slate-900 border border-slate-800 rounded-xl transition" :class="isGroupMember(p.nip) ? 'border-emerald-500/30 bg-emerald-950/20 hover:border-emerald-500/60' : 'hover:border-indigo-500/50'">
-                            <div class="w-6 h-6 rounded flex items-center justify-center text-[10px] shrink-0" :class="isGroupMember(p.nip) ? 'bg-emerald-500/20 text-emerald-400' : 'bg-indigo-500/20 text-indigo-400'">
-                                <i v-if="isGroupMember(p.nip)" class="fa-solid fa-users"></i>
-                                <i v-else class="fa-solid fa-user"></i>
+                        <div v-for="(p, pIdx) in sopPelaksanaTerpilih" :key="p.nip" class="flex items-center gap-3 p-3 bg-slate-900 border border-slate-800 rounded-xl transition" :class="isGroupMember(p.nip) ? 'border-emerald-500/30 bg-emerald-950/20 hover:border-emerald-500/60' : 'hover:border-indigo-500/50'">
+                            <div class="w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-bold font-mono shrink-0 border" :class="isGroupMember(p.nip) ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' : 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30'" :title="isGroupMember(p.nip) ? 'Grup Pegawai #' + (pIdx + 1) : 'Pelaksana #' + (pIdx + 1)">
+                                {{ pIdx + 1 }}
                             </div>
                             <div class="flex-1 min-w-0">
                               <div class="font-bold text-slate-200 text-xs truncate flex items-center gap-1.5">
