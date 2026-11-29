@@ -450,7 +450,7 @@
     </transition>
   
     <!-- ===================================== -->
-    <!-- MODAL WHATSAPP BLAST (Per Item) -->
+    <!-- MODAL WHATSAPP OTOMATIS (Per Item) -->
     <!-- ===================================== -->
     <transition enter-active-class="transition-opacity duration-300" enter-from-class="opacity-0" enter-to-class="opacity-100" leave-active-class="transition-opacity duration-200" leave-from-class="opacity-100" leave-to-class="opacity-0">
       <div v-if="showModalWaSop" class="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
@@ -458,7 +458,7 @@
              <div class="flex items-center justify-between p-5 border-b border-slate-800 bg-emerald-500/10 shrink-0">
                 <h3 class="text-lg font-black text-emerald-400 flex items-center gap-3">
                    <i class="fa-brands fa-whatsapp text-2xl"></i>
-                   Kirim Notifikasi SOP
+                   Kirim Notifikasi SOP (WAHA)
                 </h3>
                 <button type="button" @click="showModalWaSop = false" class="text-slate-400 hover:text-rose-400 transition w-8 h-8 flex items-center justify-center bg-slate-800 hover:bg-rose-500/10 rounded-lg">
                    <i class="fa-solid fa-xmark"></i>
@@ -469,13 +469,23 @@
                 <div class="max-h-64 overflow-y-auto custom-scrollbar flex flex-col gap-2 border border-slate-800 rounded-xl p-2 bg-slate-950">
                    
                    <div v-if="waSopTargets.length === 0" class="p-4 text-center text-slate-500 text-xs italic">Belum ada pelaksana yang terdaftar untuk menerima notifikasi.</div>
-                   <div v-for="target in waSopTargets" :key="target.user.nip" class="flex items-center justify-between p-3 bg-slate-900 rounded-lg hover:bg-slate-800 transition">
-                      <div>
-                         <p class="text-xs font-bold text-slate-200">{{ target.user.nama }}</p>
-                         <p class="text-[10px] text-slate-500 font-mono mt-0.5">{{ target.user.no_hp || 'Tidak ada nomor' }}</p>
+                   <div v-for="target in waSopTargets" :key="target.user.nip" class="flex items-center justify-between p-3 bg-slate-900 rounded-lg hover:bg-slate-800 transition gap-2">
+                      <div class="min-w-0 flex-1">
+                         <p class="text-xs font-bold text-slate-200 truncate">{{ target.user.nama }}</p>
+                         <p class="text-[10px] text-slate-500 font-mono mt-0.5 truncate">{{ target.user.no_hp || 'Tidak ada nomor' }}</p>
                       </div>
-                      <a v-if="target.user.no_hp && target.user.no_hp.length >= 9" :href="generateWaSopLink(target.user, target.peran)" target="_blank" @click="markWaSent($event)" class="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1"><i class="fa-solid fa-paper-plane mr-1 pointer-events-none"></i> Kirim WA</a>
-                      <button v-else disabled class="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-500 cursor-not-allowed">No WA Kosong</button>
+                      <div v-if="target.user.no_hp && target.user.no_hp.length >= 9" class="flex items-center gap-1.5 shrink-0">
+                         <button type="button" @click="sendWaSingleSopViaWaha(target.user, target.peran)" :disabled="waSopSendingMap[target.user.nip] === 'sending'" class="px-3 py-1.5 rounded-lg text-[10px] font-bold transition flex items-center gap-1 disabled:opacity-60" :class="waSopSendingMap[target.user.nip] === 'sent' ? 'bg-emerald-700 text-white' : (waSopSendingMap[target.user.nip] === 'error' ? 'bg-rose-600/80 hover:bg-rose-500 text-white' : 'bg-emerald-600 hover:bg-emerald-500 text-white')">
+                            <i v-if="waSopSendingMap[target.user.nip] === 'sending'" class="fa-solid fa-circle-notch fa-spin"></i>
+                            <i v-else-if="waSopSendingMap[target.user.nip] === 'sent'" class="fa-solid fa-check"></i>
+                            <i v-else class="fa-solid fa-paper-plane"></i>
+                            {{ waSopSendingMap[target.user.nip] === 'sending' ? 'Mengirim...' : (waSopSendingMap[target.user.nip] === 'sent' ? 'Terkirim' : 'Kirim WA') }}
+                         </button>
+                         <a :href="generateWaSopLink(target.user, target.peran)" target="_blank" @click="markWaSent($event)" class="p-1.5 rounded-lg text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition" title="Buka WA Manual (Cadangan)">
+                            <i class="fa-solid fa-arrow-up-right-from-square pointer-events-none"></i>
+                         </a>
+                      </div>
+                      <button v-else disabled class="px-3 py-1.5 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-500 cursor-not-allowed shrink-0">No WA Kosong</button>
                    </div>
   
                 </div>
@@ -485,7 +495,7 @@
     </transition>
   
     <!-- ===================================== -->
-    <!-- MODAL WHATSAPP BLAST (Rekap / Bulk) -->
+    <!-- MODAL WHATSAPP OTOMATIS (Rekap / Bulk) -->
     <!-- ===================================== -->
     <transition enter-active-class="transition-opacity duration-300" enter-from-class="opacity-0" enter-to-class="opacity-100" leave-active-class="transition-opacity duration-200" leave-from-class="opacity-100" leave-to-class="opacity-0">
       <div v-if="showModalWaRekapSop" class="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
@@ -493,7 +503,7 @@
              <div class="flex items-start justify-between p-5 border-b border-slate-800 bg-slate-950/50 shrink-0">
                 <div>
                     <h3 class="text-lg font-black text-emerald-400 flex items-center gap-2">
-                       <i class="fa-brands fa-whatsapp"></i> Kirim Rekap SOP (Bulk)
+                       <i class="fa-brands fa-whatsapp"></i> Kirim Rekap SOP (WAHA)
                     </h3>
                     <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">{{ waTargetRekapSopObj ? waTargetRekapSopObj.user.nama : '-' }}</p>
                 </div>
@@ -519,8 +529,13 @@
                 </div>
              </div>
              <div class="p-5 border-t border-slate-800 bg-slate-950/50 shrink-0">
-                <button type="button" @click="sendBulkWaRekapSop" class="w-full py-3.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 transition flex items-center justify-center gap-2 uppercase tracking-wider">
-                   RAKIT & BUKA PESAN WHATSAPP <i class="fa-solid fa-paper-plane"></i>
+                <button type="button" @click="sendBulkWaRekapSop" :disabled="isSendingWaRekapSop" class="w-full py-3.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 transition flex items-center justify-center gap-2 uppercase tracking-wider disabled:opacity-60 disabled:cursor-not-allowed">
+                   <i v-if="isSendingWaRekapSop" class="fa-solid fa-circle-notch fa-spin"></i>
+                   <i v-else class="fa-solid fa-paper-plane"></i>
+                   {{ isSendingWaRekapSop ? 'MENGIRIM VIA WAHA...' : 'Kirim Otomatis via WAHA' }}
+                </button>
+                <button type="button" @click="sendBulkWaRekapSopManual" :disabled="isSendingWaRekapSop" class="w-full mt-2 py-2 text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition text-center">
+                   Buka Manual di WhatsApp Web (Cadangan)
                 </button>
              </div>
           </div>

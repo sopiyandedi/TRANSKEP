@@ -367,7 +367,8 @@ var AUTHENTICATED_RPC_METHODS_ = {
   saveSopData: true,
   acknowledgeSop: true,
   getApelDriveFolderUrl: true,
-  saveApelPosterToDrive: true
+  saveApelPosterToDrive: true,
+  sendDirectWaNotification: true
 };
 
 /**

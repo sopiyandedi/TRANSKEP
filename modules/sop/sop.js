@@ -49,10 +49,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 showModalWaSop: false,
                 waTargetSopObj: null,
                 waSopTargets: [],
+                waSopSendingMap: {},
 
                 showModalWaRekapSop: false,
                 waTargetRekapSopObj: null,
-                waRekapSopSelected: []
+                waRekapSopSelected: [],
+                isSendingWaRekapSop: false
             };
         },
         computed: {
@@ -718,7 +720,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 el.innerHTML = '<i class="fa-solid fa-check mr-1"></i> Terkirim';
             },
             openWaSopBlast(sopId) {
-                this.waTargetSopObj = this.globalState.sopList.find(s => String(s.id) === String(sopId));
+                const list = this.unifiedSopList || (this.globalState && this.globalState.sopList) || [];
+                this.waTargetSopObj = list.find(s => String(s.id) === String(sopId));
                 if(!this.waTargetSopObj) return;
 
                 let pelaksanaArr = this.getParsedPelaksana(this.waTargetSopObj);
@@ -731,27 +734,68 @@ document.addEventListener("DOMContentLoaded", () => {
                     });
                 }
                 this.waSopTargets = finalWaTargets;
+                this.waSopSendingMap = {};
                 this.showModalWaSop = true;
             },
+            buildSopSingleWaMessage(u, peran) {
+                const sopObj = this.waTargetSopObj || {};
+                return "Halo *" + ((u && u.nama) || 'Pegawai') + "*, terdapat pembaharuan Dokumen SOP baru:\n\n" +
+                       "*" + (sopObj.judul_sop || '-') + "*\n" +
+                       "Nomor: " + (sopObj.nomor_sop || '-') + "\n" +
+                       "Peran Anda: " + peran + "\n\n" +
+                       "Harap buka portal *TRANSKEP* untuk membaca dan mengkonfirmasi pemahaman Anda (Acknowledgment):\n" +
+                       "🔗 https://sso.pa-indramayu.go.id/\n\n" +
+                       "Terima kasih.";
+            },
             generateWaSopLink(u, peran) {
-                let phone = String(u.no_hp || '').replace(/[^0-9]/g, '');
+                let phone = String((u && u.no_hp) || '').replace(/[^0-9]/g, '');
                 if(phone.startsWith('0')) phone = '62' + phone.substring(1);
-                
-                const rawMsg = "Halo *" + u.nama + "*, terdapat pembaharuan Dokumen SOP baru:\n\n" +
-                               "*" + this.waTargetSopObj.judul_sop + "*\n" +
-                               "Nomor: " + this.waTargetSopObj.nomor_sop + "\n" +
-                               "Peran Anda: " + peran + "\n\n" +
-                               "Harap buka portal *TRANSKEP* untuk membaca dan mengkonfirmasi pemahaman Anda (Acknowledgment):\n" +
-                               "🔗 https://sso.pa-indramayu.go.id/\n\n" +
-                               "Terima kasih.";
-                               
-                return "https://api.whatsapp.com/send?phone=" + phone + "&text=" + encodeURIComponent(rawMsg);
+                return "https://api.whatsapp.com/send?phone=" + phone + "&text=" + encodeURIComponent(this.buildSopSingleWaMessage(u, peran));
+            },
+            async sendWaSingleSopViaWaha(u, peran) {
+                if (!u || !u.nip) return;
+                if (this.waSopSendingMap[u.nip] === 'sending') return;
+
+                const cleanNo = String(u.no_hp || '').replace(/[^0-9]/g, '');
+                if (cleanNo.length < 9) {
+                    if (window.showNotify) window.showNotify("Nomor Tidak Valid", "Pegawai ini tidak memiliki nomor WhatsApp yang valid.", "error");
+                    return;
+                }
+                const svc = this.SopDataService || window.SopDataService;
+                if (!svc || typeof svc.sendDirectWa !== 'function') {
+                    if (window.showNotify) window.showNotify("Layanan Belum Siap", "Layanan pengiriman WAHA tidak tersedia.", "error");
+                    return;
+                }
+
+                this.waSopSendingMap = { ...this.waSopSendingMap, [u.nip]: 'sending' };
+                const actorNip = (this.globalState && this.globalState.user && this.globalState.user.nip) || localStorage.getItem('transkep_active_nip') || '';
+                const token = localStorage.getItem('transkep_session_token') || '';
+                try {
+                    const res = await svc.sendDirectWa({
+                        phone: cleanNo,
+                        message: this.buildSopSingleWaMessage(u, peran),
+                        kategori: 'sop_satuan',
+                        target_nip: u.nip,
+                        target_nama: u.nama
+                    }, actorNip, token);
+                    if (res && res.status === 'success') {
+                        this.waSopSendingMap = { ...this.waSopSendingMap, [u.nip]: 'sent' };
+                        if (window.showNotify) window.showNotify("WA Terkirim", "Notifikasi SOP berhasil dikirim ke " + u.nama + " via WAHA.", "success");
+                    } else {
+                        this.waSopSendingMap = { ...this.waSopSendingMap, [u.nip]: 'error' };
+                        if (window.showNotify) window.showNotify("Gagal Kirim WA", (res && res.message) ? res.message : "Gagal mengirim lewat WAHA.", "error");
+                    }
+                } catch (err) {
+                    this.waSopSendingMap = { ...this.waSopSendingMap, [u.nip]: 'error' };
+                    if (window.showNotify) window.showNotify("Error Kirim WA", err.message || err.toString(), "error");
+                }
             },
             openWaRekapSopBlast(nip) {
                 this.waTargetRekapSopObj = this.sopRekapData.find(item => String(item.user.nip) === String(nip));
                 if(!this.waTargetRekapSopObj) return;
 
                 this.waRekapSopSelected = this.waTargetRekapSopObj.sopList.map(sop => sop.id);
+                this.isSendingWaRekapSop = false;
                 this.showModalWaRekapSop = true;
             },
             toggleAllWaRekapSop() {
@@ -761,7 +805,23 @@ document.addEventListener("DOMContentLoaded", () => {
                     this.waRekapSopSelected = this.waTargetRekapSopObj.sopList.map(sop => sop.id);
                 }
             },
-            sendBulkWaRekapSop() {
+            buildSopRekapWaMessage() {
+                if (!this.waTargetRekapSopObj) return '';
+                const u = this.waTargetRekapSopObj.user;
+                let msg = "Halo *" + u.nama + "*, berikut adalah daftar Standar Operasional Prosedur (SOP) yang memuat Anda sebagai tim pelaksana:\n\n";
+                let counter = 1;
+                (this.waTargetRekapSopObj.sopList || []).forEach(sop => {
+                    if (this.waRekapSopSelected.includes(sop.id)) {
+                        const peranDetail = this.getPeranDetail(sop, u.nip);
+                        msg += counter + ". *" + sop.judul_sop + "*\n   Nomor: " + sop.nomor_sop + "\n   Peran: " + peranDetail + "\n\n";
+                        counter++;
+                    }
+                });
+                msg += "Harap segera membuka portal *TRANSKEP* untuk mengunduh PDF dan menekan tombol *Telah Dibaca & Dipahami* sebagai bukti kepatuhan (Acknowledgment):\n🔗 https://sso.pa-indramayu.go.id/\n\nTerima kasih.";
+                return msg;
+            },
+            async sendBulkWaRekapSop() {
+                if (this.isSendingWaRekapSop) return;
                 if(!this.waTargetRekapSopObj) return;
                 const u = this.waTargetRekapSopObj.user;
 
@@ -769,7 +829,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if(phone.startsWith('0')) phone = '62' + phone.substring(1);
 
                 if(phone.length < 9) {
-                    if(window.showNotify) window.showNotify("Gagal Membuka WA", "Pegawai ini tidak memiliki nomor WhatsApp yang valid.", "error");
+                    if(window.showNotify) window.showNotify("Gagal Mengirim WA", "Pegawai ini tidak memiliki nomor WhatsApp yang valid.", "error");
                     return;
                 }
 
@@ -778,20 +838,50 @@ document.addEventListener("DOMContentLoaded", () => {
                     return;
                 }
 
-                let msg = "Halo *" + u.nama + "*, berikut adalah daftar Standar Operasional Prosedur (SOP) yang memuat Anda sebagai tim pelaksana:\n\n";
-                let counter = 1;
+                const svc = this.SopDataService || window.SopDataService;
+                if (!svc || typeof svc.sendDirectWa !== 'function') {
+                    if (window.showNotify) window.showNotify("Layanan Belum Siap", "Layanan pengiriman WAHA tidak tersedia.", "error");
+                    return;
+                }
 
-                this.waTargetRekapSopObj.sopList.forEach(sop => {
-                    if (this.waRekapSopSelected.includes(sop.id)) {
-                        let peranDetail = this.getPeranDetail(sop, u.nip);
-                        msg += counter + ". *" + sop.judul_sop + "*\n   Nomor: " + sop.nomor_sop + "\n   Peran: " + peranDetail + "\n\n";
-                        counter++;
+                this.isSendingWaRekapSop = true;
+                const actorNip = (this.globalState && this.globalState.user && this.globalState.user.nip) || localStorage.getItem('transkep_active_nip') || '';
+                const token = localStorage.getItem('transkep_session_token') || '';
+                try {
+                    const res = await svc.sendDirectWa({
+                        phone: phone,
+                        message: this.buildSopRekapWaMessage(),
+                        kategori: 'sop_rekap',
+                        target_nip: u.nip,
+                        target_nama: u.nama
+                    }, actorNip, token);
+
+                    if (res && res.status === 'success') {
+                        this.showModalWaRekapSop = false;
+                        if (window.showNotify) window.showNotify("WA Terkirim Otomatis", "Rekap SOP berhasil dikirim ke " + u.nama + " via WAHA.", "success");
+                    } else {
+                        if (window.showNotify) window.showNotify("Gagal Kirim WA", (res && res.message) ? res.message : "Gagal mengirim rekap SOP via WAHA.", "error");
                     }
-                });
-
-                msg += "Harap segera membuka portal *TRANSKEP* untuk mengunduh PDF dan menekan tombol *Telah Dibaca & Dipahami* sebagai bukti kepatuhan (Acknowledgment):\n🔗 https://sso.pa-indramayu.go.id/\n\nTerima kasih.";
-
-                const waLink = "https://api.whatsapp.com/send?phone=" + phone + "&text=" + encodeURIComponent(msg);
+                } catch (err) {
+                    if (window.showNotify) window.showNotify("Error Kirim WA", err.message || err.toString(), "error");
+                } finally {
+                    this.isSendingWaRekapSop = false;
+                }
+            },
+            sendBulkWaRekapSopManual() {
+                if (!this.waTargetRekapSopObj) return;
+                const u = this.waTargetRekapSopObj.user;
+                let phone = String(u.no_hp || '').replace(/[^0-9]/g, '');
+                if (phone.startsWith('0')) phone = '62' + phone.substring(1);
+                if (phone.length < 9) {
+                    if (window.showNotify) window.showNotify("Gagal Membuka WA", "Pegawai ini tidak memiliki nomor WhatsApp yang valid.", "error");
+                    return;
+                }
+                if (this.waRekapSopSelected.length === 0) {
+                    if (window.showNotify) window.showNotify("Pilih SOP", "Silakan centang minimal 1 SOP untuk dirakit ke dalam pesan.", "warning");
+                    return;
+                }
+                const waLink = "https://api.whatsapp.com/send?phone=" + phone + "&text=" + encodeURIComponent(this.buildSopRekapWaMessage());
                 window.open(waLink, '_blank');
                 this.showModalWaRekapSop = false;
             },

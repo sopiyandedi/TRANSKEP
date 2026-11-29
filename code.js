@@ -1587,6 +1587,49 @@ function sendWhatsAppMessage_(rawPhone, text, metaPayload) {
   }
 }
 
+/**
+ * Mengirimkan notifikasi WhatsApp langsung (Direct Message Universal via n8n + WAHA)
+ * khusus untuk Admin/Operator terotorisasi (modul SK, SOP, dll.).
+ */
+function sendDirectWaNotification(payload, actorNip, clientToken) {
+  try {
+    if (!cekOtorisasiAdminOrOperator(actorNip, clientToken)) {
+      return { status: 'error', message: 'Akses Ditolak: Pengiriman WA otomatis khusus Admin/Operator terotorisasi.' };
+    }
+    if (!payload || typeof payload !== 'object') {
+      return { status: 'error', message: 'Payload pengiriman WA tidak valid.' };
+    }
+
+    const phone = normalizePhone_(payload.phone || payload.nomor_wa || '');
+    const message = String(payload.message || payload.pesan || '').trim();
+    if (!phone || phone.length < 10) {
+      return { status: 'error', message: 'Nomor WhatsApp tujuan tidak valid (minimal 10 digit).' };
+    }
+    if (!message || message.length > 4000) {
+      return { status: 'error', message: 'Isi pesan WhatsApp tidak valid (1–4000 karakter).' };
+    }
+
+    const rlKey = 'wa_direct_' + String(actorNip || '').trim();
+    if (checkRateLimitBlocked_(rlKey, 30)) {
+      return { status: 'error', message: 'Batas pengiriman WA sementara tercapai (maks 30 pesan/menit). Silakan coba lagi 1 menit lagi.' };
+    }
+
+    const res = sendWhatsAppMessage_(phone, message, {
+      jenis_pesan: 'direct',
+      kategori: String(payload.kategori || 'dokumen').trim(),
+      target_nip: String(payload.target_nip || '').trim(),
+      target_nama: String(payload.target_nama || '').trim()
+    });
+
+    if (res && res.status === 'success') {
+      recordRateLimitHit_(rlKey, 30, 60, 60);
+    }
+    return res;
+  } catch (err) {
+    return { status: 'error', message: 'Gagal mengirim WA otomatis: ' + err.toString() };
+  }
+}
+
 // ------------------------------------------
 // 1. AUTENTIKASI & TARIK DATA (CORE)
 // ------------------------------------------
