@@ -718,23 +718,45 @@
     if (stopM !== -1) body = body.slice(0, stopM);
     if (!body || body.trim().length < 15) return [];
 
-    const clauses = body
+    const diktumBlocks = body
       .replace(/\n+/g, ' ')
       .replace(/\s+/g, ' ')
-      .split(/(?=\b(?:Pertama|Kesatu|Kedua|Ketiga|Keempat|Kelima|Keenam)\s*:)|;/)
+      .split(/(?=\b(?:Pertama|Kesatu|Kedua|Ketiga|Keempat|Kelima|Keenam|Ketujuh|Kedelapan)\s*:)/i)
       .map(c => c.trim())
       .filter(Boolean);
 
+    const clauses = [];
+    diktumBlocks.forEach((blk) => {
+      const subParts = blk
+        .split(/;(?!\s*(?:Nama|NIP|Pangkat|Golongan|Gol\.|Jabatan|Unit|Alamat|Nomor|No\.?\s*HP)\s*:)/i)
+        .map(s => s.trim())
+        .filter(Boolean);
+      subParts.forEach((part) => {
+        if (clauses.length > 0 && /\bsebagai\s+berikut\s*$/i.test(clauses[clauses.length - 1])) {
+          clauses[clauses.length - 1] = clauses[clauses.length - 1] + '; ' + part;
+        } else {
+          clauses.push(part);
+        }
+      });
+    });
+
     const isDirectiveClause = (cl) =>
-      /(?:menunjuk|mengangkat|menetapkan|menugaskan|memerintahkan|mempercayakan|saudara|nip\.?\s*\d)/i.test(cl);
+      /(?:menunjuk|mengangkat|menetapkan|menugaskan|memerintahkan|mempercayakan|saudara|nip\.?\s*:?\s*\d|\bnama\s*:)/i.test(cl);
 
     const extractRoleFromClause = (cl) => {
-      const mRole = cl.match(/\bsebagai\s+([^.;\n]+)/i);
+      const mRole = cl.match(/\bsebagai\s+(?!berikut\b|tersebut\b|dimaksud\b|mana\b)([^.;:\n]+)/i);
       if (mRole && mRole[1]) {
         const cleanR = mRole[1]
-          .replace(/\s+(?:terhitung\s+mulai|sejak\s+tanggal|dengan\s+ketentuan).*$/i, '')
+          .replace(/\s+(?:terhitung\s+mulai|sejak\s+tanggal|dengan\s+ketentuan|sebagai\s+berikut).*$/i, '')
           .trim();
         if (cleanR) return formatCleanTitleCase(cleanR);
+      }
+      const mDirectRole = cl.match(/\b(?:Mengangkat|Menunjuk|Menugaskan|Menetapkan)\s+([^.;:\n]+?)(?=\s+(?:di\s+Lingkungan|pada\s+Pengadilan|Pengadilan\s+Agama)|\s*,?\s*sebagai\s+berikut\b|\s+\bNama\s*:)/i);
+      if (mDirectRole && mDirectRole[1]) {
+        const candRole = mDirectRole[1].replace(/[,\s]+$/, '').trim();
+        if (candRole.length >= 3 && !/^(?:saudara|sdra\.?|sdri\.?|sdr\.?|bapak|ibu|pegawai|keputusan|ketua|sekretaris|yang\s+namanya)\b/i.test(candRole)) {
+          return formatCleanTitleCase(candRole);
+        }
       }
       return 'Petugas / Pengelola';
     };
@@ -764,8 +786,10 @@
       const clauseNoTitles = ' ' + stripTitles(clause) + ' ';
       let matchedInClause = 0;
 
-      const nipMatches = clause.match(/\b(19\d{16}|20\d{16})\b/g) || [];
-      nipMatches.forEach((nip18) => {
+      const nipMatches = clause.match(/\b(?:19|20)\d{6}\s*\d{6}\s*\d\s*\d{3}\b/g) || [];
+      nipMatches.forEach((rawNip) => {
+        const nip18 = rawNip.replace(/\s+/g, '');
+        if (!/^\d{18}$/.test(nip18)) return;
         const u = uList.find(x => String(x.nip || '').trim() === nip18);
         if (u) {
           pushMemberRow({ nama: u.nama, nip: u.nip, jabatan_dinas: u.jabatan || '', jabatan_tim: roleLabel });
@@ -784,6 +808,28 @@
             pushMemberRow({ nama: u.nama, nip: u.nip, jabatan_dinas: u.jabatan || '', jabatan_tim: roleLabel });
             matchedInClause++;
           }
+        });
+      }
+
+      if (matchedInClause === 0) {
+        const namaRx = /\bNama\s*:\s*([A-Z][A-Za-z'.,\s-]{2,80}?)(?=\s+(?:NIP\b|N\.I\.P\b|Pangkat\b|Golongan\b|Gol\.?|Jabatan\b|Unit\b|Alamat\b|Nomor\b|No\.?\s*HP\b|Tempat\b|Tgl\b|Tanggal\b)|[;\n]|$)/gi;
+        const namaMatches = [];
+        let nmMatch;
+        while ((nmMatch = namaRx.exec(clause)) !== null) {
+          namaMatches.push(nmMatch);
+        }
+        namaMatches.forEach((m, idx) => {
+          const extractedName = (m[1] || '').replace(/[,\s]+$/, '').trim();
+          if (!extractedName || extractedName.length < 3 || /^(?:yang\s+namanya|keputusan|ketua|pengadilan)/i.test(extractedName)) return;
+          const sliceStart = m.index + m[0].length;
+          const sliceEnd = (idx + 1 < namaMatches.length) ? namaMatches[idx + 1].index : clause.length;
+          const tailSlice = clause.slice(sliceStart, sliceEnd);
+          const mNip = tailSlice.match(/\b((?:19|20)\d{6}\s*\d{6}\s*\d\s*\d{3})\b/);
+          const extractedNip = mNip ? mNip[1].replace(/\s+/g, '') : '';
+          const mJab = tailSlice.match(/\bJabatan\s*:\s*([^;\n]+?)(?=\s+(?:Alamat\b|Nomor\b|No\.?\s*HP\b|Unit\b|Nama\b|Ketiga\b|Keempat\b)|[;\n]|$)/i);
+          const extractedJab = mJab ? mJab[1].replace(/[,\s]+$/, '').trim() : '';
+          pushMemberRow({ nama: extractedName, nip: extractedNip, jabatan_dinas: extractedJab, jabatan_tim: roleLabel });
+          matchedInClause++;
         });
       }
 

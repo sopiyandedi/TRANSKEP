@@ -3540,6 +3540,53 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.strictEqual(diktumMembers158.length, 1, 'Harus mendeteksi tepat Ahmad Fauzi dari diktum tanpa memasukkan Ketua penandatangan');
     assert.strictEqual(diktumMembers158[0].nip, '199105052020121001');
     assert.strictEqual(diktumMembers158[0].jabatan_tim, 'Petugas Pengelola Administrasi Persuratan');
+
+    // 1c. Kasus nyata: SK E-Monev dengan blok biodata vertikal ("sebagai berikut;\nNama : ...\nNIP : ...")
+    const sampleEmonevText = [
+      'KEPUTUSAN KETUA PENGADILAN AGAMA INDRAMAYU',
+      'Nomor : 057/KPA.W10-A2/SK.KU2/I/2026',
+      'TENTANG',
+      'PENGANGKATAN PETUGAS ADMIN E- MONEV PADA PENGADILAN AGAMA INDRAMAYU',
+      'MEMUTUSKAN',
+      'Menetapkan : KEPUTUSAN KETUA PENGADILAN AGAMA INDRAMAYU TENTANG PENGANGKATAN PETUGAS ADMIN E-MONEV PADA PENGADILAN AGAMA INDRAMAYU;',
+      'Kesatu : Mencabut Keputusan Ketua Pengadilan Agama Indramayu, Nomor : 004/KPA.W10-A2/SK.KU2.1/I/2025, Tanggal 2 Januari 2025;',
+      'Kedua : Mengangkat Petugas Admin Sistem Rencana Umum Pengadaan Barang/Jasa Pemerintah (Admi E-Monev) di Lingkungan Pengadilan Agama Indramayu, sebagai berikut;',
+      'Nama : Mohammad Faiz, S.Sy.',
+      'NIP : 198612032025211046',
+      'Golongan : IX',
+      'Jabatan : Penata Layanan Operasional',
+      'Alamat E-Mail : pa.indramayu_ptabdg@yahoo.co.id',
+      'Nomor Handphone : 081228501602',
+      'Ketiga : Petugas Admin Monev Online sebagaimana dimaksud pada Diktum Pertama mempunyai tugas dan kewenangan sebagai berikut :',
+      'Ditetapkan di: Indramayu',
+      'Pada tanggal : 2 Januari 2026',
+      'Ketua,',
+      'Abdul Rosyid'
+    ].join('\n');
+    const emonevUsers = [
+      { nip: '198612032025211046', nama: 'Mohammad Faiz, S.Sy.', jabatan: 'Penata Layanan Operasional', role: 'Pegawai' },
+      { nip: '197001011995031001', nama: 'Abdul Rosyid', jabatan: 'Ketua', role: 'Atasan' }
+    ];
+    const emonevMembers = SkDocParser.extractDiktumMembersFromText(sampleEmonevText, emonevUsers);
+    assert.strictEqual(emonevMembers.length, 1, 'Harus mendeteksi tepat Mohammad Faiz dari blok biodata vertikal tanpa memasukkan Ketua penandatangan');
+    assert.strictEqual(emonevMembers[0].nip, '198612032025211046');
+    assert.strictEqual(emonevMembers[0].match_status, 'matched');
+    assert.notStrictEqual(emonevMembers[0].jabatan_tim, 'Berikut');
+    assert.ok(emonevMembers[0].jabatan_tim.toLowerCase().includes('petugas admin'), 'Peran tim harus diambil dari klausa Mengangkat, bukan sebagai berikut');
+
+    const emonevUnmatched = SkDocParser.extractDiktumMembersFromText(sampleEmonevText, []);
+    assert.strictEqual(emonevUnmatched.length, 1, 'Bila usersList kosong, nama pada blok biodata tetap harus terdeteksi untuk panel cek Admin');
+    assert.strictEqual(emonevUnmatched[0].match_status, 'unmatched');
+    assert.strictEqual(emonevUnmatched[0].source_nama, 'Mohammad Faiz, S.Sy.');
+    assert.strictEqual(emonevUnmatched[0].jabatan_dinas, 'Penata Layanan Operasional');
+    const emonevSplit = SkDocParser.splitMatchedMembersForForm(emonevUnmatched);
+    assert.strictEqual(emonevSplit.unmatched.length, 1, 'splitMatchedMembersForForm harus mengarahkan hasil unmatched ke panel kuning Admin');
+
+    const emonevSpacedNipText = sampleEmonevText.replace('198612032025211046', '19861203 202521 1 046');
+    const emonevSpacedMembers = SkDocParser.extractDiktumMembersFromText(emonevSpacedNipText, emonevUsers);
+    assert.strictEqual(emonevSpacedMembers.length, 1, 'Format NIP berspasi harus tetap cocok ke pegawai');
+    assert.strictEqual(emonevSpacedMembers[0].nip, '198612032025211046');
+
     assert.strictEqual(meta158.tgl_sk, '2026-08-10');
     const pdfRowsPage = SkDocParser.groupPdfTextItemsToRows([
       // Header tabel
@@ -3915,8 +3962,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.12'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.12'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.13'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.13'"));
     assert.ok(core160.includes('w-[80px] h-[102px] md:w-[88px] md:h-[112px]'), 'Header profil harus memakai bingkai pasfoto seimbang 88x112');
     assert.ok(core160.includes('rounded-[10px]') && core160.includes('p-[2px]'), 'Foto profil harus memiliki inner mat frame netral tanpa neon glow ungu');
     assert.ok(pegawaiJs160.includes('const targetW = 240;') && pegawaiJs160.includes('const targetH = 328;'), 'Kompresor avatar harus menyimpan pasfoto vertikal 240x328');
