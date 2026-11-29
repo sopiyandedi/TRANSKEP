@@ -249,23 +249,66 @@
       extra: 'Keterangan'
     };
 
+    const assigned = new Set();
+
+    // Pass 1: Cocokkan kolom spesifik (No, Nama, Jabatan Tim/SK, Jabatan Dinas/Kedinasan)
     headerCells.forEach((hText, cIdx) => {
       const hLow = String(hText || '').toLowerCase().trim();
+      if (!hLow) return;
       if (idxNo === -1 && /^(no|nomor|urut)\b/.test(hLow)) {
         idxNo = cIdx;
         headersObj.no = hText || 'No';
+        assigned.add(cIdx);
       } else if (idxNama === -1 && hLow.includes('nama')) {
         idxNama = cIdx;
         headersObj.nama = hText || 'Nama';
-      } else if (idxTim === -1 && (hLow.includes('tim') || hLow.includes('kedudukan') || hLow.includes('peran') || hLow.includes('penugasan'))) {
+        assigned.add(cIdx);
+      } else if (idxTim === -1 && (
+        hLow.includes('tim') ||
+        hLow.includes('kedudukan') ||
+        hLow.includes('peran') ||
+        hLow.includes('penugasan') ||
+        hLow.includes('dalam sk') ||
+        hLow.includes('kepanitiaan') ||
+        hLow.includes('panitia') ||
+        /\bsk\b/.test(hLow)
+      )) {
         idxTim = cIdx;
         headersObj.jabatan_tim = hText || 'Jabatan Tim';
-      } else if (idxDinas === -1 && (hLow.includes('dinas') || hLow.includes('jabatan') || hLow.includes('pangkat') || hLow.includes('struktural'))) {
+        assigned.add(cIdx);
+      } else if (idxDinas === -1 && (hLow.includes('dinas') || hLow.includes('kedinasan') || hLow.includes('struktural'))) {
         idxDinas = cIdx;
         headersObj.jabatan_dinas = hText || 'Jabatan Dalam Dinas';
-      } else if (idxExtra === -1) {
+        assigned.add(cIdx);
+      }
+    });
+
+    // Pass 2: Fallback untuk kolom "Jabatan" generik / Pangkat & kolom sisa (Keterangan)
+    if (idxDinas === -1) {
+      let jabIdx = headerCells.findIndex((hText, cIdx) => {
+        if (assigned.has(cIdx)) return false;
+        const hLow = String(hText || '').toLowerCase().trim();
+        return hLow.includes('jabatan') && !/pangkat|gol|ket/.test(hLow);
+      });
+      if (jabIdx === -1) {
+        jabIdx = headerCells.findIndex((hText, cIdx) => {
+          if (assigned.has(cIdx)) return false;
+          const hLow = String(hText || '').toLowerCase().trim();
+          return hLow.includes('pangkat');
+        });
+      }
+      if (jabIdx !== -1) {
+        idxDinas = jabIdx;
+        headersObj.jabatan_dinas = headerCells[jabIdx] || 'Jabatan Dalam Dinas';
+        assigned.add(jabIdx);
+      }
+    }
+
+    headerCells.forEach((hText, cIdx) => {
+      if (idxExtra === -1 && !assigned.has(cIdx)) {
         idxExtra = cIdx;
         headersObj.extra = hText || 'Keterangan';
+        assigned.add(cIdx);
       }
     });
 
@@ -294,13 +337,48 @@
         for (let r = 0; r < Math.min(3, trs.length); r++) {
           const cells = Array.from(trs[r].querySelectorAll('th, td')).map(c => (c.textContent || '').replace(/\s+/g, ' ').trim());
           const joined = cells.join(' ').toLowerCase();
-          if (joined.includes('nama') && (joined.includes('jabatan') || joined.includes('kedudukan') || joined.includes('tim') || joined.includes('peran'))) {
+          if (
+            (joined.includes('nama') && (joined.includes('jabatan') || joined.includes('kedudukan') || joined.includes('tim') || joined.includes('peran') || joined.includes('pangkat') || joined.includes('gol') || joined.includes('ket'))) ||
+            (/^(no|nomor)\b/.test(joined) && joined.includes('nama'))
+          ) {
             headerRowIdx = r;
             headerCells = cells;
             break;
           }
         }
         if (headerRowIdx === -1) continue;
+
+        // Tangani header tabel 2 baris (colspan / rowspan, misal JABATAN -> DALAM DINAS | DALAM SK)
+        if (headerRowIdx + 1 < trs.length) {
+          const topCellEls = Array.from(trs[headerRowIdx].querySelectorAll('th, td'));
+          const hasMergedSpan = topCellEls.some(c => {
+            const cs = parseInt((c.getAttribute && c.getAttribute('colspan')) || '1', 10);
+            const rs = parseInt((c.getAttribute && c.getAttribute('rowspan')) || '1', 10);
+            return cs > 1 || rs > 1;
+          });
+          if (hasMergedSpan) {
+            const subCellEls = Array.from(trs[headerRowIdx + 1].querySelectorAll('th, td'));
+            const expandedHeaders = [];
+            let subIdx = 0;
+            topCellEls.forEach(tc => {
+              const cs = Math.max(1, parseInt((tc.getAttribute && tc.getAttribute('colspan')) || '1', 10));
+              const topText = (tc.textContent || '').replace(/\s+/g, ' ').trim();
+              if (cs > 1) {
+                for (let k = 0; k < cs; k++) {
+                  const subEl = subCellEls[subIdx++];
+                  const subText = subEl ? (subEl.textContent || '').replace(/\s+/g, ' ').trim() : '';
+                  expandedHeaders.push(subText || topText);
+                }
+              } else {
+                expandedHeaders.push(topText);
+              }
+            });
+            if (subIdx > 0 && expandedHeaders.length > 0) {
+              headerCells = expandedHeaders;
+              headerRowIdx += 1;
+            }
+          }
+        }
 
         const { idxNo, idxNama, idxDinas, idxTim, idxExtra, headersObj } = mapLampiranColumnIndices(headerCells);
         const extractedRows = [];
@@ -565,63 +643,335 @@
     const rawEntries = [];
     let lastJabatanTim = 'Anggota';
 
-    const buildBounds = (headerTokens) => {
-      // Gabungkan token header yang berdekatan pada sumbu X (jarak <= 18pt) agar "Jabatan Dalam Dinas" jadi 1 kolom
-      const clusters = [];
-      for (let i = 0; i < headerTokens.length; i++) {
-        const tk = headerTokens[i];
-        const prev = clusters[clusters.length - 1];
-        if (prev && (tk.x - prev.endX) <= 18) {
-          prev.text += ' ' + tk.text;
-          prev.endX = Math.max(prev.endX, tk.endX);
+    const joinTokensSmart = (toks) => {
+      if (!toks || toks.length === 0) return '';
+      const sorted = toks.slice().sort((a, b) => a.x - b.x);
+      let out = sorted[0].text;
+      for (let i = 1; i < sorted.length; i++) {
+        const prev = sorted[i - 1];
+        const cur = sorted[i];
+        const gap = cur.x - prev.endX;
+        if (prev.trailSpace || cur.leadSpace || gap >= 1.35) {
+          out += ' ' + cur.text;
         } else {
-          clusters.push({ x: tk.x, endX: tk.endX, text: tk.text });
+          out += cur.text;
         }
       }
-      if (clusters.length < 2) return null;
+      return out.replace(/\s+/g, ' ').trim();
+    };
 
-      const mapped = mapLampiranColumnIndices(clusters.map(c => c.text));
+    const mergeKerningPhrases = (tokens) => {
+      if (!Array.isArray(tokens) || tokens.length === 0) return [];
+      const sorted = tokens.slice().sort((a, b) => a.x - b.x);
+      const phrases = [];
+      for (let i = 0; i < sorted.length; i++) {
+        const tk = sorted[i];
+        const prev = phrases[phrases.length - 1];
+        if (prev && (tk.x - prev.endX) < 1.35 && !prev.trailSpace && !tk.leadSpace) {
+          prev.text += tk.text;
+          prev.endX = Math.max(prev.endX, tk.endX);
+          prev.trailSpace = tk.trailSpace;
+        } else {
+          phrases.push({
+            x: tk.x,
+            endX: tk.endX,
+            text: tk.text,
+            leadSpace: tk.leadSpace,
+            trailSpace: tk.trailSpace
+          });
+        }
+      }
+      return phrases;
+    };
+
+    const clusterHeaderTokens = (tokens, maxGap = 18) => {
+      const phrases = mergeKerningPhrases(tokens);
+      const clusters = [];
+      for (let i = 0; i < phrases.length; i++) {
+        const ph = phrases[i];
+        const prev = clusters[clusters.length - 1];
+        if (prev && (ph.x - prev.endX) <= maxGap) {
+          prev.text += ' ' + ph.text;
+          prev.endX = Math.max(prev.endX, ph.endX);
+        } else {
+          clusters.push({ x: ph.x, endX: ph.endX, text: ph.text });
+        }
+      }
+      return clusters;
+    };
+
+    const isHeaderContinuationRow = (nextRow) => {
+      if (!nextRow || !nextRow.text) return false;
+      const t = nextRow.text.trim();
+      if (/^\d{1,3}\.?\s+\S/.test(t)) return false;
+      if (/\b(?:19|20)\d{6}\s*\d{6}\s*\d\s*\d{3}\b/.test(t)) return false;
+      if (/\b(?:s\.h|s\.ag|s\.sy|m\.h|s\.e|s\.t|s\.m|drs\.)\b/i.test(t)) return false;
+      if (/\b(?:wakil\s+ketua|panitera|sekretaris|kasubag|analis|arsiparis)\b/i.test(t)) return false;
+      return /\b(?:no\.?|nomor|dinas|kedinasan|tim|dalam\s*sk|kepanitiaan|panitia|kedudukan|peran|ket\.?|keterangan|jabatan|pangkat|gol\.?|ruang)\b/i.test(t);
+    };
+
+    const isStopRow = (row) => {
+      const low = (row.text || '').toLowerCase();
+      const firstTokX = row.tokens && row.tokens[0] ? row.tokens[0].x : 0;
+      return (
+        /^(?:ditetapkan\s+di|pada\s+tanggal|lampiran\s+(?:ii|iii|iv|2|3|4)|tembusan|salinan\s+keputusan)\b/i.test(low) ||
+        /^(?:plt\.?\s+|plh\.?\s+|wakil\s+)?(?:ketua|sekretaris)\s+pengadilan\s+agama\b/i.test(low) ||
+        (firstTokX >= 230 && /^(?:ketua|sekretaris)\s*,?\s*$/i.test(low))
+      );
+    };
+
+    const buildBounds = (headerLevels, dataRowsSample) => {
+      if (!Array.isArray(headerLevels) || headerLevels.length === 0) return null;
+      let combined = [];
+      const subClusters = [];
+
+      headerLevels.forEach((lvlClusters, lvlIdx) => {
+        lvlClusters.forEach(c => {
+          combined.push({ ...c, level: lvlIdx });
+          if (lvlIdx > 0 && /\b(?:dinas|kedinasan|tim|dalam\s*sk|kepanitiaan|panitia|kedudukan|peran)\b/i.test(c.text)) {
+            subClusters.push(c);
+          }
+        });
+      });
+
+      if (subClusters.length > 0) {
+        const subMinX = Math.min(...subClusters.map(s => s.x));
+        const subMaxX = Math.max(...subClusters.map(s => s.endX));
+        combined = combined.filter(c => {
+          if (c.level === 0 && /^jabatan(\s+dalam)?$/i.test(c.text.trim())) {
+            return c.endX < (subMinX - 15) || c.x > (subMaxX + 15);
+          }
+          return true;
+        });
+      }
+
+      combined.sort((a, b) => a.x - b.x);
+      if (combined.length < 2) return null;
+
+      const mapped = mapLampiranColumnIndices(combined.map(c => c.text));
       if (mapped.idxNama === -1 && mapped.idxNo === -1) return null;
 
-      // Hitung batas rentang X antarkolom berdasarkan titik tengah antara ujung header kiri dan awal header kanan
-      const cols = clusters.map((c, idx) => {
-        const minX = idx === 0 ? -Infinity : (clusters[idx - 1].endX + c.x) / 2;
-        const maxX = idx === clusters.length - 1 ? Infinity : (c.endX + clusters[idx + 1].x) / 2;
+      const cols = combined.map((c, idx) => {
+        let minX = idx === 0 ? -Infinity : (combined[idx - 1].endX + c.x) / 2;
+        let maxX = idx === combined.length - 1 ? Infinity : (c.endX + combined[idx + 1].x) / 2;
         let role = 'extra';
         if (idx === mapped.idxNo) role = 'no';
         else if (idx === mapped.idxNama) role = 'nama';
         else if (idx === mapped.idxDinas) role = 'dinas';
         else if (idx === mapped.idxTim) role = 'tim';
-        return { idx, minX, maxX, x: c.x, role, headerText: c.text };
+        return { idx, minX, maxX, x: c.x, endX: c.endX, role, headerText: c.text };
       });
+
+      // Kalibrasi batas kolom No | Nama saat header NAMA rata tengah di kolom lebar
+      if (cols.length >= 2 && cols[0].role === 'no' && cols[1].role === 'nama') {
+        const cappedBound = Math.min(cols[0].maxX, cols[0].endX + 8);
+        cols[0].maxX = cappedBound;
+        cols[1].minX = cappedBound;
+
+        if (Array.isArray(dataRowsSample) && dataRowsSample.length > 0) {
+          const rightLimit = cols[2] ? cols[2].minX : Infinity;
+          let maxNoEndX = -Infinity;
+          let minNamaX = Infinity;
+          for (let i = 0; i < dataRowsSample.length; i++) {
+            const phrases = mergeKerningPhrases(dataRowsSample[i].tokens || []);
+            for (let j = 0; j < phrases.length; j++) {
+              const ph = phrases[j];
+              if (/^\d{1,3}\.?$/.test(ph.text) && ph.x <= cols[0].endX + 12) {
+                if (ph.endX > maxNoEndX) maxNoEndX = ph.endX;
+              } else if (!/^\d{1,3}\.?$/.test(ph.text) && ph.x > cols[0].endX && ph.x < rightLimit) {
+                if (ph.x < minNamaX) minNamaX = ph.x;
+              }
+            }
+          }
+          if (maxNoEndX > -Infinity && minNamaX < Infinity && minNamaX > maxNoEndX + 2) {
+            const dataBound = (maxNoEndX + minNamaX) / 2;
+            cols[0].maxX = dataBound;
+            cols[1].minX = dataBound;
+          }
+        }
+      }
+
       return cols;
     };
 
-    const assignTokenToCol = (cols, tokenX) => {
+    const assignTokenToCol = (cols, tokenCenterX) => {
       for (let i = 0; i < cols.length; i++) {
-        if (tokenX >= cols[i].minX && tokenX < cols[i].maxX) {
+        if (tokenCenterX >= cols[i].minX && tokenCenterX < cols[i].maxX) {
           return cols[i].role;
         }
       }
       return cols[cols.length - 1].role;
     };
 
+    const isNipText = (s) => {
+      const clean = String(s || '').trim();
+      if (!clean) return false;
+      return /^NIP\.?\s*[\d\s.-]{6,}/i.test(clean) || /^\d{18}$/.test(clean.replace(/\s+/g, ''));
+    };
+
+    const flushPageRows = (pageTableRows) => {
+      if (!pageTableRows || pageTableRows.length === 0) return;
+
+      const anchors = [];
+      for (let i = 0; i < pageTableRows.length; i++) {
+        const r = pageTableRows[i];
+        if (r.cNama && !isNipText(r.cNama)) {
+          const lastAnchorIdx = anchors.length > 0 ? anchors[anchors.length - 1] : -1;
+          const isWrappedNama = !r.hasValidNo && lastAnchorIdx >= 0 && !r.cDinas && !r.cTim &&
+            !/[,]/.test(r.cNama) && (pageTableRows[lastAnchorIdx].y - r.y) <= 18;
+          if (!isWrappedNama) {
+            anchors.push(i);
+          }
+        } else if (r.hasValidNo && !r.cNama && r.cDinas) {
+          const lastAnchorIdx = anchors.length > 0 ? anchors[anchors.length - 1] : -1;
+          const prevAnchor = lastAnchorIdx >= 0 ? pageTableRows[lastAnchorIdx] : null;
+          const belongsToPrevNamedRow = prevAnchor && prevAnchor.cNama && !prevAnchor.hasValidNo && (prevAnchor.y - r.y) <= 16 &&
+            !pageTableRows.slice(lastAnchorIdx + 1, i).some(mid => mid.hasValidNo);
+          if (!belongsToPrevNamedRow) {
+            anchors.push(i);
+          }
+        }
+      }
+
+      if (anchors.length === 0) return;
+
+      const groups = anchors.map(() => []);
+
+      for (let j = 0; j < anchors[0]; j++) {
+        if ((pageTableRows[j].y - pageTableRows[anchors[0]].y) <= 40) {
+          groups[0].push(pageTableRows[j]);
+        }
+      }
+
+      for (let a = 0; a < anchors.length - 1; a++) {
+        const aIdx = anchors[a];
+        const nextIdx = anchors[a + 1];
+        groups[a].push(pageTableRows[aIdx]);
+
+        let minSplit = aIdx;
+        for (let k = aIdx + 1; k < nextIdx; k++) {
+          const rk = pageTableRows[k];
+          if ((pageTableRows[aIdx].y - rk.y) > 20) break;
+          if (isNipText(rk.cNama) || (rk.cNama && !isNipText(rk.cNama) && !rk.cDinas && !rk.cTim && !rk.hasValidNo)) {
+            minSplit = k;
+          } else {
+            break;
+          }
+        }
+
+        let bestSplit = minSplit;
+        let maxGap = -Infinity;
+        for (let m = minSplit; m < nextIdx; m++) {
+          const gap = pageTableRows[m].y - pageTableRows[m + 1].y;
+          if (gap >= maxGap) {
+            maxGap = gap;
+            bestSplit = m;
+          }
+        }
+
+        for (let k = aIdx + 1; k <= bestSplit; k++) {
+          groups[a].push(pageTableRows[k]);
+        }
+        for (let k = bestSplit + 1; k < nextIdx; k++) {
+          groups[a + 1].push(pageTableRows[k]);
+        }
+      }
+
+      const lastA = anchors[anchors.length - 1];
+      const lastGroup = groups[groups.length - 1];
+      lastGroup.push(pageTableRows[lastA]);
+      let prevY = pageTableRows[lastA].y;
+      for (let k = lastA + 1; k < pageTableRows.length; k++) {
+        if ((prevY - pageTableRows[k].y) <= 28) {
+          lastGroup.push(pageTableRows[k]);
+          prevY = pageTableRows[k].y;
+        } else {
+          break;
+        }
+      }
+
+      groups.forEach(g => {
+        const namaParts = [];
+        const dinasParts = [];
+        const timParts = [];
+        let nipDigits = '';
+
+        g.forEach(r => {
+          if (r.cNama) {
+            if (isNipText(r.cNama)) {
+              const digits = r.cNama.replace(/\D/g, '');
+              if (digits.length === 18) nipDigits = digits;
+            } else {
+              namaParts.push(r.cNama);
+            }
+          }
+          if (r.cDinas) dinasParts.push(r.cDinas);
+          if (r.cTim) timParts.push(r.cTim);
+        });
+
+        const nama = namaParts.join(' ').replace(/\s+/g, ' ').trim();
+        const jabDinas = dinasParts.join(' ').replace(/\s+/g, ' ').trim();
+        let roleTim = timParts.join(' ').replace(/\s+/g, ' ').trim();
+        if (roleTim) lastJabatanTim = roleTim;
+        else roleTim = lastJabatanTim;
+
+        if (nama || jabDinas) {
+          rawEntries.push({
+            nama,
+            nip: nipDigits,
+            jabatan_dinas: jabDinas,
+            jabatan_tim: roleTim || 'Anggota'
+          });
+        }
+      });
+    };
+
     let stopped = false;
     for (let pIdx = 0; pIdx < pagesRows.length && !stopped; pIdx++) {
       const rows = pagesRows[pIdx] || [];
+      const pageTableRows = [];
+
       for (let rIdx = 0; rIdx < rows.length; rIdx++) {
         const row = rows[rIdx];
         const low = row.text.toLowerCase();
 
-        // Cek apakah baris ini adalah header tabel Lampiran
+        // Cek apakah baris ini adalah header tabel Lampiran (termasuk header 2 baris)
         const isHeaderCandidate =
-          (low.includes('nama') && (low.includes('jabatan') || low.includes('kedudukan') || low.includes('tim') || low.includes('peran'))) ||
+          (low.includes('nama') && (
+            low.includes('jabatan') || low.includes('kedudukan') || low.includes('tim') ||
+            low.includes('peran') || low.includes('pangkat') || low.includes('gol') ||
+            low.includes('ket') || /\bno\.?\b|\bnomor\b/.test(low)
+          )) ||
           (/^(no|nomor)\b/i.test(low) && low.includes('nama'));
 
         if (isHeaderCandidate) {
-          const parsedLayout = buildBounds(row.tokens);
+          const headerLevels = [clusterHeaderTokens(row.tokens)];
+          let absorbedOffsets = 0;
+          for (let offset = 1; offset <= 2 && (rIdx + offset) < rows.length; offset++) {
+            const nextRow = rows[rIdx + offset];
+            if ((row.y - nextRow.y) <= 38 && isHeaderContinuationRow(nextRow)) {
+              headerLevels.push(clusterHeaderTokens(nextRow.tokens));
+              absorbedOffsets = offset;
+            } else {
+              break;
+            }
+          }
+
+          const dataStartIdx = rIdx + absorbedOffsets + 1;
+          const dataSample = [];
+          for (let s = dataStartIdx; s < Math.min(rows.length, dataStartIdx + 15); s++) {
+            if (isStopRow(rows[s])) break;
+            dataSample.push(rows[s]);
+          }
+
+          const parsedLayout = buildBounds(headerLevels, dataSample);
           if (parsedLayout) {
+            if (pageTableRows.length > 0) {
+              flushPageRows(pageTableRows);
+              pageTableRows.length = 0;
+            }
             colLayout = parsedLayout;
+            rIdx += absorbedOffsets;
             continue;
           }
         }
@@ -629,17 +979,12 @@
         if (!colLayout) continue;
 
         // Lewati nomor baris kolom jika Word mencetak baris angka header "1  2  3  4" tepat di bawah header tabel
-        if (rawEntries.length === 0 && /^1\s+2(\s+3)?(\s+4)?(\s+5)?$/.test(row.text)) {
+        if (pageTableRows.length === 0 && rawEntries.length === 0 && /^1\s+2(\s+3)?(\s+4)?(\s+5)?$/.test(row.text)) {
           continue;
         }
 
         // Hentikan bila masuk blok tanda tangan atau Lampiran II setelah tabel anggota sudah ditemukan
-        const firstTokX = row.tokens[0] ? row.tokens[0].x : 0;
-        if (rawEntries.length > 0 && (
-          /^(?:ditetapkan\s+di|pada\s+tanggal|lampiran\s+(?:ii|iii|iv|2|3|4)|tembusan|salinan\s+keputusan)\b/i.test(low) ||
-          /^(?:plt\.?\s+|plh\.?\s+|wakil\s+)?(?:ketua|sekretaris)\s+pengadilan\s+agama\b/i.test(low) ||
-          (firstTokX >= 230 && /^(?:ketua|sekretaris)\s*,?\s*$/i.test(low))
-        )) {
+        if ((rawEntries.length > 0 || pageTableRows.length > 0) && isStopRow(row)) {
           stopped = true;
           break;
         }
@@ -649,57 +994,36 @@
           continue;
         }
 
-        // Petakan token baris ini ke kolom (no, nama, dinas, tim)
+        // Petakan frasa baris ini ke kolom berdasarkan titik tengah X
         const buckets = { no: [], nama: [], dinas: [], tim: [], extra: [] };
-        for (let t = 0; t < row.tokens.length; t++) {
-          const tk = row.tokens[t];
-          const colRole = assignTokenToCol(colLayout, tk.x);
-          buckets[colRole].push(tk.text);
+        const phrases = mergeKerningPhrases(row.tokens || []);
+        for (let t = 0; t < phrases.length; t++) {
+          const ph = phrases[t];
+          const centerX = (ph.x + ph.endX) / 2;
+          const colRole = assignTokenToCol(colLayout, centerX);
+          buckets[colRole].push(ph);
         }
 
-        const cNo = buckets.no.join(' ').trim();
-        const cNama = buckets.nama.join(' ').trim();
-        const cDinas = buckets.dinas.join(' ').trim();
-        const cTim = buckets.tim.join(' ').trim();
+        const cNo = joinTokensSmart(buckets.no);
+        const cNama = joinTokensSmart(buckets.nama);
+        const cDinas = joinTokensSmart(buckets.dinas);
+        const cTim = joinTokensSmart(buckets.tim);
+        const cExtra = joinTokensSmart(buckets.extra);
 
-        const hasValidNo = /^\d{1,3}\.?$/.test(cNo);
-        const lastEntry = rawEntries[rawEntries.length - 1];
-
-        // Kasus 1: Baris lanjutan NIP di bawah nama dalam sel yang sama ("NIP. 198..."), meski kolom jabatan ikut word-wrap sejajar
-        if (!hasValidNo && lastEntry && /^NIP\.?\s*[\d\s.-]{8,}/i.test(cNama)) {
-          const nipDigits = cNama.replace(/\D/g, '');
-          if (nipDigits.length === 18) lastEntry.nip = nipDigits;
-          if (cDinas) lastEntry.jabatan_dinas = [lastEntry.jabatan_dinas, cDinas].filter(Boolean).join(' ').trim();
-          if (cTim) lastEntry.jabatan_tim = [lastEntry.jabatan_tim, cTim].filter(Boolean).join(' ').trim();
-          continue;
-        }
-
-        // Kasus 2: Baris sambungan word-wrap di dalam kolom Jabatan Dinas / Nama / Tim (tidak ada nomor urut)
-        if (!hasValidNo && lastEntry && !cNama && (cDinas || cTim)) {
-          if (cDinas) lastEntry.jabatan_dinas = [lastEntry.jabatan_dinas, cDinas].filter(Boolean).join(' ').trim();
-          if (cTim) lastEntry.jabatan_tim = [lastEntry.jabatan_tim, cTim].filter(Boolean).join(' ').trim();
-          continue;
-        }
-
-        // Kasus 3: Sambungan baris kedua dari Nama panjang tanpa nomor baru, bila tidak ada jabatan baru dan bukan nama bertitel baru
-        if (!hasValidNo && lastEntry && cNama && !cDinas && !cTim && rawEntries.length > 0 && !/[,]/.test(cNama)) {
-          lastEntry.nama = [lastEntry.nama, cNama].filter(Boolean).join(' ').trim();
-          continue;
-        }
-
-        if (cNama || cDinas) {
-          let roleTim = cTim;
-          if (roleTim) lastJabatanTim = roleTim;
-          else roleTim = lastJabatanTim;
-
-          rawEntries.push({
-            nama: cNama,
-            nip: '',
-            jabatan_dinas: cDinas,
-            jabatan_tim: roleTim || 'Anggota'
+        if (cNo || cNama || cDinas || cTim || cExtra) {
+          pageTableRows.push({
+            y: row.y,
+            cNo,
+            cNama,
+            cDinas,
+            cTim,
+            cExtra,
+            hasValidNo: /^\d{1,3}\.?$/.test(cNo)
           });
         }
       }
+
+      flushPageRows(pageTableRows);
     }
 
     return rawEntries.map(r => autoMatchPegawaiRow({ ...r }, usersList));

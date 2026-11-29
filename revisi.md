@@ -7280,3 +7280,25 @@ Pada SK penunjukan langsung tanpa tabel lampiran (seperti `SK penyusunan laporan
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html) & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Bump 3-titik PWA ke **`v3.9.13`**.
 
 > **Hasil Verifikasi:** Seluruh suite `npm test` lolos dengan 0 kegagalan pada rilis `v3.9.13`.
+
+
+---
+
+## REVISI TAHAP 165: PERBAIKAN PARSER TABEL LAMPIRAN HEADER MULTI-BARIS & SEL RATA TENGAH VERTIKAL (`v3.9.14`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Akar Masalah
+Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `JABATAN` → `DALAM DINAS | DALAM SK` pada SK PPID 2026) dan tata letak sel rata tengah vertikal/horizontal:
+1. Header 2 baris hanya dibaca baris pertamanya (`No | NAMA | Ket.`), sehingga sub-kolom `DALAM DINAS` dan `DALAM SK` bocor menjadi baris data sampah, sementara header `DALAM SK`, `KEDINASAN`, dan `KEPANITERAAN` belum dikenali.
+2. Header `NAMA` yang rata tengah di kolom lebar menarik batas pemisah `No | Nama` ke kanan, sehingga nama pegawai rata kiri tertangkap ke kolom `No`.
+3. Teks sel yang rata tengah vertikal (muncul sedikit di atas/bawah baris nama) dan token kerning terpecah membuat jabatan dinas/tim terpotong atau tertukar antarbaris pegawai.
+
+### 2. Rincian Perubahan
+- [`modules/sk/sk_doc_parser.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_doc_parser.js):
+  - Memperluas `mapLampiranColumnIndices()` (2-pass matching untuk `DALAM SK`, `KEDINASAN`, `KEPANITERAAN`, dll.).
+  - Memperbarui `parseHtmlTablesForLampiran()` untuk mendukung header tabel HTML `.docx` 2 baris (`colspan`/`rowspan`).
+  - Meningkatkan `extractLampiranMembersFromPdfPages()` dengan deteksi header multi-baris, penggabungan frasa kerning (`joinTokensSmart` & `mergeKerningPhrases`), kalibrasi batas kolom `No | Nama` berbasis data, penugasan kolom berbasis titik tengah X, serta pengelompokan baris berbasis jangkar Nama + celah Y terbesar antarbaris tabel.
+- [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan pengujian regresi untuk tabel header 2 baris PDF (pola SK PPID) dan tabel HTML `.docx` `colspan`/`rowspan`, serta menyelaraskan versi PWA `v3.9.14`.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html) & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Bump 3-titik PWA ke **`v3.9.14`**.
+
+> **Hasil Verifikasi:** Teruji langsung pada 4 PDF SK 2026 nyata (`SK PPID 2026 - Rev II` 11/11 pegawai, `SK Tim IT 2026` 11/11 pegawai, `SK Arsip Perkara 2026` 4/4 pegawai, `SK Alih Arsip ke Media 2026` 5/5 pegawai) serta seluruh suite `npm test` lolos dengan 0 kegagalan pada rilis `v3.9.14`.
