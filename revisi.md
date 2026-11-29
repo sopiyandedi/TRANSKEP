@@ -7313,3 +7313,14 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 - [`modules/sk/view_sk.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk.html): Mengganti ikon generik pada daftar **Susunan Anggota Tim & Peran** (`tempMembers`) serta menambahkan badge nomor urut (`1`, `2`, `3`, ...) pada panel kuning **Perlu Dicek Admin** (`skUnmatchedMembers`) dengan font `font-mono` yang dinamis mengikuti perubahan daftar.
 - [`modules/sop/view_sop.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sop/view_sop.html): Menyelaraskan badge nomor urut otomatis pada daftar **Susunan Pelaksana SOP** (`sopPelaksanaTerpilih`) dan panel kuning **Pelaksana Perlu Dicek Admin** (`sopUnmatchedPelaksana`).
 - [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan asersi template nomor urut SK & SOP, bump 3-titik PWA ke **`v3.9.15`**, serta lulus penuh `npm test`.
+
+
+---
+
+## REVISI TAHAP 167: RINGKAS LABEL KOLOM UPLOAD DOKUMEN SK & SOP (`v3.9.16`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/view_sk.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk.html): Menghapus teks `(PDF / Word Auto-Fill)` pada label kolom upload menjadi `Dokumen SK *bisa tarik PDF atau Word+PDF` agar tetap 1 baris dan sejajar dengan kolom Penanggung Jawab SK.
+- [`modules/sop/view_sop.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sop/view_sop.html): Menyelaraskan label kolom upload menjadi `Dokumen SOP *bisa tarik PDF atau Word+PDF`.
+- [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambah asersi label ringkas, bump 3-titik PWA ke **`v3.9.16`**, & lulus `npm test`.
