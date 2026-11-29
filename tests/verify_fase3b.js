@@ -3627,6 +3627,105 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.strictEqual(split158.unmatched.length, 1, '1 nama luar harus ditandai Kuning perlu cek Admin');
     assert.strictEqual(split158.unmatched[0].source_nama, 'Pihak Eksternal KPKNL');
 
+    // 2b. Kasus nyata: Tabel Lampiran header 2 baris (JABATAN -> DALAM DINAS | DALAM SK),
+    //     header NAMA rata tengah, sel rata tengah vertikal, & kerning terpecah (pola SK PPID)
+    const pdfRowsPpid = SkDocParser.groupPdfTextItemsToRows([
+      mkItem(369, 748.5, 'JABATAN', 55),
+      mkItem(84, 733.7, 'No', 15),
+      mkItem(181, 733.7, 'NAMA', 34),
+      mkItem(526, 733.7, 'Ket.', 24),
+      mkItem(302, 722.1, 'DALAM DINAS', 82),
+      mkItem(419, 722.1, 'DALAM', 41),
+      mkItem(464, 722.1, 'SK', 16),
+      // Baris 1: rata tengah vertikal ("Dewan" di atas nama, "Pertimbangan" di bawah nama) + kerning split
+      mkItem(402, 693.0, 'Dewan', 36),
+      mkItem(83, 686.5, '1.', 10),
+      mkItem(111, 686.5, 'Drs. Abdu', 42),
+      mkItem(153.2, 686.5, 'l Rosyid, M.H.', 65),
+      mkItem(295, 686.5, 'Ketua', 32),
+      mkItem(536, 686.5, '-', 4),
+      mkItem(402, 680.0, 'Pertimbangan', 75),
+      // Baris 2: Asep Abdul Azis ("Pejabat Pengelola / Informasi dan / Dokumentasi / (PPID)" & "Panitera Muda / Hukum")
+      mkItem(402, 545.6, 'Pejabat Pengelola', 93),
+      mkItem(295, 532.8, 'Panitera Muda', 80),
+      mkItem(402, 532.8, 'Informasi dan', 75),
+      mkItem(83, 526.3, '2.', 10),
+      mkItem(111, 526.3, 'Asep Abdul Azis, S.H.I.', 124),
+      mkItem(536, 526.3, '-', 4),
+      mkItem(295, 519.8, 'Hukum', 41),
+      mkItem(402, 519.8, 'Dokumentasi', 72),
+      mkItem(402, 506.9, '(PPID)', 32),
+      // Blok tanda tangan
+      mkItem(396, 212.9, 'Ketua,', 35),
+      mkItem(396, 147.4, 'Zulkifli', 45)
+    ]);
+    const ppidUsers = [
+      { nip: '196604071993031006', nama: 'Drs. Abdul Rosyid, M.H.', jabatan: 'Ketua', role: 'User' },
+      { nip: '198407212007041001', nama: 'Asep Abdul Azis, S.H.I.', jabatan: 'Panitera Muda Hukum', role: 'User' }
+    ];
+    const extractedPpid = SkDocParser.extractLampiranMembersFromPdfPages([pdfRowsPpid], ppidUsers);
+    assert.strictEqual(extractedPpid.length, 2, 'Harus mengekstrak tepat 2 anggota dari header 2 baris tanpa menelan TTD');
+    assert.strictEqual(extractedPpid[0].nip, '196604071993031006');
+    assert.strictEqual(extractedPpid[0].jabatan_dinas, 'Ketua');
+    assert.strictEqual(extractedPpid[0].jabatan_tim, 'Dewan Pertimbangan');
+    assert.strictEqual(extractedPpid[1].nip, '198407212007041001');
+    assert.strictEqual(extractedPpid[1].jabatan_dinas, 'Panitera Muda Hukum');
+    assert.strictEqual(extractedPpid[1].jabatan_tim, 'Pejabat Pengelola Informasi dan Dokumentasi (PPID)');
+
+    // 2c. HTML Word (.docx) dengan colspan="2" & rowspan="2" pada header tabel Lampiran
+    const prevDomParser = global.DOMParser;
+    try {
+      const makeCell = (text, attrs = {}) => ({
+        textContent: text,
+        getAttribute: (k) => attrs[k] || null,
+        querySelectorAll: () => []
+      });
+      const makeRow = (cells) => ({
+        querySelectorAll: (sel) => (sel.includes('td') || sel.includes('th') ? cells : [])
+      });
+      const fakeTable = {
+        querySelectorAll: (sel) => {
+          if (sel === 'tr') {
+            return [
+              makeRow([
+                makeCell('No', { rowspan: '2' }),
+                makeCell('NAMA', { rowspan: '2' }),
+                makeCell('JABATAN', { colspan: '2' }),
+                makeCell('Ket.', { rowspan: '2' })
+              ]),
+              makeRow([
+                makeCell('DALAM DINAS'),
+                makeCell('DALAM SK')
+              ]),
+              makeRow([
+                makeCell('1.'),
+                makeCell('Agus Salim, S.H.I.'),
+                makeCell('Sekretaris'),
+                makeCell('Atasan PPID'),
+                makeCell('-')
+              ])
+            ];
+          }
+          return [];
+        }
+      };
+      global.DOMParser = function () {
+        this.parseFromString = () => ({
+          querySelectorAll: (sel) => (sel === 'table' ? [fakeTable] : [])
+        });
+      };
+      const htmlParsedPpid = SkDocParser.parseHtmlTablesForLampiran('<table></table>', [
+        { nip: '198001012005011001', nama: 'Agus Salim, S.H.I.', jabatan: 'Sekretaris', role: 'User' }
+      ]);
+      assert.ok(htmlParsedPpid && htmlParsedPpid.rows.length === 1, 'HTML tabel 2-baris harus melewati baris sub-header');
+      assert.strictEqual(htmlParsedPpid.rows[0].nip, '198001012005011001');
+      assert.strictEqual(htmlParsedPpid.rows[0].jabatan_dinas, 'Sekretaris');
+      assert.strictEqual(htmlParsedPpid.rows[0].jabatan_tim, 'Atasan PPID');
+    } finally {
+      if (prevDomParser === undefined) delete global.DOMParser;
+      else global.DOMParser = prevDomParser;
+    }
+
     // 3. Proteksi PDF PKCS#7 & Pengaman Tidak Merusak TTE BSrE Eksisting
     const signerCtx158 = vm.createContext({
       console,
@@ -3962,8 +4061,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.13'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.13'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.14'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.14'"));
     assert.ok(core160.includes('w-[80px] h-[102px] md:w-[88px] md:h-[112px]'), 'Header profil harus memakai bingkai pasfoto seimbang 88x112');
     assert.ok(core160.includes('rounded-[10px]') && core160.includes('p-[2px]'), 'Foto profil harus memiliki inner mat frame netral tanpa neon glow ungu');
     assert.ok(pegawaiJs160.includes('const targetW = 240;') && pegawaiJs160.includes('const targetH = 328;'), 'Kompresor avatar harus menyimpan pasfoto vertikal 240x328');
