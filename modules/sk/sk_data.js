@@ -57,6 +57,26 @@ const SkDataService = {
   },
 
   /**
+   * Mengirimkan notifikasi WA otomatis (WAHA Direct Message Universal via n8n Gateway)
+   * @param {Object} payload - { phone, message, kategori, target_nip, target_nama }
+   * @param {string} userNip - NIP pengirim (Admin/Operator)
+   * @param {string} token - Token sesi aktif
+   * @returns {Promise<Object>} Respon server { status, data, message }
+   */
+  sendDirectWa(payload, userNip, token) {
+    const authToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('transkep_session_token') : '') || '';
+    return new Promise((resolve, reject) => {
+      if (typeof google === 'undefined' || !google.script || !google.script.run) {
+        return reject(new Error("Koneksi google.script.run tidak tersedia."));
+      }
+      google.script.run
+        .withSuccessHandler((res) => resolve(res))
+        .withFailureHandler((err) => reject(err))
+        .sendDirectWaNotification(payload, userNip, authToken);
+    });
+  },
+
+  /**
    * TAHAP 81: Menyimpan data SK ke Cloud Firestore 100% mandiri
    * Mengunggah berkas PDF fisik ke Google Drive via GAS hanya jika ada file baru
    * @param {Object} payload - Data form SK, susunan tim members, dan fileBase64

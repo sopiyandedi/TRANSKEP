@@ -150,10 +150,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 showModalWaSk: false,
                 waTargetSkObj: null,
                 waSkTargets: [],
+                waSkSendingMap: {},
                 
                 showModalWaPegawaiSk: false,
                 waTargetPegawaiObj: null,
                 waPegawaiSkSelected: [],
+                isSendingWaPegawaiSk: false,
                 firestoreSks: [],
                 isFirebaseConnected: false
             };
@@ -861,32 +863,73 @@ document.addEventListener("DOMContentLoaded", () => {
                     });
                 }
                 this.waSkTargets = finalWaTargets;
+                this.waSkSendingMap = {};
                 this.showModalWaSk = true;
             },
-            generateWaLinkSk(pns, peranAktual) {
-                const cleanNo = String(pns.no_hp).replace(/[^0-9]/g, "");
-                const formattedNo = cleanNo.startsWith("0") ? "62" + cleanNo.slice(1) : cleanNo;
-                
+            buildSkSingleWaMessage(pns, peranAktual) {
                 let sapaan = "Bapak/Ibu";
-                let cleanNip = String(pns.nip).replace(/[^0-9]/g, '');
+                const cleanNip = String((pns && pns.nip) || '').replace(/[^0-9]/g, '');
                 if (cleanNip.length === 18) {
                     if (cleanNip.charAt(14) === '1') sapaan = "Bapak";
                     else if (cleanNip.charAt(14) === '2') sapaan = "Ibu";
                 }
-                
-                const pesanWa = "Yth. " + sapaan + " *" + pns.nama + "*,\n\n" +
-                                "Kami informasikan bahwa Anda telah ditetapkan sebagai *" + peranAktual + "* ke dalam *" + this.waTargetSkObj.judul_sk + "*.\n\n" +
-                                "Mohon mengunduh & mempelajari surat keputusan resmi melalui tautan PDF berikut:\n" + this.waTargetSkObj.link_drive + "\n\n" +
-                                "🔗 *Portal TRANSKEP:* https://sso.pa-indramayu.go.id/\n\n" +
-                                "Terima Kasih.\n_Sistem Kepegawaian TRANSKEP_";
-                                
-                return "https://api.whatsapp.com/send?phone=" + formattedNo + "&text=" + encodeURIComponent(pesanWa);
+                const skObj = this.waTargetSkObj || {};
+                const noSk = (skObj.no_sk && skObj.no_sk !== '-') ? ("\nNomor: " + skObj.no_sk) : "";
+                return "Yth. " + sapaan + " *" + ((pns && pns.nama) || 'Pegawai') + "*,\n\n" +
+                       "Kami informasikan bahwa Anda telah ditetapkan sebagai *" + peranAktual + "* ke dalam:\n*" + (skObj.judul_sk || '-') + "*" + noSk + "\n\n" +
+                       "Silakan membuka portal *TRANSKEP* untuk membaca/mengunduh PDF SK resmi serta menekan tombol *Telah Dibaca & Dipahami*:\n" +
+                       "🔗 https://sso.pa-indramayu.go.id/\n\n" +
+                       "Terima Kasih.\n_Sistem Kepegawaian TRANSKEP_";
+            },
+            generateWaLinkSk(pns, peranAktual) {
+                const cleanNo = String((pns && pns.no_hp) || '').replace(/[^0-9]/g, "");
+                const formattedNo = cleanNo.startsWith("0") ? "62" + cleanNo.slice(1) : cleanNo;
+                return "https://api.whatsapp.com/send?phone=" + formattedNo + "&text=" + encodeURIComponent(this.buildSkSingleWaMessage(pns, peranAktual));
+            },
+            async sendWaSingleSkViaWaha(pns, peranAktual) {
+                if (!pns || !pns.nip) return;
+                if (this.waSkSendingMap[pns.nip] === 'sending') return;
+
+                const cleanNo = String(pns.no_hp || '').replace(/[^0-9]/g, "");
+                if (cleanNo.length < 9) {
+                    if (window.showNotify) window.showNotify("Nomor Tidak Valid", "Nomor WA pegawai tidak ditemukan/valid.", "error");
+                    return;
+                }
+                const svc = this.SkDataService || window.SkDataService;
+                if (!svc || typeof svc.sendDirectWa !== 'function') {
+                    if (window.showNotify) window.showNotify("Layanan Belum Siap", "Layanan pengiriman WAHA tidak tersedia.", "error");
+                    return;
+                }
+
+                this.waSkSendingMap = { ...this.waSkSendingMap, [pns.nip]: 'sending' };
+                const actorNip = (this.globalState && this.globalState.user && this.globalState.user.nip) || localStorage.getItem('transkep_active_nip') || '';
+                const token = localStorage.getItem('transkep_session_token') || '';
+                try {
+                    const res = await svc.sendDirectWa({
+                        phone: cleanNo,
+                        message: this.buildSkSingleWaMessage(pns, peranAktual),
+                        kategori: 'sk_satuan',
+                        target_nip: pns.nip,
+                        target_nama: pns.nama
+                    }, actorNip, token);
+                    if (res && res.status === 'success') {
+                        this.waSkSendingMap = { ...this.waSkSendingMap, [pns.nip]: 'sent' };
+                        if (window.showNotify) window.showNotify("WA Terkirim", "Notifikasi SK berhasil dikirim ke " + pns.nama + " via WAHA.", "success");
+                    } else {
+                        this.waSkSendingMap = { ...this.waSkSendingMap, [pns.nip]: 'error' };
+                        if (window.showNotify) window.showNotify("Gagal Kirim WA", (res && res.message) ? res.message : "Gagal mengirim lewat WAHA.", "error");
+                    }
+                } catch (err) {
+                    this.waSkSendingMap = { ...this.waSkSendingMap, [pns.nip]: 'error' };
+                    if (window.showNotify) window.showNotify("Error Kirim WA", err.message || err.toString(), "error");
+                }
             },
             openWaPegawaiModal(nip) {
                 this.waTargetPegawaiObj = this.groupedSkPegawaiData.find(p => p.nip === nip);
                 if(!this.waTargetPegawaiObj) return;
                 
                 this.waPegawaiSkSelected = this.waTargetPegawaiObj.skList.map(sk => sk.id);
+                this.isSendingWaPegawaiSk = false;
                 this.showModalWaPegawaiSk = true;
             },
             toggleWaPegawaiCheckAll() {
@@ -896,38 +939,81 @@ document.addEventListener("DOMContentLoaded", () => {
                     this.waPegawaiSkSelected = this.waTargetPegawaiObj.skList.map(sk => sk.id);
                 }
             },
-            executeWaPegawai() {
+            buildSkRekapWaMessage() {
+                if (!this.waTargetPegawaiObj) return '';
+                let pesan = "Yth. Bapak/Ibu *" + this.waTargetPegawaiObj.nama + "*,\n\nKami informasikan bahwa Anda telah ditetapkan ke dalam daftar Surat Keputusan (SK) berikut:\n\n";
+                let counter = 1;
+                (this.waTargetPegawaiObj.skList || []).forEach(sk => {
+                    if (this.waPegawaiSkSelected.includes(sk.id)) {
+                        const noSkText = (sk.no_sk && sk.no_sk !== '-') ? ("\n   Nomor: " + sk.no_sk) : "";
+                        pesan += counter + ". *" + sk.judul_sk + "*" + noSkText + "\n   Peran: *" + sk.peran + "*\n\n";
+                        counter++;
+                    }
+                });
+                pesan += "Silakan membuka portal *TRANSKEP* untuk mengunduh/membaca PDF SK resmi dan menekan tombol *Telah Dibaca & Dipahami*:\n🔗 https://sso.pa-indramayu.go.id/\n\nTerima Kasih.\n_Sistem Kepegawaian TRANSKEP_";
+                return pesan;
+            },
+            async executeWaPegawai() {
+                if (this.isSendingWaPegawaiSk) return;
+                if (!this.waTargetPegawaiObj) return;
                 if(this.waPegawaiSkSelected.length === 0) {
                     if(window.showNotify) window.showNotify("Peringatan", "Pilih minimal 1 SK untuk dikirimkan.", "error"); 
                     return;
                 }
           
-                if(!this.waTargetPegawaiObj.no_hp || this.waTargetPegawaiObj.no_hp.length < 9) {
+                const cleanNo = String(this.waTargetPegawaiObj.no_hp || '').replace(/[^0-9]/g, "");
+                if(cleanNo.length < 9) {
                     if(window.showNotify) window.showNotify("Nomor Tidak Valid", "Nomor WA pegawai tidak ditemukan/valid.", "error"); 
                     return;
                 }
-          
-                let pesan = "Yth. Bapak/Ibu *" + this.waTargetPegawaiObj.nama + "*,\n\nKami informasikan bahwa Anda telah ditetapkan ke dalam Beberapa SK sebagai berikut:\n\n";
-                
-                let counter = 1;
-                this.waTargetPegawaiObj.skList.forEach(sk => {
-                    if (this.waPegawaiSkSelected.includes(sk.id)) {
-                        pesan += counter + ". SK *" + sk.judul_sk + "* sebagai *" + sk.peran + "*\n";
-                        pesan += "Mohon mengunduh & mempelajari surat keputusan melalui tautan PDF berikut:\n" + sk.link_drive + "\n\n";
-                        counter++;
+
+                const svc = this.SkDataService || window.SkDataService;
+                if (!svc || typeof svc.sendDirectWa !== 'function') {
+                    if (window.showNotify) window.showNotify("Layanan Belum Siap", "Layanan pengiriman WAHA tidak tersedia.", "error");
+                    return;
+                }
+
+                this.isSendingWaPegawaiSk = true;
+                const actorNip = (this.globalState && this.globalState.user && this.globalState.user.nip) || localStorage.getItem('transkep_active_nip') || '';
+                const token = localStorage.getItem('transkep_session_token') || '';
+                try {
+                    const res = await svc.sendDirectWa({
+                        phone: cleanNo,
+                        message: this.buildSkRekapWaMessage(),
+                        kategori: 'sk_rekap',
+                        target_nip: this.waTargetPegawaiObj.nip,
+                        target_nama: this.waTargetPegawaiObj.nama
+                    }, actorNip, token);
+
+                    if (res && res.status === 'success') {
+                        const targetNama = this.waTargetPegawaiObj.nama;
+                        this.showModalWaPegawaiSk = false;
+                        if(window.showNotify) window.showNotify("WA Terkirim Otomatis", "Rekap SK berhasil dikirim ke " + targetNama + " via WAHA.", "success");
+                    } else {
+                        if(window.showNotify) window.showNotify("Gagal Kirim WA", (res && res.message) ? res.message : "Gagal mengirim rekap SK via WAHA.", "error");
                     }
-                });
-          
-                pesan += "🔗 *Portal TRANSKEP:* https://sso.pa-indramayu.go.id/\n\nTerima Kasih.\n_Sistem Kepegawaian TRANSKEP_";
-          
-                const cleanNo = this.waTargetPegawaiObj.no_hp.replace(/[^0-9]/g, "");
+                } catch (err) {
+                    if(window.showNotify) window.showNotify("Error Kirim WA", err.message || err.toString(), "error");
+                } finally {
+                    this.isSendingWaPegawaiSk = false;
+                }
+            },
+            executeWaPegawaiManual() {
+                if (!this.waTargetPegawaiObj) return;
+                if (this.waPegawaiSkSelected.length === 0) {
+                    if (window.showNotify) window.showNotify("Peringatan", "Pilih minimal 1 SK untuk dikirimkan.", "error");
+                    return;
+                }
+                const cleanNo = String(this.waTargetPegawaiObj.no_hp || '').replace(/[^0-9]/g, "");
+                if (cleanNo.length < 9) {
+                    if (window.showNotify) window.showNotify("Nomor Tidak Valid", "Nomor WA pegawai tidak ditemukan/valid.", "error");
+                    return;
+                }
                 const formattedNo = cleanNo.startsWith("0") ? "62" + cleanNo.slice(1) : cleanNo;
-                const waUrl = "https://api.whatsapp.com/send?phone=" + formattedNo + "&text=" + encodeURIComponent(pesan);
-                
+                const waUrl = "https://api.whatsapp.com/send?phone=" + formattedNo + "&text=" + encodeURIComponent(this.buildSkRekapWaMessage());
                 window.open(waUrl, "_blank");
                 this.showModalWaPegawaiSk = false;
-                
-                if(window.showNotify) window.showNotify("WhatsApp Dibuka", "Silakan klik tombol kirim di aplikasi WhatsApp Anda.", "success");
+                if (window.showNotify) window.showNotify("WhatsApp Dibuka", "Silakan klik tombol kirim di aplikasi WhatsApp Anda.", "success");
             },
 
             // ==========================================

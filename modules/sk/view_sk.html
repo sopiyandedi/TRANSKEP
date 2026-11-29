@@ -440,46 +440,52 @@
         </div>
       </transition>
   
-      <!-- MODAL KIRIM WA MANUAL -->
+      <!-- MODAL KIRIM WA OTOMATIS (WAHA) -->
       <transition enter-active-class="transition-opacity duration-300" enter-from-class="opacity-0" enter-to-class="opacity-100" leave-active-class="transition-opacity duration-200" leave-from-class="opacity-100" leave-to-class="opacity-0">
         <div v-if="showModalWaSk" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[250] flex items-center justify-center p-4">
           <div class="w-full max-w-2xl glass border border-slate-800 p-6 rounded-3xl shadow-2xl transform transition-transform duration-300 scale-100 flex flex-col max-h-[80vh]">
             <div class="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0 mb-4">
               <div>
-                <h3 class="text-lg font-bold text-emerald-400"><i class="fa-brands fa-whatsapp mr-2"></i> Kirim Notifikasi WA Secara Manual</h3>
+                <h3 class="text-lg font-bold text-emerald-400"><i class="fa-brands fa-whatsapp mr-2"></i> Kirim Notifikasi WA Otomatis (WAHA)</h3>
                 <p class="text-[10px] text-slate-400 mt-1 truncate max-w-[300px]">{{ waTargetSkObj ? waTargetSkObj.judul_sk : '-' }}</p>
               </div>
               <button @click="showModalWaSk = false" class="text-slate-400 hover:text-slate-100"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             
-            <p class="text-xs text-slate-400 mb-4 leading-relaxed">Untuk menghindari blokir browser pada fitur "Kirim Berantai", silakan klik tombol WA di sebelah kanan setiap nama secara manual. Sistem sudah membuatkan pesan dan menyisipkan tautan PDF-nya!</p>
+            <p class="text-xs text-slate-400 mb-4 leading-relaxed">Klik tombol <strong class="text-emerald-300">Kirim WA</strong> untuk mengirim pesan otomatis melalui WAHA Gateway yang mengarahkan pegawai ke Portal TRANSKEP.</p>
   
             <div class="flex-1 overflow-y-auto space-y-2 custom-scrollbar pr-1 mb-4">
                <div v-if="waSkTargets.length === 0" class="p-4 text-center text-slate-500 text-xs italic">Belum ada pegawai yang masuk dalam target SK ini.</div>
-               <div v-for="target in waSkTargets" :key="target.user.nip" class="flex items-center justify-between p-3 bg-slate-900/40 rounded-xl border border-slate-800 transition hover:border-slate-600">
-                  <div class="flex-1 min-w-0 pr-3">
+               <div v-for="target in waSkTargets" :key="target.user.nip" class="flex items-center justify-between p-3 bg-slate-900/40 rounded-xl border border-slate-800 transition hover:border-slate-600 gap-2">
+                  <div class="flex-1 min-w-0 pr-2">
                      <div class="text-sm font-bold text-slate-200 truncate">{{ target.user.nama }}</div>
                      <div class="text-[10px] text-slate-400 truncate mt-0.5">Peran: <span class="text-indigo-300 font-semibold">{{ target.peran }}</span> | WA: {{ target.user.no_hp || 'Kosong' }}</div>
                   </div>
-                  <div>
-                      <a v-if="target.user.no_hp && target.user.no_hp.length >= 9" :href="generateWaLinkSk(target.user, target.peran)" target="_blank" @click="markWaSent($event)" class="px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500 border border-emerald-500/30 hover:border-emerald-500 text-emerald-400 hover:text-white rounded-lg transition text-xs font-bold flex items-center shadow-sm whitespace-nowrap">
-                         <i class="fa-brands fa-whatsapp mr-1.5 text-sm pointer-events-none"></i> Kirim WA
+                  <div v-if="target.user.no_hp && target.user.no_hp.length >= 9" class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" @click="sendWaSingleSkViaWaha(target.user, target.peran)" :disabled="waSkSendingMap[target.user.nip] === 'sending'" class="px-3 py-1.5 rounded-lg transition text-xs font-bold flex items-center shadow-sm whitespace-nowrap border disabled:opacity-60" :class="waSkSendingMap[target.user.nip] === 'sent' ? 'bg-emerald-600 border-emerald-500 text-white' : (waSkSendingMap[target.user.nip] === 'error' ? 'bg-rose-500/20 hover:bg-rose-500 border-rose-500/40 text-rose-300 hover:text-white' : 'bg-emerald-500/20 hover:bg-emerald-500 border-emerald-500/30 hover:border-emerald-500 text-emerald-400 hover:text-white')">
+                         <i v-if="waSkSendingMap[target.user.nip] === 'sending'" class="fa-solid fa-circle-notch fa-spin mr-1.5 text-xs"></i>
+                         <i v-else-if="waSkSendingMap[target.user.nip] === 'sent'" class="fa-solid fa-check mr-1.5 text-xs"></i>
+                         <i v-else class="fa-brands fa-whatsapp mr-1.5 text-sm"></i>
+                         {{ waSkSendingMap[target.user.nip] === 'sending' ? 'Mengirim...' : (waSkSendingMap[target.user.nip] === 'sent' ? 'Terkirim' : 'Kirim WA') }}
+                      </button>
+                      <a :href="generateWaLinkSk(target.user, target.peran)" target="_blank" @click="markWaSent($event)" class="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 rounded-lg transition text-xs" title="Buka WA Manual (Cadangan)">
+                         <i class="fa-solid fa-arrow-up-right-from-square pointer-events-none"></i>
                       </a>
-                      <span v-else class="text-[10px] text-rose-500 italic px-2">No WA Tidak Valid</span>
                   </div>
+                  <span v-else class="text-[10px] text-rose-500 italic px-2 shrink-0">No WA Tidak Valid</span>
                </div>
             </div>
           </div>
         </div>
       </transition>
   
-      <!-- MODAL KIRIM WA REKAP PEGAWAI -->
+      <!-- MODAL KIRIM WA REKAP PEGAWAI (WAHA) -->
       <transition enter-active-class="transition-opacity duration-300" enter-from-class="opacity-0" enter-to-class="opacity-100" leave-active-class="transition-opacity duration-200" leave-from-class="opacity-100" leave-to-class="opacity-0">
         <div v-if="showModalWaPegawaiSk" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[260] flex items-center justify-center p-4">
           <div class="w-full max-w-xl glass border border-slate-800 p-6 rounded-3xl shadow-2xl transform transition-transform duration-300 scale-100 flex flex-col max-h-[80vh]">
             <div class="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0 mb-4">
               <div>
-                <h3 class="text-lg font-bold text-emerald-400"><i class="fa-brands fa-whatsapp mr-2"></i> Kirim Rekap SK Pegawai (Bulk)</h3>
+                <h3 class="text-lg font-bold text-emerald-400"><i class="fa-brands fa-whatsapp mr-2"></i> Kirim Rekap SK Pegawai (WAHA)</h3>
                 <p class="text-[10px] font-bold text-slate-300 mt-1 truncate max-w-[300px] uppercase">{{ waTargetPegawaiObj ? waTargetPegawaiObj.nama : '-' }}</p>
               </div>
               <button @click="showModalWaPegawaiSk = false" class="text-slate-400 hover:text-slate-100"><i class="fa-solid fa-xmark text-lg"></i></button>
@@ -502,8 +508,13 @@
                </label>
             </div>
   
-            <button @click="executeWaPegawai" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2 tracking-wider shrink-0 uppercase text-xs">
-              Rakit & Buka Pesan WhatsApp <i class="fa-solid fa-paper-plane ml-1"></i>
+            <button type="button" @click="executeWaPegawai" :disabled="isSendingWaPegawaiSk" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2 tracking-wider shrink-0 uppercase text-xs disabled:opacity-60 disabled:cursor-not-allowed">
+              <i v-if="isSendingWaPegawaiSk" class="fa-solid fa-circle-notch fa-spin"></i>
+              <i v-else class="fa-solid fa-paper-plane"></i>
+              {{ isSendingWaPegawaiSk ? 'MENGIRIM VIA WAHA...' : 'Kirim Otomatis via WAHA' }}
+            </button>
+            <button type="button" @click="executeWaPegawaiManual" :disabled="isSendingWaPegawaiSk" class="w-full mt-2 py-2 text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition text-center shrink-0">
+              Buka Manual di WhatsApp Web (Cadangan)
             </button>
           </div>
         </div>

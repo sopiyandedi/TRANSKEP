@@ -487,6 +487,49 @@ const parseResp = (r) => JSON.parse(r._raw);
 assert.strictEqual(parseResp(gasSandbox.handleApiPost_({ action: 'call', method: 'getFirebaseCustomToken', args: [] })).status, 'error');
 assert.strictEqual(parseResp(gasSandbox.handleApiPost_({ action: 'call', method: 'checkInfraSecrets', args: ['199002022015012002', pegA.token], nip: '199002022015012002', token: pegA.token })).status, 'error');
 assert.strictEqual(parseResp(gasSandbox.handleApiPost_({ action: 'call', method: 'getDriveFileBlob', args: [idCutiPrivate] })).status, 'error');
+
+// Tahap 168: RPC & RBAC gate sendDirectWaNotification (Admin/Operator only -> WA Direct Message Universal)
+assert.strictEqual(parseResp(gasSandbox.handleApiPost_({ action: 'call', method: 'sendDirectWaNotification', args: [{ phone: '081234567890', message: 'Halo' }] })).status, 'error', 'Anonymous sendDirectWaNotification must be blocked');
+const dwPegResp = parseResp(gasSandbox.handleApiPost_({
+  action: 'call',
+  method: 'sendDirectWaNotification',
+  args: [{ phone: '081234567890', message: 'Halo' }, '199002022015012002', pegA.token],
+  nip: '199002022015012002',
+  token: pegA.token
+}));
+assert.strictEqual(dwPegResp.status, 'error', 'Pegawai must be blocked from sendDirectWaNotification');
+const dwBadPhone = parseResp(gasSandbox.handleApiPost_({
+  action: 'call',
+  method: 'sendDirectWaNotification',
+  args: [{ phone: '123', message: 'Halo' }, '198001012005011001', admCutover.token],
+  nip: '198001012005011001',
+  token: admCutover.token
+}));
+assert.strictEqual(dwBadPhone.status, 'error', 'Invalid short phone must be rejected');
+
+const prevFetch3b = gasSandbox.UrlFetchApp.fetch;
+let capturedWaCalls = [];
+gasSandbox.UrlFetchApp.fetch = (url, opts) => {
+  capturedWaCalls.push({ url, body: JSON.parse(opts.payload) });
+  return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ ok: true }) };
+};
+try {
+  const dwAdmResp = parseResp(gasSandbox.handleApiPost_({
+    action: 'call',
+    method: 'sendDirectWaNotification',
+    args: [{ phone: '081234567890', message: 'Notif SK via Portal TRANSKEP', kategori: 'sk_rekap', target_nip: '199002022015012002' }, '198001012005011001', admCutover.token],
+    nip: '198001012005011001',
+    token: admCutover.token
+  }));
+  assert.strictEqual(dwAdmResp.status, 'success', 'Authorized Admin sendDirectWaNotification should succeed');
+  assert.strictEqual(capturedWaCalls.length, 1);
+  assert.strictEqual(capturedWaCalls[0].body.jenis_pesan, 'direct');
+  assert.strictEqual(capturedWaCalls[0].body.nomor_wa, '6281234567890');
+  assert.strictEqual(capturedWaCalls[0].body.pesan, 'Notif SK via Portal TRANSKEP');
+} finally {
+  gasSandbox.UrlFetchApp.fetch = prevFetch3b;
+}
+
 console.log('[PASS] A2 RS256 Custom Token minting, verification & api_router RPC gates verified.');
 
 // A3 PII scoping in getBulkData & getBackgroundData
@@ -3899,6 +3942,34 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.strictEqual(vmSk158.tempMembers.length, 3, 'Setelah konfirmasi, anggota harus ter-update dari dokumen');
     assert.strictEqual(vmSk158.skUnmatchedMembers.length, 1);
 
+    // 4b. Simulasi pengiriman WA Otomatis via WAHA pada SK (Rekap Pegawai & Satuan per SK -> arahkan ke Portal TRANSKEP)
+    const skWaSentPayloads = [];
+    vmSk158.SkDataService.sendDirectWa = async (payload) => {
+      skWaSentPayloads.push(payload);
+      return { status: 'success' };
+    };
+    vmSk158.waTargetSkObj = { id: 'SK-WA-1', judul_sk: 'SK TIM WEBSITE', no_sk: '764/KPA/2026', link_drive: 'https://drive.google.com/file/d/priv/view' };
+    vmSk158.waSkSendingMap = {};
+    await vmSk158.sendWaSingleSkViaWaha({ nip: '199203032019032003', nama: 'Tutwuri Handayani, S.Ak.', no_hp: '081234567890' }, 'Anggota');
+    assert.strictEqual(vmSk158.waSkSendingMap['199203032019032003'], 'sent');
+    assert.strictEqual(skWaSentPayloads.length, 1);
+    assert.ok(skWaSentPayloads[0].message.includes('https://sso.pa-indramayu.go.id/') && !skWaSentPayloads[0].message.includes('drive.google.com'), 'Pesan WA SK wajib mengarahkan ke Portal TRANSKEP tanpa link Drive private');
+
+    vmSk158.waTargetPegawaiObj = {
+      nip: '199203032019032003',
+      nama: 'Tutwuri Handayani, S.Ak.',
+      no_hp: '081234567890',
+      skList: [{ id: 'SK-WA-1', judul_sk: 'SK TIM WEBSITE', no_sk: '764/KPA/2026', link_drive: 'https://drive.google.com/file/d/priv/view', peran: 'Anggota' }]
+    };
+    vmSk158.waPegawaiSkSelected = ['SK-WA-1'];
+    vmSk158.showModalWaPegawaiSk = true;
+    await vmSk158.executeWaPegawai();
+    assert.strictEqual(vmSk158.showModalWaPegawaiSk, false, 'Modal rekap WA SK harus tertutup setelah terkirim via WAHA');
+    assert.strictEqual(vmSk158.isSendingWaPegawaiSk, false);
+    assert.strictEqual(skWaSentPayloads.length, 2);
+    assert.strictEqual(skWaSentPayloads[1].kategori, 'sk_rekap');
+    assert.ok(skWaSentPayloads[1].message.includes('https://sso.pa-indramayu.go.id/') && !skWaSentPayloads[1].message.includes('drive.google.com'));
+
     // 5. Cek PWA Cache & Index Script + UI View Markup SK
     const idxHtml158 = fs.readFileSync(path.join(repoRoot158, 'index.html'), 'utf8');
     const swJs158 = fs.readFileSync(path.join(repoRoot158, 'sw.js'), 'utf8');
@@ -4049,10 +4120,37 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.strictEqual(vmSop159.sopPelaksanaTerpilih.length, 3);
     assert.strictEqual(vmSop159.sopUnmatchedPelaksana.length, 1);
 
+    // Simulasi pengiriman WA Otomatis via WAHA pada SOP (Rekap & Satuan)
+    const sopWaSentPayloads = [];
+    vmSop159.SopDataService.sendDirectWa = async (payload) => {
+      sopWaSentPayloads.push(payload);
+      return { status: 'success' };
+    };
+    vmSop159.waTargetSopObj = { id: 'SOP-OLD-159', judul_sop: 'SOP LAMA TETAP', nomor_sop: 'SOP/OLD/99' };
+    vmSop159.waSopSendingMap = {};
+    await vmSop159.sendWaSingleSopViaWaha({ nip: '198001012005011001', nama: 'Agus Salim, S.H.I.', no_hp: '081234567891' }, 'Sekretaris');
+    assert.strictEqual(vmSop159.waSopSendingMap['198001012005011001'], 'sent');
+    assert.strictEqual(sopWaSentPayloads.length, 1);
+    assert.ok(sopWaSentPayloads[0].message.includes('https://sso.pa-indramayu.go.id/'));
+
+    vmSop159.getPeranDetail = () => 'Sekretaris';
+    vmSop159.waTargetRekapSopObj = {
+      user: { nip: '198001012005011001', nama: 'Agus Salim, S.H.I.', no_hp: '081234567891' },
+      sopList: [{ id: 'SOP-OLD-159', judul_sop: 'SOP LAMA TETAP', nomor_sop: 'SOP/OLD/99' }]
+    };
+    vmSop159.waRekapSopSelected = ['SOP-OLD-159'];
+    vmSop159.showModalWaRekapSop = true;
+    await vmSop159.sendBulkWaRekapSop();
+    assert.strictEqual(vmSop159.showModalWaRekapSop, false);
+    assert.strictEqual(vmSop159.isSendingWaRekapSop, false);
+    assert.strictEqual(sopWaSentPayloads.length, 2);
+    assert.strictEqual(sopWaSentPayloads[1].kategori, 'sop_rekap');
+
     const viewSk166 = fs.readFileSync(path.join(repoRoot158, 'modules/sk/view_sk.html'), 'utf8');
     assert.ok(viewSk166.includes('v-for="(m, mIdx) in tempMembers"') && viewSk166.includes('{{ mIdx + 1 }}'), 'view_sk.html wajib menampilkan nomor urut otomatis anggota');
     assert.ok(viewSk166.includes('v-for="(uItem, uIdx) in skUnmatchedMembers"') && viewSk166.includes('{{ uIdx + 1 }}'), 'view_sk.html wajib menampilkan nomor urut panel cek Admin');
     assert.ok(!viewSk166.includes('Dokumen SK (PDF / Word Auto-Fill)'), 'view_sk.html tidak boleh memuat label dalam kurung (PDF / Word Auto-Fill)');
+    assert.ok(viewSk166.includes('sendWaSingleSkViaWaha') && viewSk166.includes('Kirim Otomatis via WAHA'), 'view_sk.html wajib memakai WAHA auto-send');
 
     const viewSop159 = fs.readFileSync(path.join(repoRoot158, 'modules/sop/view_sop.html'), 'utf8');
     assert.ok(viewSop159.includes('sopProtectAntiEdit'));
@@ -4061,6 +4159,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.ok(viewSop159.includes('v-for="(p, pIdx) in sopPelaksanaTerpilih"') && viewSop159.includes('{{ pIdx + 1 }}'), 'view_sop.html wajib menampilkan nomor urut otomatis pelaksana');
     assert.ok(viewSop159.includes('v-for="(uItem, uIdx) in sopUnmatchedPelaksana"') && viewSop159.includes('{{ uIdx + 1 }}'), 'view_sop.html wajib menampilkan nomor urut panel cek Admin SOP');
     assert.ok(!viewSop159.includes('Dokumen SOP (PDF / Word Auto-Fill)'), 'view_sop.html tidak boleh memuat label dalam kurung (PDF / Word Auto-Fill)');
+    assert.ok(viewSop159.includes('sendWaSingleSopViaWaha') && viewSop159.includes('Kirim Otomatis via WAHA'), 'view_sop.html wajib memakai WAHA auto-send');
     console.log('[PASS] Tahap 159 SOP Smart Drop PDF/Word Auto-Fill, Anti-Edit Seal & Edit Mode verified.');
 
     // =========================================================================
@@ -4069,8 +4168,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.16'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.16'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.17'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.17'"));
     assert.ok(core160.includes('w-[80px] h-[102px] md:w-[88px] md:h-[112px]'), 'Header profil harus memakai bingkai pasfoto seimbang 88x112');
     assert.ok(core160.includes('rounded-[10px]') && core160.includes('p-[2px]'), 'Foto profil harus memiliki inner mat frame netral tanpa neon glow ungu');
     assert.ok(pegawaiJs160.includes('const targetW = 240;') && pegawaiJs160.includes('const targetH = 328;'), 'Kompresor avatar harus menyimpan pasfoto vertikal 240x328');
