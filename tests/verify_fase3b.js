@@ -4052,6 +4052,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const viewSk166 = fs.readFileSync(path.join(repoRoot158, 'modules/sk/view_sk.html'), 'utf8');
     assert.ok(viewSk166.includes('v-for="(m, mIdx) in tempMembers"') && viewSk166.includes('{{ mIdx + 1 }}'), 'view_sk.html wajib menampilkan nomor urut otomatis anggota');
     assert.ok(viewSk166.includes('v-for="(uItem, uIdx) in skUnmatchedMembers"') && viewSk166.includes('{{ uIdx + 1 }}'), 'view_sk.html wajib menampilkan nomor urut panel cek Admin');
+    assert.ok(!viewSk166.includes('Dokumen SK (PDF / Word Auto-Fill)'), 'view_sk.html tidak boleh memuat label dalam kurung (PDF / Word Auto-Fill)');
 
     const viewSop159 = fs.readFileSync(path.join(repoRoot158, 'modules/sop/view_sop.html'), 'utf8');
     assert.ok(viewSop159.includes('sopProtectAntiEdit'));
@@ -4059,6 +4060,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.ok(viewSop159.includes('sopPendingEditPelaksana'));
     assert.ok(viewSop159.includes('v-for="(p, pIdx) in sopPelaksanaTerpilih"') && viewSop159.includes('{{ pIdx + 1 }}'), 'view_sop.html wajib menampilkan nomor urut otomatis pelaksana');
     assert.ok(viewSop159.includes('v-for="(uItem, uIdx) in sopUnmatchedPelaksana"') && viewSop159.includes('{{ uIdx + 1 }}'), 'view_sop.html wajib menampilkan nomor urut panel cek Admin SOP');
+    assert.ok(!viewSop159.includes('Dokumen SOP (PDF / Word Auto-Fill)'), 'view_sop.html tidak boleh memuat label dalam kurung (PDF / Word Auto-Fill)');
     console.log('[PASS] Tahap 159 SOP Smart Drop PDF/Word Auto-Fill, Anti-Edit Seal & Edit Mode verified.');
 
     // =========================================================================
@@ -4067,8 +4069,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.15'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.15'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.16'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.16'"));
     assert.ok(core160.includes('w-[80px] h-[102px] md:w-[88px] md:h-[112px]'), 'Header profil harus memakai bingkai pasfoto seimbang 88x112');
     assert.ok(core160.includes('rounded-[10px]') && core160.includes('p-[2px]'), 'Foto profil harus memiliki inner mat frame netral tanpa neon glow ungu');
     assert.ok(pegawaiJs160.includes('const targetW = 240;') && pegawaiJs160.includes('const targetH = 328;'), 'Kompresor avatar harus menyimpan pasfoto vertikal 240x328');
