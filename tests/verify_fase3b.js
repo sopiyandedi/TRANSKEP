@@ -3953,6 +3953,9 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     await vmSk158.sendWaSingleSkViaWaha({ nip: '199203032019032003', nama: 'Tutwuri Handayani, S.Ak.', no_hp: '081234567890' }, 'Anggota');
     assert.strictEqual(vmSk158.waSkSendingMap['199203032019032003'], 'sent');
     assert.strictEqual(skWaSentPayloads.length, 1);
+    assert.ok(skWaSentPayloads[0].message.includes('Yth. Ibu *Tutwuri Handayani, S.Ak.*'), 'NIP digit ke-15 = 2 wajib disapa Ibu');
+    assert.ok(skWaSentPayloads[0].message.includes('*SK TIM WEBSITE* sebagai *Anggota*'), 'Peran wajib berada setelah nama SK');
+    assert.ok(!skWaSentPayloads[0].message.includes('764/KPA/2026') && !skWaSentPayloads[0].message.includes('Nomor:'), 'Nomor SK tidak boleh dimasukkan');
     assert.ok(skWaSentPayloads[0].message.includes('https://sso.pa-indramayu.go.id/') && !skWaSentPayloads[0].message.includes('drive.google.com'), 'Pesan WA SK wajib mengarahkan ke Portal TRANSKEP tanpa link Drive private');
 
     vmSk158.waTargetPegawaiObj = {
@@ -3968,6 +3971,9 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.strictEqual(vmSk158.isSendingWaPegawaiSk, false);
     assert.strictEqual(skWaSentPayloads.length, 2);
     assert.strictEqual(skWaSentPayloads[1].kategori, 'sk_rekap');
+    assert.ok(skWaSentPayloads[1].message.includes('Yth. Ibu *Tutwuri Handayani, S.Ak.*'));
+    assert.ok(skWaSentPayloads[1].message.includes('1. *SK TIM WEBSITE* sebagai *Anggota*'));
+    assert.ok(!skWaSentPayloads[1].message.includes('764/KPA/2026') && !skWaSentPayloads[1].message.includes('Nomor:'));
     assert.ok(skWaSentPayloads[1].message.includes('https://sso.pa-indramayu.go.id/') && !skWaSentPayloads[1].message.includes('drive.google.com'));
 
     // 5. Cek PWA Cache & Index Script + UI View Markup SK
@@ -4131,6 +4137,9 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     await vmSop159.sendWaSingleSopViaWaha({ nip: '198001012005011001', nama: 'Agus Salim, S.H.I.', no_hp: '081234567891' }, 'Sekretaris');
     assert.strictEqual(vmSop159.waSopSendingMap['198001012005011001'], 'sent');
     assert.strictEqual(sopWaSentPayloads.length, 1);
+    assert.ok(sopWaSentPayloads[0].message.includes('Yth. Bapak *Agus Salim, S.H.I.*'), 'NIP digit ke-15 = 1 wajib disapa Bapak');
+    assert.ok(sopWaSentPayloads[0].message.includes('*SOP LAMA TETAP* sebagai *Sekretaris*'));
+    assert.ok(!sopWaSentPayloads[0].message.includes('SOP/OLD/99') && !sopWaSentPayloads[0].message.includes('Nomor:'));
     assert.ok(sopWaSentPayloads[0].message.includes('https://sso.pa-indramayu.go.id/'));
 
     vmSop159.getPeranDetail = () => 'Sekretaris';
@@ -4145,6 +4154,9 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.strictEqual(vmSop159.isSendingWaRekapSop, false);
     assert.strictEqual(sopWaSentPayloads.length, 2);
     assert.strictEqual(sopWaSentPayloads[1].kategori, 'sop_rekap');
+    assert.ok(sopWaSentPayloads[1].message.includes('Yth. Bapak *Agus Salim, S.H.I.*'));
+    assert.ok(sopWaSentPayloads[1].message.includes('1. *SOP LAMA TETAP* sebagai *Sekretaris*'));
+    assert.ok(!sopWaSentPayloads[1].message.includes('SOP/OLD/99') && !sopWaSentPayloads[1].message.includes('Nomor:'));
 
     const viewSk166 = fs.readFileSync(path.join(repoRoot158, 'modules/sk/view_sk.html'), 'utf8');
     assert.ok(viewSk166.includes('v-for="(m, mIdx) in tempMembers"') && viewSk166.includes('{{ mIdx + 1 }}'), 'view_sk.html wajib menampilkan nomor urut otomatis anggota');
@@ -4168,8 +4180,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.17'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.17'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.18'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.18'"));
     assert.ok(core160.includes('w-[80px] h-[102px] md:w-[88px] md:h-[112px]'), 'Header profil harus memakai bingkai pasfoto seimbang 88x112');
     assert.ok(core160.includes('rounded-[10px]') && core160.includes('p-[2px]'), 'Foto profil harus memiliki inner mat frame netral tanpa neon glow ungu');
     assert.ok(pegawaiJs160.includes('const targetW = 240;') && pegawaiJs160.includes('const targetH = 328;'), 'Kompresor avatar harus menyimpan pasfoto vertikal 240x328');

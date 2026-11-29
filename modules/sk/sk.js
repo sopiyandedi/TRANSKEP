@@ -866,17 +866,19 @@ document.addEventListener("DOMContentLoaded", () => {
                 this.waSkSendingMap = {};
                 this.showModalWaSk = true;
             },
-            buildSkSingleWaMessage(pns, peranAktual) {
-                let sapaan = "Bapak/Ibu";
-                const cleanNip = String((pns && pns.nip) || '').replace(/[^0-9]/g, '');
+            getSapaanByNip(nip) {
+                const cleanNip = String(nip || '').replace(/[^0-9]/g, '');
                 if (cleanNip.length === 18) {
-                    if (cleanNip.charAt(14) === '1') sapaan = "Bapak";
-                    else if (cleanNip.charAt(14) === '2') sapaan = "Ibu";
+                    if (cleanNip.charAt(14) === '1') return 'Bapak';
+                    if (cleanNip.charAt(14) === '2') return 'Ibu';
                 }
+                return 'Bapak/Ibu';
+            },
+            buildSkSingleWaMessage(pns, peranAktual) {
+                const sapaan = this.getSapaanByNip(pns && pns.nip);
                 const skObj = this.waTargetSkObj || {};
-                const noSk = (skObj.no_sk && skObj.no_sk !== '-') ? ("\nNomor: " + skObj.no_sk) : "";
                 return "Yth. " + sapaan + " *" + ((pns && pns.nama) || 'Pegawai') + "*,\n\n" +
-                       "Kami informasikan bahwa Anda telah ditetapkan sebagai *" + peranAktual + "* ke dalam:\n*" + (skObj.judul_sk || '-') + "*" + noSk + "\n\n" +
+                       "Kami informasikan bahwa Anda telah ditetapkan ke dalam SK *" + (skObj.judul_sk || '-') + "* sebagai *" + peranAktual + "*.\n\n" +
                        "Silakan membuka portal *TRANSKEP* untuk membaca/mengunduh PDF SK resmi serta menekan tombol *Telah Dibaca & Dipahami*:\n" +
                        "🔗 https://sso.pa-indramayu.go.id/\n\n" +
                        "Terima Kasih.\n_Sistem Kepegawaian TRANSKEP_";
@@ -941,16 +943,16 @@ document.addEventListener("DOMContentLoaded", () => {
             },
             buildSkRekapWaMessage() {
                 if (!this.waTargetPegawaiObj) return '';
-                let pesan = "Yth. Bapak/Ibu *" + this.waTargetPegawaiObj.nama + "*,\n\nKami informasikan bahwa Anda telah ditetapkan ke dalam daftar Surat Keputusan (SK) berikut:\n\n";
+                const sapaan = this.getSapaanByNip(this.waTargetPegawaiObj.nip);
+                let pesan = "Yth. " + sapaan + " *" + this.waTargetPegawaiObj.nama + "*,\n\nKami informasikan bahwa Anda telah ditetapkan ke dalam daftar Surat Keputusan (SK) berikut:\n\n";
                 let counter = 1;
                 (this.waTargetPegawaiObj.skList || []).forEach(sk => {
                     if (this.waPegawaiSkSelected.includes(sk.id)) {
-                        const noSkText = (sk.no_sk && sk.no_sk !== '-') ? ("\n   Nomor: " + sk.no_sk) : "";
-                        pesan += counter + ". *" + sk.judul_sk + "*" + noSkText + "\n   Peran: *" + sk.peran + "*\n\n";
+                        pesan += counter + ". *" + sk.judul_sk + "* sebagai *" + sk.peran + "*\n";
                         counter++;
                     }
                 });
-                pesan += "Silakan membuka portal *TRANSKEP* untuk mengunduh/membaca PDF SK resmi dan menekan tombol *Telah Dibaca & Dipahami*:\n🔗 https://sso.pa-indramayu.go.id/\n\nTerima Kasih.\n_Sistem Kepegawaian TRANSKEP_";
+                pesan += "\nSilakan membuka portal *TRANSKEP* untuk membaca/mengunduh PDF SK resmi dan menekan tombol *Telah Dibaca & Dipahami*:\n🔗 https://sso.pa-indramayu.go.id/\n\nTerima Kasih.\n_Sistem Kepegawaian TRANSKEP_";
                 return pesan;
             },
             async executeWaPegawai() {

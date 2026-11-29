@@ -737,15 +737,22 @@ document.addEventListener("DOMContentLoaded", () => {
                 this.waSopSendingMap = {};
                 this.showModalWaSop = true;
             },
+            getSapaanByNip(nip) {
+                const cleanNip = String(nip || '').replace(/[^0-9]/g, '');
+                if (cleanNip.length === 18) {
+                    if (cleanNip.charAt(14) === '1') return 'Bapak';
+                    if (cleanNip.charAt(14) === '2') return 'Ibu';
+                }
+                return 'Bapak/Ibu';
+            },
             buildSopSingleWaMessage(u, peran) {
+                const sapaan = this.getSapaanByNip(u && u.nip);
                 const sopObj = this.waTargetSopObj || {};
-                return "Halo *" + ((u && u.nama) || 'Pegawai') + "*, terdapat pembaharuan Dokumen SOP baru:\n\n" +
-                       "*" + (sopObj.judul_sop || '-') + "*\n" +
-                       "Nomor: " + (sopObj.nomor_sop || '-') + "\n" +
-                       "Peran Anda: " + peran + "\n\n" +
-                       "Harap buka portal *TRANSKEP* untuk membaca dan mengkonfirmasi pemahaman Anda (Acknowledgment):\n" +
+                return "Yth. " + sapaan + " *" + ((u && u.nama) || 'Pegawai') + "*,\n\n" +
+                       "Kami informasikan bahwa Anda telah ditetapkan sebagai pelaksana pada SOP *" + (sopObj.judul_sop || '-') + "* sebagai *" + peran + "*.\n\n" +
+                       "Silakan membuka portal *TRANSKEP* untuk membaca/mengunduh PDF SOP resmi serta menekan tombol *Telah Dibaca & Dipahami*:\n" +
                        "🔗 https://sso.pa-indramayu.go.id/\n\n" +
-                       "Terima kasih.";
+                       "Terima Kasih.\n_Sistem Kepegawaian TRANSKEP_";
             },
             generateWaSopLink(u, peran) {
                 let phone = String((u && u.no_hp) || '').replace(/[^0-9]/g, '');
@@ -808,16 +815,17 @@ document.addEventListener("DOMContentLoaded", () => {
             buildSopRekapWaMessage() {
                 if (!this.waTargetRekapSopObj) return '';
                 const u = this.waTargetRekapSopObj.user;
-                let msg = "Halo *" + u.nama + "*, berikut adalah daftar Standar Operasional Prosedur (SOP) yang memuat Anda sebagai tim pelaksana:\n\n";
+                const sapaan = this.getSapaanByNip(u && u.nip);
+                let msg = "Yth. " + sapaan + " *" + u.nama + "*,\n\nKami informasikan bahwa Anda telah ditetapkan sebagai tim pelaksana pada daftar Standar Operasional Prosedur (SOP) berikut:\n\n";
                 let counter = 1;
                 (this.waTargetRekapSopObj.sopList || []).forEach(sop => {
                     if (this.waRekapSopSelected.includes(sop.id)) {
                         const peranDetail = this.getPeranDetail(sop, u.nip);
-                        msg += counter + ". *" + sop.judul_sop + "*\n   Nomor: " + sop.nomor_sop + "\n   Peran: " + peranDetail + "\n\n";
+                        msg += counter + ". *" + sop.judul_sop + "* sebagai *" + peranDetail + "*\n";
                         counter++;
                     }
                 });
-                msg += "Harap segera membuka portal *TRANSKEP* untuk mengunduh PDF dan menekan tombol *Telah Dibaca & Dipahami* sebagai bukti kepatuhan (Acknowledgment):\n🔗 https://sso.pa-indramayu.go.id/\n\nTerima kasih.";
+                msg += "\nSilakan membuka portal *TRANSKEP* untuk membaca/mengunduh PDF SOP resmi dan menekan tombol *Telah Dibaca & Dipahami*:\n🔗 https://sso.pa-indramayu.go.id/\n\nTerima Kasih.\n_Sistem Kepegawaian TRANSKEP_";
                 return msg;
             },
             async sendBulkWaRekapSop() {
