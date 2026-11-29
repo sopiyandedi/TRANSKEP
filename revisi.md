@@ -7261,3 +7261,22 @@ Berbeda dengan SK (yang memuat `TENTANG`, 1 tanggal penetapan, dan tabel `Nama P
 > 2. Untuk foto gedung pada poster Canva, kode akan memakai **slot kustomisasi langsung (bisa diupload dari tombol Pengaturan di menu Apel kapan pun setelah fitur jadi)** dengan fallback latar arsitektur bersih sehingga fitur langsung dapat digunakan sebelum foto gedung dikirimkan.
 
 > **Hasil Verifikasi:** Seluruh 6 suite `npm test` (`verify_firestore_schema.js`, `verify_fase1.js`, `verify_fase2.js`, `verify_fase3a.js`, `verify_fase3b.js`, `verify_n8n_ai_assistant.js`) lolos 0 gagal pada rilis `v3.9.4`.
+
+
+---
+
+## REVISI TAHAP 164: PERBAIKAN PARSER DIKTUM SK BIODATA VERTIKAL (`sebagai berikut; Nama / NIP`) (`v3.9.13`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Akar Masalah
+Pada SK penunjukan langsung tanpa tabel lampiran (seperti `SK penyusunan laporan e-monev 2026.pdf`), diktum `Kedua` menggunakan pengantar **`... sebagai berikut;`** yang diikuti blok biodata vertikal (`Nama : ...`, `NIP : ...`, `Jabatan : ...`).
+1. Pemecahan klausa diktum sebelumnya memotong semua tanda `;`, memisahkan frasa `Mengangkat ...` dari blok `Nama / NIP`.
+2. Filter `isDirectiveClause` (`nip\.?\s*\d`) menolak format `NIP : 1986...` (dengan titik dua), sehingga baris pegawai terbuang dan menghasilkan `Cocok: 0 pegawai`.
+3. `extractRoleFromClause` belum mengecualikan frasa `sebagai berikut`, dan ekstraksi NIP/Nama fallback belum membaca blok `Nama : ...` maupun NIP berspasi.
+
+### 2. Rincian Perubahan
+- [`modules/sk/sk_doc_parser.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_doc_parser.js): Memperbarui `extractDiktumMembersFromText()` agar tidak memecah `;` yang diikuti biodata / didahului `sebagai berikut`, menerima `NIP :` & `Nama :` pada filter klausa, mengambil peran dari `Mengangkat/Menunjuk <Peran>` saat terdapat `sebagai berikut`, mendukung NIP rapat maupun berspasi, serta menambahkan fallback parsing blok `Nama : ...` (dengan NIP & Jabatan opsional) agar tetap muncul di panel kuning Admin jika belum cocok dengan `usersList`.
+- [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan pengujian regresi format SK E-Monev (`matched`, `unmatched` panel kuning, dan NIP berspasi) serta menyelaraskan versi PWA `v3.9.13`.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html) & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Bump 3-titik PWA ke **`v3.9.13`**.
+
+> **Hasil Verifikasi:** Seluruh suite `npm test` lolos dengan 0 kegagalan pada rilis `v3.9.13`.
