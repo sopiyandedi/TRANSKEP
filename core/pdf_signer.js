@@ -1441,21 +1441,6 @@ ${absXrefOffset}
       }
       const lastPage = pages[pages.length - 1];
 
-      // Tambahkan jejak segel teks sangat halus di tepi paling bawah halaman terakhir bila di-flatten
-      if (didFlatten) {
-        try {
-          const footerFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
-          const cleanNoSk = String(options.noSk || '-').replace(/[^\x20-\x7E]/g, ' ').trim();
-          const sealLine = (wantSeal ? 'Diarsipkan & disegel digital' : 'Diarsipkan anti-edit') + ` oleh TRANSKEP PA Indramayu | No.: ${cleanNoSk}`;
-          lastPage.drawText(sealLine.slice(0, 110), {
-            x: 24,
-            y: 8,
-            size: 6.5,
-            font: footerFont,
-            color: rgb(0.38, 0.42, 0.48)
-          });
-        } catch (eFooter) {}
-      }
 
       if (!wantSeal) {
         const plainBytes = await pdfDoc.save({ useObjectStreams: false });

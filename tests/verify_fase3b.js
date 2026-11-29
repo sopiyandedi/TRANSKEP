@@ -3634,6 +3634,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     });
     assert.strictEqual(flattenOnlyRes158.signed, false, 'Mode kunci anti-edit tanpa TTE Admin IT tidak boleh menyuntikkan signature PKCS#7');
     assert.ok(!Buffer.from(flattenOnlyRes158.bytes).toString('latin1').includes('/Type /Sig'), 'Mode seal:false wajib bebas /Type /Sig agar tidak muncul warning kuning Adobe Reader');
+    const pdfSignerSrc158 = fs.readFileSync(path.join(repoRoot158, 'core/pdf_signer.js'), 'utf8');
+    assert.ok(!pdfSignerSrc158.includes('Diarsipkan anti-edit') && !pdfSignerSrc158.includes('Diarsipkan & disegel digital'), 'core/pdf_signer.js tidak boleh menyisipkan tulisan footer TRANSKEP pada PDF flatten anti-edit');
 
     // 4. Uji Mode Modal Daftarkan SK Baru vs Ubah Data SK & PWA Assets
     const skModalCtx158 = vm.createContext({
@@ -3913,8 +3915,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.11'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.11'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.12'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.12'"));
     assert.ok(core160.includes('w-[80px] h-[102px] md:w-[88px] md:h-[112px]'), 'Header profil harus memakai bingkai pasfoto seimbang 88x112');
     assert.ok(core160.includes('rounded-[10px]') && core160.includes('p-[2px]'), 'Foto profil harus memiliki inner mat frame netral tanpa neon glow ungu');
     assert.ok(pegawaiJs160.includes('const targetW = 240;') && pegawaiJs160.includes('const targetH = 328;'), 'Kompresor avatar harus menyimpan pasfoto vertikal 240x328');
