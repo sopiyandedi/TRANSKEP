@@ -7336,3 +7336,13 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 - [`modules/sk/sk_data.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_data.js), [`modules/sk/sk.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk.js), & [`modules/sk/view_sk.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk.html): Mengubah modal **Kirim Rekap SK Pegawai** dan **Kirim Notifikasi per SK** agar mengirim otomatis via WAHA (lengkap dengan loading, anti-double-submit, status `Terkirim`, opsi WA manual cadangan, serta isi pesan diarahkan ke **Portal TRANSKEP `https://sso.pa-indramayu.go.id/`** tanpa tautan Drive `PRIVATE`).
 - [`modules/sop/sop_data.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sop/sop_data.js), [`modules/sop/sop.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sop/sop.js), & [`modules/sop/view_sop.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sop/view_sop.html): Menyelaraskan penuh pengiriman otomatis via WAHA pada modal **Kirim Rekap SOP** dan **Kirim Notifikasi SOP** (plus lookup via `unifiedSopList`).
 - [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan uji RBAC + payload `sendDirectWaNotification` dan VM test SK/SOP WAHA, bump 3-titik PWA ke **`v3.9.17`**, & lulus penuh `npm test`.
+
+
+---
+
+## REVISI TAHAP 169: FORMAT PESAN WA SK & SOP (SAPAAN NIP, TANPA NOMOR, PERAN SETELAH JUDUL) (`v3.9.18`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk.js) & [`modules/sop/sop.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sop/sop.js): Menambahkan `getSapaanByNip(nip)` (digit ke-15 `'1'` → `Bapak`, `'2'` → `Ibu`, fallback `Bapak/Ibu`), menghapus Nomor SK/SOP dari pesan WA, menempatkan `sebagai *<Peran>*` tepat setelah judul SK/SOP, serta tetap mengarahkan ke **Portal TRANSKEP** (`https://sso.pa-indramayu.go.id/`) tanpa tautan Drive `PRIVATE`.
+- [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan asersi format pesan & sapaan NIP, bump 3-titik PWA ke **`v3.9.18`**, & lulus penuh `npm test`.
