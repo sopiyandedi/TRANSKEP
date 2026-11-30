@@ -7346,3 +7346,30 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 ### 1. Rincian Perubahan
 - [`modules/sk/sk.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk.js) & [`modules/sop/sop.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sop/sop.js): Menambahkan `getSapaanByNip(nip)` (digit ke-15 `'1'` → `Bapak`, `'2'` → `Ibu`, fallback `Bapak/Ibu`), menghapus Nomor SK/SOP dari pesan WA, menempatkan `sebagai *<Peran>*` tepat setelah judul SK/SOP, serta tetap mengarahkan ke **Portal TRANSKEP** (`https://sso.pa-indramayu.go.id/`) tanpa tautan Drive `PRIVATE`.
 - [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan asersi format pesan & sapaan NIP, bump 3-titik PWA ke **`v3.9.18`**, & lulus penuh `npm test`.
+
+
+---
+
+## REVISI TAHAP 170: DUKUNGAN MULTIMODAL TRANSKEP AI ASSISTANT VIA WAHA GOWS (GAMBAR, PDF, VOICE NOTE, OFFICE, & TEKS)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`n8n/transkep-ai-assistant.example.json`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/n8n/transkep-ai-assistant.example.json) & `n8n/transkep-ai-assistant.json`:
+  - Memperbarui node `Context & Router Transkep (Code)` agar mendeteksi media WAHA GOWS (`payload.hasMedia`, `payload.media`, `imageMessage`, `documentMessage`, `audioMessage`/`pttMessage`), mengizinkan pesan media tanpa caption (dengan proteksi agar gema nama file WAHA tidak dianggap prompt), menormalisasi host URL unduhan `localhost/127.0.0.1` menjadi `http://waha:3000/api/files/...`, menolak video secara sopan (jaga RAM & kuota), dan memberi pesan diagnostik jika `media.url` kosong.
+  - Menambahkan 13 node jalur multimodal **Hybrid 2-Tahap** pada cabang `ai_chat`: `Ada Lampiran Media? (IF)` → `URL Media Tersedia? (IF)` → `WAHA Download Media` → `Proses & Ekstrak Media (Code)` → `Gemini Multimodal Reader (HTTP)` (`gemini-3.8-flash`) + failover `Gemini Multimodal Fallback (HTTP)` (`gemini-3.5-flash-lite`) → `Gabung Hasil Media ke Prompt AI (Code)` → `Transkep AI Agent`. Dengan pola 2-Tahap ini, isi lampiran otomatis tersimpan ke `Memori Percakapan (20 Chat)` dan bisa digabung dengan `/sk`, `/sop`, serta `/notulen`.
+  - Mendukung native Gemini (`inline_data`) untuk **Gambar** (JPG/PNG/WEBP), **PDF** (teks & scan), dan **Voice Note/Audio**; pembacaan langsung UTF-8 untuk **File Teks/CSV/JSON/MD/Log**; serta ekstraktor ZIP/XML murni berbasis `DecompressionStream` untuk **Word (`.docx`)** & **Excel (`.xlsx`)** (batas aman 15 MB).
+  - Memperbarui panduan `/menu` pada `Siapkan Balasan Cepat (Code)`.
+- [`tests/verify_n8n_ai_assistant.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_n8n_ai_assistant.js) & [`n8n/README.md`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/n8n/README.md): Memperluas uji topologi & simulasi VM untuk skenario GOWS media tanpa caption, `/sk` + PDF, Voice Note `ogg/opus`, teks UTF-8, ZIP `.docx`/`.xlsx`, failover `3.5-flash-lite`, serta guardrail video/ukuran/error WAHA.
+
+
+---
+
+## REVISI TAHAP 171: PENGAMANAN ANTI-BAJAK BARIS LAMA & KET='BIASA' PADA WORKFLOW MYSIMS ST TERPADU
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`n8n/n8n_workflow_mysims_surat_keluar.example.json`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/n8n/n8n_workflow_mysims_surat_keluar.example.json) & `n8n/n8n_workflow_mysims_surat_keluar.json` (node `Mesin Otomasi ST Terpadu`):
+  - **Menghapus bug pembajakan baris lama (`afterRows[0]`):** Mengganti fallback `|| (afterRows.length > 0 ? afterRows[0] : null)` dengan pengaman ketat `agendaNum > maxAgendaBefore` (`maxAgendaBefore === 0 && rows.length > 0` saja untuk tabel kosong). Jika `act_add` gagal, bot tidak lagi mengambil baris surat orang lain sebelumnya (mis. baris Undangan Rapat 1133 `H. Zulkifli`) atau menimpa PDF-nya.
+  - **Perbaikan `ket: 'Biasa'` & sanitasi `cleanKode`:** Mengubah field `ket` saat `act_add` dan Stage 3 `/act_edt` menjadi `'Biasa'` (selaras KGB & Undangan Rapat agar uraian ST panjang tidak ditolak MySQL MYSIMS), membatasi panjang aman `dari`/`uraian`, dan menormalisasi `cleanKode`.
+  - **Ketahanan `act_add`:** Menaikkan timeout `act_add` ke 15 detik, mencatat `AddHTTP` & error PHP/MySQL di `debugLog`, menambah `rescrape` 1,5 detik, serta 1x retry otomatis bila `act_add` gagal dan belum muncul baris baru.
+- [`tests/verify_n8n_ai_assistant.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_n8n_ai_assistant.js): Menambahkan simulasi VM untuk skenario regresi pembajakan baris 1133 saat `ST act_add` HTTP 500 + happy path ST & PLH (`example` dan `live`).
