@@ -251,32 +251,25 @@
 
     const assigned = new Set();
 
-    // Pass 1: Cocokkan kolom spesifik (No, Nama, Jabatan Tim/SK, Jabatan Dinas/Kedinasan)
+    // Pass 1: Cocokkan kolom spesifik (No, Nama, Jabatan Tim/SK, Jabatan Dinas/Kedinasan) dengan batas kata utuh
     headerCells.forEach((hText, cIdx) => {
-      const hLow = String(hText || '').toLowerCase().trim();
+      const hLow = String(hText || '').toLowerCase().replace(/\s+/g, ' ').trim();
       if (!hLow) return;
-      if (idxNo === -1 && /^(no|nomor|urut)\b/.test(hLow)) {
+      if (idxNo === -1 && /^(?:no|nomor|urut)\b/.test(hLow)) {
         idxNo = cIdx;
         headersObj.no = hText || 'No';
         assigned.add(cIdx);
-      } else if (idxNama === -1 && hLow.includes('nama')) {
+      } else if (idxNama === -1 && /\bnama\b/.test(hLow)) {
         idxNama = cIdx;
         headersObj.nama = hText || 'Nama';
         assigned.add(cIdx);
       } else if (idxTim === -1 && (
-        hLow.includes('tim') ||
-        hLow.includes('kedudukan') ||
-        hLow.includes('peran') ||
-        hLow.includes('penugasan') ||
-        hLow.includes('dalam sk') ||
-        hLow.includes('kepanitiaan') ||
-        hLow.includes('panitia') ||
-        /\bsk\b/.test(hLow)
+        /\b(?:tim|kedudukan|peran|penugasan|dalam\s+sk|kepanitiaan|panitia|sk)\b/.test(hLow)
       )) {
         idxTim = cIdx;
         headersObj.jabatan_tim = hText || 'Jabatan Tim';
         assigned.add(cIdx);
-      } else if (idxDinas === -1 && (hLow.includes('dinas') || hLow.includes('kedinasan') || hLow.includes('struktural'))) {
+      } else if (idxDinas === -1 && /\b(?:dinas|kedinasan|struktural)\b/.test(hLow)) {
         idxDinas = cIdx;
         headersObj.jabatan_dinas = hText || 'Jabatan Dalam Dinas';
         assigned.add(cIdx);
@@ -287,14 +280,14 @@
     if (idxDinas === -1) {
       let jabIdx = headerCells.findIndex((hText, cIdx) => {
         if (assigned.has(cIdx)) return false;
-        const hLow = String(hText || '').toLowerCase().trim();
-        return hLow.includes('jabatan') && !/pangkat|gol|ket/.test(hLow);
+        const hLow = String(hText || '').toLowerCase().replace(/\s+/g, ' ').trim();
+        return /\bjabatan\b/.test(hLow) && !/\b(?:pangkat|gol\.?|golongan|ket\.?|keterangan)\b/.test(hLow);
       });
       if (jabIdx === -1) {
         jabIdx = headerCells.findIndex((hText, cIdx) => {
           if (assigned.has(cIdx)) return false;
-          const hLow = String(hText || '').toLowerCase().trim();
-          return hLow.includes('pangkat');
+          const hLow = String(hText || '').toLowerCase().replace(/\s+/g, ' ').trim();
+          return /\bpangkat\b/.test(hLow);
         });
       }
       if (jabIdx !== -1) {
@@ -337,9 +330,14 @@
         for (let r = 0; r < Math.min(3, trs.length); r++) {
           const cells = Array.from(trs[r].querySelectorAll('th, td')).map(c => (c.textContent || '').replace(/\s+/g, ' ').trim());
           const joined = cells.join(' ').toLowerCase();
+          const looksLikeProse =
+            /^(?:membaca|menimbang|mengingat|memperhatikan|menetapkan|pertama|kesatu|kedua|ketiga|keempat|kelima|keenam|ketujuh|kedelapan|bahwa|salinan|tembusan)\b/.test(joined) ||
+            /\b(?:menunjuk|mengangkat|menugaskan|mencabut|yang\s+namanya|tersebut\s+dalam|dipandang\s+cakap|sebagai\s+berikut|adalah\s+sebagai)\b/.test(joined) ||
+            cells.some(c => c.length > 48 || c.split(/\s+/).filter(Boolean).length > 7);
+          if (looksLikeProse) continue;
           if (
-            (joined.includes('nama') && (joined.includes('jabatan') || joined.includes('kedudukan') || joined.includes('tim') || joined.includes('peran') || joined.includes('pangkat') || joined.includes('gol') || joined.includes('ket'))) ||
-            (/^(no|nomor)\b/.test(joined) && joined.includes('nama'))
+            (/\bnama\b/.test(joined) && /\b(?:jabatan|kedudukan|tim|peran|pangkat|gol\.?|golongan|ket\.?|keterangan|dinas|kedinasan)\b/.test(joined)) ||
+            (/^(?:no|nomor)\b/.test(joined) && /\bnama\b/.test(joined))
           ) {
             headerRowIdx = r;
             headerCells = cells;
@@ -748,6 +746,14 @@
       combined.sort((a, b) => a.x - b.x);
       if (combined.length < 2) return null;
 
+      // Tolak bila ada klaster teks menyerupai kalimat prosa diktum (bukan label kolom tabel)
+      const hasProseCluster = combined.some(c => {
+        const txt = String(c.text || '').trim();
+        const words = txt.split(/\s+/).filter(Boolean);
+        return txt.length > 48 || words.length > 7 || (/[:;]$/.test(txt) && words.length >= 3);
+      });
+      if (hasProseCluster) return null;
+
       const mapped = mapLampiranColumnIndices(combined.map(c => c.text));
       if (mapped.idxNama === -1 && mapped.idxNo === -1) return null;
 
@@ -936,13 +942,16 @@
         const low = row.text.toLowerCase();
 
         // Cek apakah baris ini adalah header tabel Lampiran (termasuk header 2 baris)
+        // Gunakan batas kata utuh agar diktum "Ketiga : Menunjuk Pegawai yang namanya..." tidak terbaca sebagai header ("ket" + "nama")
+        const isProseOrDiktumRow =
+          /^(?:membaca|menimbang|mengingat|memperhatikan|menetapkan|pertama|kesatu|kedua|ketiga|keempat|kelima|keenam|ketujuh|kedelapan|bahwa|salinan|tembusan)\b/i.test(low) ||
+          /\b(?:menunjuk|mengangkat|menugaskan|mencabut|yang\s+namanya|tersebut\s+dalam|dipandang\s+cakap|sebagai\s+berikut|adalah\s+sebagai)\b/i.test(low) ||
+          (low.length > 90 && !/^(?:no|nomor)\b/i.test(low));
         const isHeaderCandidate =
-          (low.includes('nama') && (
-            low.includes('jabatan') || low.includes('kedudukan') || low.includes('tim') ||
-            low.includes('peran') || low.includes('pangkat') || low.includes('gol') ||
-            low.includes('ket') || /\bno\.?\b|\bnomor\b/.test(low)
-          )) ||
-          (/^(no|nomor)\b/i.test(low) && low.includes('nama'));
+          !isProseOrDiktumRow && (
+            (/\bnama\b/i.test(low) && /\b(?:jabatan|kedudukan|tim|peran|pangkat|gol\.?|golongan|ket\.?|keterangan|dinas|kedinasan|no\.?|nomor)\b/i.test(low)) ||
+            (/^(?:no|nomor)\b/i.test(low) && /\bnama\b/i.test(low))
+          );
 
         if (isHeaderCandidate) {
           const headerLevels = [clusterHeaderTokens(row.tokens)];
