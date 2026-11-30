@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const assert = require('assert');
+const zlib = require('zlib');
 
 process.chdir(path.resolve(__dirname, '..'));
 
@@ -71,8 +72,22 @@ function buildCodeSandbox(opts = {}) {
     },
     helpers: {
       getBinaryDataBuffer,
+      ...(opts.httpRequest ? { httpRequest: opts.httpRequest } : {}),
+      ...(opts.prepareBinaryData ? { prepareBinaryData: opts.prepareBinaryData } : {}),
     },
     Buffer,
+    Uint8Array,
+    DataView,
+    TextDecoder,
+    TextEncoder,
+    Blob,
+    ReadableStream,
+    DecompressionStream,
+    Response,
+    Promise,
+    setTimeout: opts.setTimeout || setTimeout,
+    encodeURIComponent,
+    decodeURIComponent,
     Intl,
     Date,
     String,
@@ -83,6 +98,9 @@ function buildCodeSandbox(opts = {}) {
     JSON,
     Math,
     RegExp,
+    Error,
+    parseInt,
+    parseFloat,
   };
 }
 
@@ -196,10 +214,52 @@ function validateWorkflowTopology(wf, rawText, label) {
   assert(wf.connections['Google Gemini Chat Model'].ai_languageModel[0][0].node === 'Transkep AI Agent');
   assert(wf.connections['Memori Percakapan (20 Chat)'].ai_memory[0][0].node === 'Transkep AI Agent');
 
-  // Ensure every Code node compiles cleanly
+  // Multimodal branch topology validation (WAHA GOWS -> Gemini Multimodal / Office / Text -> Agent)
+  assert.strictEqual(
+    routerConns[0][0].node,
+    'Ada Lampiran Media? (IF)',
+    `${label}: ai_chat branch must check Ada Lampiran Media? (IF)`
+  );
+  for (const reqNode of [
+    'Ada Lampiran Media? (IF)',
+    'URL Media Tersedia? (IF)',
+    'WAHA Download Media',
+    'Proses & Ekstrak Media (Code)',
+    'Perlu Gemini Multimodal? (IF)',
+    'Media Siap ke AI Agent? (IF)',
+    'Gemini Multimodal Reader (HTTP)',
+    'Evaluasi Hasil Multimodal (Code)',
+    'Multimodal Perlu Fallback? (IF)',
+    'Gemini Multimodal Fallback (HTTP)',
+    'Gabung Hasil Media ke Prompt AI (Code)',
+    'Ekstraksi Multimodal Berhasil? (IF)',
+    'Siapkan Pesan Error Media (Code)',
+  ]) {
+    assert(byName.has(reqNode), `${label}: missing multimodal node '${reqNode}'`);
+  }
+  const wahaDl = byName.get('WAHA Download Media');
+  assert.strictEqual(wahaDl.continueOnFail, true, `${label}: WAHA Download Media must keep continueOnFail: true`);
+  assert.strictEqual(
+    wahaDl.parameters.options.response.response.responseFormat,
+    'file',
+    `${label}: WAHA Download Media must use binary file responseFormat`
+  );
+  const mmPrimary = byName.get('Gemini Multimodal Reader (HTTP)');
+  assert(String(mmPrimary.parameters.url).includes('models/gemini-3.8-flash:generateContent'), `${label}: primary multimodal node must target gemini-3.8-flash`);
+  assert.strictEqual(mmPrimary.parameters.authentication, 'predefinedCredentialType');
+  assert.strictEqual(mmPrimary.parameters.nodeCredentialType, 'googlePalmApi');
+  assert.strictEqual(mmPrimary.continueOnFail, true);
+
+  const mmFallback = byName.get('Gemini Multimodal Fallback (HTTP)');
+  assert(String(mmFallback.parameters.url).includes('models/gemini-3.5-flash-lite:generateContent'), `${label}: fallback multimodal node must target gemini-3.5-flash-lite`);
+  assert.strictEqual(mmFallback.parameters.authentication, 'predefinedCredentialType');
+  assert.strictEqual(mmFallback.parameters.nodeCredentialType, 'googlePalmApi');
+  assert.strictEqual(mmFallback.continueOnFail, true);
+
+  // Ensure every Code node compiles cleanly (sync & async helpers)
   for (const n of wf.nodes) {
     if (n.type === 'n8n-nodes-base.code') {
-      new vm.Script(`(function(){\n${n.parameters.jsCode}\n})()`, { filename: `${label}:${n.name}` });
+      new vm.Script(`(async function(){\n${n.parameters.jsCode}\n})()`, { filename: `${label}:${n.name}` });
     }
   }
 }
@@ -236,22 +296,79 @@ for (const ph of [
 console.log('[PASS] Workflow topology, model version, Transkep branding & blueprint parity checks passed.');
 
 // 2. Behavioral VM Simulations against actual workflow Code nodes
-function runBehaviorSuite(wf, opts) {
+function buildMinimalZipBuffer(fileMap) {
+  const localParts = [];
+  const cdParts = [];
+  let offset = 0;
+  for (const [rawName, content] of Object.entries(fileMap)) {
+    const nameBuf = Buffer.from(rawName, 'utf8');
+    const rawBuf = Buffer.isBuffer(content) ? content : Buffer.from(String(content), 'utf8');
+    const compBuf = zlib.deflateRawSync(rawBuf);
+
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0);
+    lh.writeUInt16LE(20, 4);
+    lh.writeUInt16LE(0, 6);
+    lh.writeUInt16LE(8, 8);
+    lh.writeUInt32LE(0, 14);
+    lh.writeUInt32LE(compBuf.length, 18);
+    lh.writeUInt32LE(rawBuf.length, 22);
+    lh.writeUInt16LE(nameBuf.length, 26);
+    lh.writeUInt16LE(0, 28);
+    localParts.push(lh, nameBuf, compBuf);
+
+    const ch = Buffer.alloc(46);
+    ch.writeUInt32LE(0x02014b50, 0);
+    ch.writeUInt16LE(20, 4);
+    ch.writeUInt16LE(20, 6);
+    ch.writeUInt16LE(0, 8);
+    ch.writeUInt16LE(8, 10);
+    ch.writeUInt32LE(0, 16);
+    ch.writeUInt32LE(compBuf.length, 20);
+    ch.writeUInt32LE(rawBuf.length, 24);
+    ch.writeUInt16LE(nameBuf.length, 28);
+    ch.writeUInt16LE(0, 30);
+    ch.writeUInt16LE(0, 32);
+    ch.writeUInt32LE(offset, 42);
+    cdParts.push(ch, nameBuf);
+
+    offset += lh.length + nameBuf.length + compBuf.length;
+  }
+  const cdBuf = Buffer.concat(cdParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  const count = Object.keys(fileMap).length;
+  eocd.writeUInt16LE(count, 8);
+  eocd.writeUInt16LE(count, 10);
+  eocd.writeUInt32LE(cdBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  return Buffer.concat([...localParts, cdBuf, eocd]);
+}
+
+async function runBehaviorSuite(wf, opts) {
   const { adminChatId, adminDigitsNoZero, botPhone, label } = opts;
 
   function makeWebhookEvent(overrides = {}) {
+    const payload = {
+      id: 'msg-001',
+      from: overrides.from !== undefined ? overrides.from : adminChatId,
+      senderPn: overrides.from === undefined ? adminDigitsNoZero : overrides.senderPn,
+      fromMe: overrides.fromMe !== undefined ? overrides.fromMe : false,
+      body: overrides.body !== undefined ? overrides.body : 'Halo Transkep AI!',
+      notifyName: overrides.notifyName !== undefined ? overrides.notifyName : 'Admin',
+      _data: overrides._data || {},
+    };
+    if (overrides.hasMedia !== undefined) payload.hasMedia = overrides.hasMedia;
+    if (overrides.media !== undefined) payload.media = overrides.media;
+    if (overrides.mediaUrl !== undefined) payload.mediaUrl = overrides.mediaUrl;
+    if (overrides.mimetype !== undefined) payload.mimetype = overrides.mimetype;
+    if (overrides.filename !== undefined) payload.filename = overrides.filename;
+    if (overrides.caption !== undefined) payload.caption = overrides.caption;
+    if (overrides.message !== undefined) payload.message = overrides.message;
     return {
       body: {
         event: overrides.event !== undefined ? overrides.event : 'message',
-        payload: {
-          id: 'msg-001',
-          from: overrides.from !== undefined ? overrides.from : adminChatId,
-          senderPn: overrides.from === undefined ? adminDigitsNoZero : overrides.senderPn,
-          fromMe: overrides.fromMe !== undefined ? overrides.fromMe : false,
-          body: overrides.body !== undefined ? overrides.body : 'Halo Transkep AI!',
-          notifyName: overrides.notifyName !== undefined ? overrides.notifyName : 'Admin',
-          _data: overrides._data || {},
-        },
+        payload,
       },
     };
   }
@@ -492,30 +609,317 @@ function runBehaviorSuite(wf, opts) {
     assert.strictEqual(lidCtx.replyChatId, adminChatId, `${label}: @lid should reply to admin @c.us chatId`);
     assert(adminDigitsNoZero.length > 0);
   }
+
+  // Test H: Multimodal WAHA GOWS — Captionless Image, /sk + PDF, Voice Note, Text, .docx/.xlsx, Failover & Guardrails
+  {
+    // H1: Captionless image with localhost URL -> normalized to http://waha:3000 & Gemini native inline_data
+    const imgCtx = runCodeNode(wf, 'Context & Router Transkep (Code)', {
+      inputJson: makeWebhookEvent({
+        body: '',
+        hasMedia: true,
+        media: {
+          url: 'http://localhost:3000/api/files/default/img-001.jpg',
+          mimetype: 'image/jpg',
+          filename: null,
+          error: null,
+        },
+      }),
+    })[0].json;
+    assert.strictEqual(imgCtx.isAuthorized, true, `${label}: captionless image must be authorized`);
+    assert.strictEqual(imgCtx.hasMedia, true);
+    assert.strictEqual(imgCtx.canDownloadMedia, true);
+    assert.strictEqual(imgCtx.mediaDownloadUrl, 'http://waha:3000/api/files/default/img-001.jpg');
+    assert.strictEqual(imgCtx.routeType, 'ai_chat');
+    assert(imgCtx.cleanPrompt.includes('rangkum poin-poin penting'));
+
+    const fakeImgBytes = Buffer.from('FAKEJPEGDATA123');
+    const imgProc = (await runCodeNodeAsync(wf, 'Proses & Ekstrak Media (Code)', {
+      inputJson: {},
+      inputBinary: { data: { id: 'bin-img-1', mimeType: 'image/jpg', fileName: 'img-001.jpg', _buffer: fakeImgBytes } },
+      nodeMap: { 'Context & Router Transkep (Code)': imgCtx },
+    }))[0].json;
+    assert.strictEqual(imgProc.needsGeminiMultimodal, true);
+    assert.strictEqual(imgProc.readyForAgent, false);
+    assert.strictEqual(imgProc.mediaCategory, 'image');
+    assert.strictEqual(imgProc.geminiMultimodalBody.contents[0].parts[0].inline_data.mime_type, 'image/jpeg');
+    assert.strictEqual(imgProc.geminiMultimodalBody.contents[0].parts[0].inline_data.data, fakeImgBytes.toString('base64'));
+
+    // H2: PDF + /sk specialist caption + WAHA GOWS documentMessage -> Hybrid Stage 1 + Stage 2 -> Agent (strictNodes)
+    const pdfCtx = runCodeNode(wf, 'Context & Router Transkep (Code)', {
+      inputJson: makeWebhookEvent({
+        body: '/sk Cek kesesuaian konsideran SK ini',
+        hasMedia: true,
+        media: {
+          url: 'http://127.0.0.1:3000/api/files/default/SK_Tim_IT_2026.pdf',
+          mimetype: 'application/pdf',
+          filename: 'SK_Tim_IT_2026.pdf',
+        },
+        _data: {
+          Message: {
+            documentMessage: {
+              fileName: 'SK_Tim_IT_2026.pdf',
+              mimetype: 'application/pdf',
+              caption: '/sk Cek kesesuaian konsideran SK ini',
+            },
+          },
+        },
+      }),
+    })[0].json;
+    assert.strictEqual(pdfCtx.routeType, 'ai_chat');
+    assert.strictEqual(pdfCtx.cleanPrompt, 'Cek kesesuaian konsideran SK ini');
+    assert(pdfCtx.fullSystemPrompt.includes('Surat Keputusan'));
+    assert.strictEqual(pdfCtx.mediaDownloadUrl, 'http://waha:3000/api/files/default/SK_Tim_IT_2026.pdf');
+
+    const fakePdfBytes = Buffer.from('%PDF-1.4 MOCK SK CONTENT');
+    const pdfProc = (await runCodeNodeAsync(wf, 'Proses & Ekstrak Media (Code)', {
+      inputJson: {},
+      inputBinary: { data: { data: fakePdfBytes.toString('base64'), mimeType: 'application/pdf', fileName: 'SK_Tim_IT_2026.pdf' } },
+      nodeMap: { 'Context & Router Transkep (Code)': pdfCtx },
+    }))[0].json;
+    assert.strictEqual(pdfProc.needsGeminiMultimodal, true);
+    assert.strictEqual(pdfProc.mediaCategory, 'pdf');
+    assert.strictEqual(pdfProc.geminiMultimodalBody.contents[0].parts[0].inline_data.mime_type, 'application/pdf');
+
+    const evalPrimaryOk = runCodeNode(wf, 'Evaluasi Hasil Multimodal (Code)', {
+      inputJson: {
+        candidates: [{ content: { parts: [{ thought: true, text: 'Membaca PDF...' }, { text: 'SK Tim IT 2026 ditandatangani Ketua PA Indramayu.' }] } }],
+      },
+      nodeMap: { 'Proses & Ekstrak Media (Code)': pdfProc },
+      strictNodes: true,
+    })[0].json;
+    assert.strictEqual(evalPrimaryOk.needsFallback, false);
+    assert(evalPrimaryOk.multimodalText.includes('SK Tim IT 2026'));
+
+    const mergedPrimaryOk = runCodeNode(wf, 'Gabung Hasil Media ke Prompt AI (Code)', {
+      inputJson: evalPrimaryOk,
+      nodeMap: {
+        'Context & Router Transkep (Code)': pdfCtx,
+        'Proses & Ekstrak Media (Code)': pdfProc,
+      },
+      strictNodes: true,
+    })[0].json;
+    assert.strictEqual(mergedPrimaryOk.extractionOk, true);
+    assert.strictEqual(mergedPrimaryOk.sessionId, pdfCtx.sessionId);
+    assert(mergedPrimaryOk.cleanPrompt.includes('SK Tim IT 2026 ditandatangani'));
+    assert(mergedPrimaryOk.cleanPrompt.includes('Cek kesesuaian konsideran SK ini'));
+
+    // H3: Captionless PDF where WAHA GOWS echoes filename into payload.body -> stripped cleanly
+    const echoedPdfCtx = runCodeNode(wf, 'Context & Router Transkep (Code)', {
+      inputJson: makeWebhookEvent({
+        body: 'Laporan_Bulanan.pdf',
+        hasMedia: true,
+        media: {
+          url: 'http://waha:3000/api/files/default/Laporan_Bulanan.pdf',
+          mimetype: 'application/pdf',
+          filename: 'Laporan_Bulanan.pdf',
+        },
+      }),
+    })[0].json;
+    assert.strictEqual(echoedPdfCtx.userCaption, '');
+    assert(echoedPdfCtx.modeLabel.includes('Ringkasan Lampiran'));
+
+    // H4: Voice Note audio/ogg; codecs=opus -> normalized to audio/ogg
+    const vnCtx = runCodeNode(wf, 'Context & Router Transkep (Code)', {
+      inputJson: makeWebhookEvent({
+        body: '',
+        hasMedia: true,
+        media: {
+          url: '/api/files/default/vn-001.ogg',
+          mimetype: 'audio/ogg; codecs=opus',
+        },
+      }),
+    })[0].json;
+    assert.strictEqual(vnCtx.mediaDownloadUrl, 'http://waha:3000/api/files/default/vn-001.ogg');
+    const vnProc = (await runCodeNodeAsync(wf, 'Proses & Ekstrak Media (Code)', {
+      inputJson: {},
+      inputBinary: { data: { data: Buffer.from('OggS-mock').toString('base64'), mimeType: 'audio/ogg; codecs=opus', fileName: 'vn-001.ogg' } },
+      nodeMap: { 'Context & Router Transkep (Code)': vnCtx },
+    }))[0].json;
+    assert.strictEqual(vnProc.needsGeminiMultimodal, true);
+    assert.strictEqual(vnProc.mediaCategory, 'audio');
+    assert.strictEqual(vnProc.geminiMultimodalBody.contents[0].parts[0].inline_data.mime_type, 'audio/ogg');
+
+    // H5: Plain text / CSV attachment -> bypasses Gemini Multimodal HTTP, goes straight to Agent
+    const txtCtx = runCodeNode(wf, 'Context & Router Transkep (Code)', {
+      inputJson: makeWebhookEvent({
+        body: 'Tolong cek error log ini',
+        hasMedia: true,
+        media: { url: 'http://waha:3000/api/files/default/app.log', mimetype: 'text/plain', filename: 'app.log' },
+      }),
+    })[0].json;
+    const txtProc = (await runCodeNodeAsync(wf, 'Proses & Ekstrak Media (Code)', {
+      inputJson: {},
+      inputBinary: { data: { data: Buffer.from('[ERROR] Timeout DB 5000ms').toString('base64'), mimeType: 'text/plain', fileName: 'app.log' } },
+      nodeMap: { 'Context & Router Transkep (Code)': txtCtx },
+    }))[0].json;
+    assert.strictEqual(txtProc.needsGeminiMultimodal, false);
+    assert.strictEqual(txtProc.readyForAgent, true);
+    assert.strictEqual(txtProc.mediaCategory, 'text');
+    assert(txtProc.cleanPrompt.includes('[ERROR] Timeout DB 5000ms'));
+    assert(txtProc.cleanPrompt.includes('Tolong cek error log ini'));
+
+    // H6: Word (.docx) & Excel (.xlsx) ZIP decompression + XML extraction via DecompressionStream
+    const docxZip = buildMinimalZipBuffer({
+      'word/document.xml':
+        '<?xml version="1.0"?><w:document><w:body><w:p><w:r><w:t>Surat Keputusan Ketua PA Indramayu</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Nama</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Jabatan</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>',
+    });
+    const docxCtx = runCodeNode(wf, 'Context & Router Transkep (Code)', {
+      inputJson: makeWebhookEvent({
+        body: 'Ringkas isi dokumen Word ini',
+        hasMedia: true,
+        media: {
+          url: 'http://waha:3000/api/files/default/Draf_SK.docx',
+          mimetype: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          filename: 'Draf_SK.docx',
+        },
+      }),
+    })[0].json;
+    const docxProc = (await runCodeNodeAsync(wf, 'Proses & Ekstrak Media (Code)', {
+      inputJson: {},
+      inputBinary: { data: { _buffer: docxZip, mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', fileName: 'Draf_SK.docx' } },
+      nodeMap: { 'Context & Router Transkep (Code)': docxCtx },
+    }))[0].json;
+    assert.strictEqual(docxProc.needsGeminiMultimodal, false);
+    assert.strictEqual(docxProc.readyForAgent, true);
+    assert.strictEqual(docxProc.mediaCategory, 'docx');
+    assert(docxProc.cleanPrompt.includes('Surat Keputusan Ketua PA Indramayu'));
+    assert(docxProc.cleanPrompt.includes('Nama | Jabatan'));
+
+    const xlsxZip = buildMinimalZipBuffer({
+      'xl/sharedStrings.xml': '<sst><si><t>Pegawai</t></si><si><t>Dedi Sopiyan</t></si></sst>',
+      'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="inlineStr"><is><t>Nilai</t></is></c></row><row r="2"><c r="A2" t="s"><v>1</v></c><c r="B2"><v>98</v></c></row></sheetData></worksheet>',
+    });
+    const xlsxCtx = runCodeNode(wf, 'Context & Router Transkep (Code)', {
+      inputJson: makeWebhookEvent({
+        body: '',
+        hasMedia: true,
+        media: { url: 'http://waha:3000/api/files/default/Rekap.xlsx', mimetype: 'application/octet-stream', filename: 'Rekap.xlsx' },
+      }),
+    })[0].json;
+    const xlsxProc = (await runCodeNodeAsync(wf, 'Proses & Ekstrak Media (Code)', {
+      inputJson: {},
+      inputBinary: { data: { _buffer: xlsxZip, mimeType: 'application/octet-stream', fileName: 'Rekap.xlsx' } },
+      nodeMap: { 'Context & Router Transkep (Code)': xlsxCtx },
+    }))[0].json;
+    assert.strictEqual(xlsxProc.readyForAgent, true);
+    assert.strictEqual(xlsxProc.mediaCategory, 'xlsx');
+    assert(xlsxProc.cleanPrompt.includes('Pegawai | Nilai') && xlsxProc.cleanPrompt.includes('Dedi Sopiyan | 98'));
+
+    // H7: Primary Gemini 503 -> Failover to 3.5-flash-lite -> Recover, AND double failure -> Error message (strictNodes)
+    const evalFail503 = runCodeNode(wf, 'Evaluasi Hasil Multimodal (Code)', {
+      inputJson: { error: { message: '503 Service Unavailable' } },
+      nodeMap: { 'Proses & Ekstrak Media (Code)': pdfProc },
+      strictNodes: true,
+    })[0].json;
+    assert.strictEqual(evalFail503.needsFallback, true);
+    assert(evalFail503.geminiMultimodalBody);
+
+    const mergedFallbackOk = runCodeNode(wf, 'Gabung Hasil Media ke Prompt AI (Code)', {
+      inputJson: { candidates: [{ content: { parts: [{ text: 'Pulih lewat gemini-3.5-flash-lite.' }] } }] },
+      nodeMap: {
+        'Context & Router Transkep (Code)': pdfCtx,
+        'Proses & Ekstrak Media (Code)': pdfProc,
+      },
+      strictNodes: true,
+    })[0].json;
+    assert.strictEqual(mergedFallbackOk.extractionOk, true);
+    assert(mergedFallbackOk.cleanPrompt.includes('Pulih lewat gemini-3.5-flash-lite.'));
+
+    const doubleFailOut = runCodeNode(wf, 'Gabung Hasil Media ke Prompt AI (Code)', {
+      inputJson: { error: { message: 'Quota exceeded' } },
+      nodeMap: {
+        'Context & Router Transkep (Code)': pdfCtx,
+        'Proses & Ekstrak Media (Code)': pdfProc,
+      },
+      strictNodes: true,
+    })[0].json;
+    assert.strictEqual(doubleFailOut.extractionOk, false);
+    const doubleFailReply = runCodeNode(wf, 'Siapkan Pesan Error Media (Code)', {
+      inputJson: doubleFailOut,
+      nodeMap: { 'Context & Router Transkep (Code)': pdfCtx },
+      strictNodes: true,
+    })[0].json;
+    assert(doubleFailReply.replyText.includes('Quota exceeded') && doubleFailReply.replyText.includes('Kendala Membaca Lampiran'));
+
+    // H8: Guardrails (Video blocked, Missing media.url diagnostic, >15 MB blocked, Legacy .doc guidance)
+    const vidCtx = runCodeNode(wf, 'Context & Router Transkep (Code)', {
+      inputJson: makeWebhookEvent({
+        body: '',
+        hasMedia: true,
+        media: { url: 'http://waha:3000/api/files/default/video.mp4', mimetype: 'video/mp4', filename: 'video.mp4' },
+      }),
+    })[0].json;
+    assert.strictEqual(vidCtx.isAuthorized, true);
+    assert.strictEqual(vidCtx.canDownloadMedia, false);
+    const vidReply = runCodeNode(wf, 'Siapkan Pesan Error Media (Code)', {
+      inputJson: vidCtx,
+      nodeMap: { 'Context & Router Transkep (Code)': vidCtx },
+      strictNodes: true,
+    })[0].json;
+    assert(vidReply.replyText.includes('Format *video* saat ini belum diaktifkan'));
+
+    const noUrlCtx = runCodeNode(wf, 'Context & Router Transkep (Code)', {
+      inputJson: makeWebhookEvent({
+        body: '',
+        hasMedia: true,
+        media: { url: null, mimetype: 'image/jpeg', error: 'Media download disabled' },
+      }),
+    })[0].json;
+    assert.strictEqual(noUrlCtx.canDownloadMedia, false);
+    assert(noUrlCtx.mediaPreError.includes('WHATSAPP_DOWNLOAD_MEDIA=true'));
+
+    const bigProc = (await runCodeNodeAsync(wf, 'Proses & Ekstrak Media (Code)', {
+      inputJson: {},
+      inputBinary: { data: { _buffer: Buffer.alloc(16 * 1024 * 1024), mimeType: 'application/pdf', fileName: 'Besar.pdf' } },
+      nodeMap: { 'Context & Router Transkep (Code)': pdfCtx },
+    }))[0].json;
+    assert.strictEqual(bigProc.needsGeminiMultimodal, false);
+    assert.strictEqual(bigProc.readyForAgent, false);
+    assert(bigProc.mediaErrorMessage.includes('15 MB'));
+
+    const legacyDocProc = (await runCodeNodeAsync(wf, 'Proses & Ekstrak Media (Code)', {
+      inputJson: {},
+      inputBinary: { data: { _buffer: Buffer.from('OLD_DOC_BINARY'), mimeType: 'application/msword', fileName: 'SuratLama.doc' } },
+      nodeMap: { 'Context & Router Transkep (Code)': pdfCtx },
+    }))[0].json;
+    assert.strictEqual(legacyDocProc.readyForAgent, false);
+    assert(legacyDocProc.mediaErrorMessage.includes('PDF'));
+
+    // H9: /menu output includes multimodal capabilities
+    const menuCtx2 = runCodeNode(wf, 'Context & Router Transkep (Code)', {
+      inputJson: makeWebhookEvent({ body: '/menu' }),
+    })[0].json;
+    const menuReply2 = runCodeNode(wf, 'Siapkan Balasan Cepat (Code)', {
+      nodeMap: { 'Context & Router Transkep (Code)': menuCtx2 },
+    })[0].json;
+    assert(menuReply2.replyText.includes('Baca Lampiran Multimodal') && menuReply2.replyText.includes('.docx'));
+  }
 }
 
-runBehaviorSuite(exampleWf, {
-  adminChatId: '<GANTI_WA_ADMIN_CHAT_ID>',
-  adminDigitsNoZero: '<GANTI_NO_WA_ADMIN_TANPA_NOL>',
-  botPhone: '<GANTI_NO_WA_BOT>',
-  label: 'example',
-});
-
-if (hasLive) {
-  const stopTypingNode = liveWf.nodes.find((n) => n.name === 'Context & Router Transkep (Code)');
-  const chatIdMatch = stopTypingNode.parameters.jsCode.match(/replyChatId\s*=\s*rawFrom\.endsWith\('@c\.us'\)\s*\?\s*rawFrom\s*:\s*'([^']+)'/);
-  const noZeroMatch = stopTypingNode.parameters.jsCode.match(/rawJsonStr\.includes\('([^']+)'\)/);
-  const botMatch = stopTypingNode.parameters.jsCode.match(/isBotSelf\s*=\s*rawFrom\.includes\('([^']+)'\)/);
-  assert(chatIdMatch && noZeroMatch && botMatch, 'Could not extract live runtime IDs from Context & Router node');
-  runBehaviorSuite(liveWf, {
-    adminChatId: chatIdMatch[1],
-    adminDigitsNoZero: noZeroMatch[1],
-    botPhone: botMatch[1],
-    label: 'live',
+const aiAssistantBehaviorPromise = (async () => {
+  await runBehaviorSuite(exampleWf, {
+    adminChatId: '<GANTI_WA_ADMIN_CHAT_ID>',
+    adminDigitsNoZero: '<GANTI_NO_WA_ADMIN_TANPA_NOL>',
+    botPhone: '<GANTI_NO_WA_BOT>',
+    label: 'example',
   });
-}
 
-console.log(`[PASS] Behavioral VM simulation passed for ${hasLive ? 'example + live local' : 'example CI'} Transkep AI Assistant workflows.`);
+  if (hasLive) {
+    const stopTypingNode = liveWf.nodes.find((n) => n.name === 'Context & Router Transkep (Code)');
+    const chatIdMatch = stopTypingNode.parameters.jsCode.match(/replyChatId\s*=\s*rawFrom\.endsWith\('@c\.us'\)\s*\?\s*rawFrom\s*:\s*'([^']+)'/);
+    const noZeroMatch = stopTypingNode.parameters.jsCode.match(/rawJsonStr\.includes\('([^']+)'\)/);
+    const botMatch = stopTypingNode.parameters.jsCode.match(/isBotSelf\s*=\s*rawFrom\.includes\('([^']+)'\)/);
+    assert(chatIdMatch && noZeroMatch && botMatch, 'Could not extract live runtime IDs from Context & Router node');
+    await runBehaviorSuite(liveWf, {
+      adminChatId: chatIdMatch[1],
+      adminDigitsNoZero: noZeroMatch[1],
+      botPhone: botMatch[1],
+      label: 'live',
+    });
+  }
+
+  console.log(`[PASS] Behavioral VM simulation passed for ${hasLive ? 'example + live local' : 'example CI'} Transkep AI Assistant workflows.`);
+})();
 
 // =========================================================================
 // 3. Validate Tahap 140 Workflow: Transkep AI Notulen Rapat (Audio -> JSON)
@@ -1423,7 +1827,267 @@ async function runNotulenBehaviorSuite(wf, expectedSecret, wfLabel) {
   );
 }
 
+// =========================================================================
+// 4. Validate Tahap 171 Fix: MYSIMS ST Terpadu Anti-Hijack & ket='Biasa'
+// =========================================================================
+function buildMockMysimsListHtml(rows) {
+  return '<table><tbody>' + rows.map((r) =>
+    `<tr><td>${r.agenda}/${r.kodeSeg}</td><td>${r.uraian}</td><td>${r.dari}</td><td>${r.nomorSurat}</td><td><a href="/mysim/index.php/admin/surat_keluar/edt/${r.idp}">Edit</a></td></tr>`
+  ).join('') + '</tbody></table>';
+}
+
+function buildMockMysimsEditHtml(row) {
+  return `<form action="/mysim/index.php/admin/surat_keluar/act_edt" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="idp" value="${row.idp}" />
+    <input type="text" name="no_agenda" value="${row.agenda}" />
+    <input type="text" name="dari" value="${row.dari}" />
+    <input type="text" name="no_surat" value="${row.nomorSurat}" />
+    <textarea name="uraian">${row.uraian}</textarea>
+    <input type="text" name="kode" value="${row.kodeOnly}" />
+    <input type="text" name="tgl_surat" value="${row.tglSurat}" />
+    <select name="sifat"><option value="Biasa">Biasa</option></select>
+    <input type="text" name="ket" value="Biasa" />
+    <input type="file" name="file_surat" />
+  </form>`;
+}
+
+function parseFormBody(bodyStr) {
+  const out = {};
+  for (const pair of String(bodyStr || '').split('&')) {
+    const idx = pair.indexOf('=');
+    if (idx > 0) {
+      out[decodeURIComponent(pair.slice(0, idx))] = decodeURIComponent(pair.slice(idx + 1));
+    }
+  }
+  return out;
+}
+
+async function runMysimsStSuite(wf, wfLabel) {
+  const stNode = wf.nodes.find((n) => n.name === 'Mesin Otomasi ST Terpadu');
+  assert(stNode && stNode.type === 'n8n-nodes-base.code', `${wfLabel}: missing Mesin Otomasi ST Terpadu`);
+  const code = stNode.parameters.jsCode;
+  new vm.Script(`(async function(){\n${code}\n})()`, { filename: `${wfLabel}:Mesin Otomasi ST Terpadu` });
+  assert(code.includes("ket: 'Biasa'") && code.includes("ket: sc.ket || 'Biasa'"), `${wfLabel}: ST Terpadu must set ket='Biasa'`);
+  assert(code.includes('maxAgendaBefore === 0 && rows.length > 0'), `${wfLabel}: ST Terpadu must guard rows[0] fallback with maxAgendaBefore === 0`);
+
+  const baseRow1133 = {
+    idp: '1133',
+    agenda: 1133,
+    kodeSeg: 'OT.01.1',
+    kodeOnly: 'OT.01.1',
+    nomorSurat: '1133/KPA.W10-A2/OT.01.1/XI/2026',
+    dari: 'H. Zulkifli, S.Ag., S.H., M.H. (Ketua) dkk (10 Pihak)',
+    uraian: 'Undangan Rapat Monitoring dan Evaluasi Panggilan Tercatat PT. POS Indonesia',
+    tglSurat: '2026-11-27',
+  };
+
+  // Simulation 1: Task 1 ST fails (HTTP 500), Task 2 PLH inserts row 1134 -> MUST NOT hijack Row 1133!
+  {
+    let tableRows = [baseRow1133];
+    const addSubmissions = [];
+    let callbackBody = null;
+    const editedIds = [];
+
+    const webhookPayload = {
+      body: {
+        event: 'ST_TERPADU',
+        id_st: 'ST_1796013726805233',
+        callback_url: 'https://script.google.com/macros/s/MOCK/exec',
+        secret_key: 'MOCK_SECRET',
+        tasks: [
+          {
+            tipe: 'ST',
+            jabatan_penandatangan: 'Ketua',
+            kode_klasifikasi: 'ST. HM3.1.1',
+            kepada: 'Agus Salim, S.Ag., dkk.',
+            uraian: 'Surat Tugas Mengikuti Kegiatan Bimbingan Teknis Panjang '.repeat(5),
+            tgl_surat: '2026-11-30',
+          },
+          {
+            tipe: 'PLH',
+            jabatan_penandatangan: 'Ketua',
+            kode_klasifikasi: 'KP7.4',
+            kepada: 'Ahmad Sudianto, S.H.',
+            uraian: 'Surat Perintah Pelaksana Harian (Plh) Sekretaris a.n. Ahmad Sudianto, S.H.',
+            nip_pejabat_asal: '197901012003011008',
+            plh_nip: '198501012009041002',
+            plh_nama: 'Ahmad Sudianto, S.H.',
+            tgl_surat: '2026-11-30',
+          },
+        ],
+      },
+    };
+
+    const out1 = await runCodeNodeAsync(wf, 'Mesin Otomasi ST Terpadu', {
+      nodeMap: { 'Webhook Trigger': webhookPayload },
+      setTimeout: (fn) => { fn(); return 0; },
+      prepareBinaryData: async (buf, fileName, mimeType) => ({ fileName, mimeType, length: buf.length }),
+      httpRequest: async (req) => {
+        const u = String(req.url || '');
+        if (u.endsWith('/do_login')) {
+          return { statusCode: 302, headers: { 'set-cookie': ['ci_session=mock123; path=/'] }, body: '' };
+        }
+        if (u.endsWith('/surat_keluar/act_add')) {
+          const parsed = parseFormBody(req.body);
+          addSubmissions.push(parsed);
+          if (String(parsed.no_surat || '').includes('/ST.')) {
+            return { statusCode: 500, headers: {}, body: 'Database Error' };
+          }
+          tableRows = [
+            {
+              idp: '1134',
+              agenda: 1134,
+              kodeSeg: 'KP7.4',
+              kodeOnly: 'KP7.4',
+              nomorSurat: '1134/KPA.W10-A2/KP7.4/XI/2026',
+              dari: parsed.dari,
+              uraian: parsed.uraian,
+              tglSurat: parsed.tgl_surat,
+            },
+            baseRow1133,
+          ];
+          return { statusCode: 302, headers: {}, body: '' };
+        }
+        if (/\/surat_keluar\/edt\/(\d+)$/.test(u)) {
+          const idp = RegExp.$1;
+          editedIds.push(idp);
+          const row = tableRows.find((r) => r.idp === idp);
+          return { statusCode: 200, headers: {}, body: buildMockMysimsEditHtml(row) };
+        }
+        if (u.endsWith('/surat_keluar')) {
+          return { statusCode: 200, headers: {}, body: buildMockMysimsListHtml(tableRows) };
+        }
+        if (u.includes('script.google.com')) {
+          callbackBody = JSON.parse(req.body);
+          return {
+            statusCode: 200,
+            headers: {},
+            body: JSON.stringify({
+              status: 'success',
+              pdf_st: { pdf_base64: Buffer.from('FAKE_PDF_ST_BYTES_123456789012345678901234567890123456').toString('base64'), pdf_filename: 'ST_agus.pdf' },
+              pdf_plh_list: [{ plh_nip: '198501012009041002', pdf_base64: Buffer.from('FAKE_PDF_PLH_BYTES_12345678901234567890123456789012345').toString('base64'), pdf_filename: 'PLH_ahmad.pdf' }],
+            }),
+          };
+        }
+        throw new Error('Unexpected HTTP request: ' + u);
+      },
+    });
+
+    assert(addSubmissions.length >= 2, `${wfLabel}: must submit ST and PLH`);
+    for (const sub of addSubmissions) {
+      assert.strictEqual(sub.ket, 'Biasa', `${wfLabel}: every act_add must set ket='Biasa'`);
+    }
+    assert.strictEqual(addSubmissions[0].kode, 'HM3.1.1', `${wfLabel}: ST kode must sanitize leading ST.`);
+    assert.strictEqual(callbackBody.nomor_st, '', `${wfLabel}: failed ST act_add must NEVER hijack Row 1133 number`);
+    assert.strictEqual(callbackBody.nomor_plh, '1134/KPA.W10-A2/KP7.4/XI/2026');
+    assert(!editedIds.includes('1133'), `${wfLabel}: Row 1133 (H. Zulkifli) must NEVER be scraped/edited on ST failure`);
+    assert.strictEqual(out1.length, 1, `${wfLabel}: only successful PLH item should be emitted`);
+    assert.strictEqual(out1[0].json.tipe, 'PLH');
+    assert.strictEqual(out1[0].json.idp, '1134');
+    assert.strictEqual(out1[0].json.formFields.ket, 'Biasa');
+  }
+
+  // Simulation 2: Happy Path ST + PLH -> Row 1134 (Agus Salim) & Row 1135 (Ahmad Sudianto), Row 1133 untouched
+  {
+    let tableRows = [baseRow1133];
+    let callbackBody = null;
+    let nextId = 1134;
+
+    const webhookPayload = {
+      body: {
+        event: 'ST_TERPADU',
+        id_st: 'ST_HAPPY_2',
+        callback_url: 'https://script.google.com/macros/s/MOCK/exec',
+        secret_key: 'MOCK_SECRET',
+        tasks: [
+          {
+            tipe: 'ST',
+            jabatan_penandatangan: 'Ketua',
+            kode_klasifikasi: 'HM3.1.1',
+            kepada: 'Agus Salim, S.Ag.',
+            uraian: 'Surat Tugas Monitoring',
+            tgl_surat: '2026-11-30',
+          },
+          {
+            tipe: 'PLH',
+            jabatan_penandatangan: 'Ketua',
+            kode_klasifikasi: 'KP7.4',
+            kepada: 'Ahmad Sudianto, S.H.',
+            uraian: 'Surat Perintah Plh Sekretaris a.n. Ahmad Sudianto, S.H.',
+            nip_pejabat_asal: '197901012003011008',
+            plh_nip: '198501012009041002',
+            plh_nama: 'Ahmad Sudianto, S.H.',
+            tgl_surat: '2026-11-30',
+          },
+        ],
+      },
+    };
+
+    const out2 = await runCodeNodeAsync(wf, 'Mesin Otomasi ST Terpadu', {
+      nodeMap: { 'Webhook Trigger': webhookPayload },
+      setTimeout: (fn) => { fn(); return 0; },
+      prepareBinaryData: async (buf, fileName, mimeType) => ({ fileName, mimeType, length: buf.length }),
+      httpRequest: async (req) => {
+        const u = String(req.url || '');
+        if (u.endsWith('/do_login')) {
+          return { statusCode: 302, headers: { 'set-cookie': ['ci_session=mock123; path=/'] }, body: '' };
+        }
+        if (u.endsWith('/surat_keluar/act_add')) {
+          const parsed = parseFormBody(req.body);
+          const idNum = nextId++;
+          const isSt = String(parsed.no_surat || '').includes('/ST.');
+          tableRows = [
+            {
+              idp: String(idNum),
+              agenda: idNum,
+              kodeSeg: isSt ? 'ST.HM3.1.1' : 'KP7.4',
+              kodeOnly: parsed.kode,
+              nomorSurat: `${idNum}/KPA.W10-A2/${isSt ? 'ST.HM3.1.1' : 'KP7.4'}/XI/2026`,
+              dari: parsed.dari,
+              uraian: parsed.uraian,
+              tglSurat: parsed.tgl_surat,
+            },
+            ...tableRows,
+          ];
+          return { statusCode: 302, headers: {}, body: '' };
+        }
+        if (/\/surat_keluar\/edt\/(\d+)$/.test(u)) {
+          const idp = RegExp.$1;
+          const row = tableRows.find((r) => r.idp === idp);
+          return { statusCode: 200, headers: {}, body: buildMockMysimsEditHtml(row) };
+        }
+        if (u.endsWith('/surat_keluar')) {
+          return { statusCode: 200, headers: {}, body: buildMockMysimsListHtml(tableRows) };
+        }
+        if (u.includes('script.google.com')) {
+          callbackBody = JSON.parse(req.body);
+          return {
+            statusCode: 200,
+            headers: {},
+            body: JSON.stringify({
+              status: 'success',
+              pdf_st: { pdf_base64: Buffer.from('FAKE_PDF_ST_BYTES_123456789012345678901234567890123456').toString('base64'), pdf_filename: 'ST_agus.pdf' },
+              pdf_plh_list: [{ plh_nip: '198501012009041002', pdf_base64: Buffer.from('FAKE_PDF_PLH_BYTES_12345678901234567890123456789012345').toString('base64'), pdf_filename: 'PLH_ahmad.pdf' }],
+            }),
+          };
+        }
+        throw new Error('Unexpected HTTP request: ' + u);
+      },
+    });
+
+    assert.strictEqual(out2.length, 2);
+    assert.strictEqual(out2[0].json.idp, '1134');
+    assert.strictEqual(out2[0].json.formFields.dari, 'Agus Salim, S.Ag.');
+    assert.strictEqual(out2[0].json.formFields.ket, 'Biasa');
+    assert.strictEqual(out2[1].json.idp, '1135');
+    assert.strictEqual(out2[1].json.formFields.dari, 'Ahmad Sudianto, S.H.');
+    assert.strictEqual(callbackBody.nomor_st, '1134/KPA.W10-A2/ST.HM3.1.1/XI/2026');
+    assert.strictEqual(callbackBody.nomor_plh, '1135/KPA.W10-A2/KP7.4/XI/2026');
+  }
+}
+
 (async () => {
+  await aiAssistantBehaviorPromise;
   await runNotulenBehaviorSuite(notulenExWf, '<GANTI_TRANSKEP_WEBHOOK_KEY>', 'notulen-example');
   if (hasNotulenLive) {
     const prepNode = notulenLiveWf.nodes.find((n) => n.name === 'Validasi & Siapkan Prompt Notulen (Code)');
@@ -1432,6 +2096,15 @@ async function runNotulenBehaviorSuite(wf, expectedSecret, wfLabel) {
     await runNotulenBehaviorSuite(notulenLiveWf, secretMatch[1], 'notulen-live');
   }
   console.log(`[PASS] Transkep AI Notulen Rapat workflow topology, multimodal Gemini payload & JSON normalizer verified (${hasNotulenLive ? 'example + live local' : 'example CI'}).`);
+
+  const mysimsExWf = JSON.parse(fs.readFileSync('n8n/n8n_workflow_mysims_surat_keluar.example.json', 'utf8'));
+  await runMysimsStSuite(mysimsExWf, 'mysims-example');
+  const hasMysimsLive = fs.existsSync('n8n/n8n_workflow_mysims_surat_keluar.json');
+  if (hasMysimsLive) {
+    const mysimsLiveWf = JSON.parse(fs.readFileSync('n8n/n8n_workflow_mysims_surat_keluar.json', 'utf8'));
+    await runMysimsStSuite(mysimsLiveWf, 'mysims-live');
+  }
+  console.log(`[PASS] MYSIMS ST Terpadu anti-hijack row matching & ket='Biasa' verified (${hasMysimsLive ? 'example + live local' : 'example CI'}).`);
 })().catch((err) => {
   console.error(err);
   process.exit(1);
