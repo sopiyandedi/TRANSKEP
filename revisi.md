@@ -7373,3 +7373,15 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   - **Perbaikan `ket: 'Biasa'` & sanitasi `cleanKode`:** Mengubah field `ket` saat `act_add` dan Stage 3 `/act_edt` menjadi `'Biasa'` (selaras KGB & Undangan Rapat agar uraian ST panjang tidak ditolak MySQL MYSIMS), membatasi panjang aman `dari`/`uraian`, dan menormalisasi `cleanKode`.
   - **Ketahanan `act_add`:** Menaikkan timeout `act_add` ke 15 detik, mencatat `AddHTTP` & error PHP/MySQL di `debugLog`, menambah `rescrape` 1,5 detik, serta 1x retry otomatis bila `act_add` gagal dan belum muncul baris baru.
 - [`tests/verify_n8n_ai_assistant.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_n8n_ai_assistant.js): Menambahkan simulasi VM untuk skenario regresi pembajakan baris 1133 saat `ST act_add` HTTP 500 + happy path ST & PLH (`example` dan `live`).
+
+
+---
+
+## REVISI TAHAP 172: ANTI-FALSE-POSITIVE HEADER TABEL LAMPIRAN SK PADA HALAMAN DIKTUM (`v3.9.19`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_doc_parser.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_doc_parser.js):
+  - Memperketat `isHeaderCandidate` & `buildBounds()` dalam `extractLampiranMembersFromPdfPages()`, `parseHtmlTablesForLampiran()`, serta `mapLampiranColumnIndices()` agar hanya mencocokkan label kolom menggunakan **batas kata utuh (`\b`)** (menolak potongan kata di kalimat diktum seperti **`Ket`**`iga` → `ket` dan `yang `**`nama`**`nya` → `nama`).
+  - Menambahkan guard `isProseOrDiktumRow` + filter klaster kalimat prosa (`> 48` karakter / `> 7` kata / akhiran `:` atau `;`) agar baris diktum halaman 2 tidak pernah disangka header tabel dan menghentikan parser di halaman 3 sebelum mencapai tabel anggota asli di halaman 4.
+- [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan uji regresi pola `SK PENGAWAS DISIPLIN KINERJA 2026` (halaman 1–2 diktum + halaman 3 tanda tangan + halaman 4 tabel 2-baris 5 anggota) dan bump 3-titik PWA ke **`v3.9.19`**.

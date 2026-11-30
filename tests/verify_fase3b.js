@@ -3769,6 +3769,82 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       else global.DOMParser = prevDomParser;
     }
 
+    // 2h. Uji regresi SK Pengawas Disiplin 2026: Diktum halaman 2 ("Ketiga : Menunjuk Pegawai yang namanya...")
+    // TIDAK boleh dianggap header tabel atau menghentikan parser di halaman 3 sebelum tabel 5 anggota di halaman 4 terbaca!
+    const disiplinUsers = [
+      { nip: '197001011998031001', nama: 'Ikin, S.Ag., M.E.', jabatan: 'Wakil Ketua', role: 'User' },
+      { nip: '198202022006041002', nama: 'Ahmad Sudianto, S.H.', jabatan: 'Kasubbag Kepegawaian dan Ortala', role: 'User' },
+      { nip: '197303031999032003', nama: "Dra. Z. Hani'Ah", jabatan: 'Hakim Utama Muda', role: 'User' },
+      { nip: '197604042001121004', nama: 'Ahmad Mujahidin, S.Ag.', jabatan: 'Panitera', role: 'User' },
+      { nip: '198001012005011001', nama: 'Agus Salim, S.H.I.', jabatan: 'Sekretaris', role: 'User' }
+    ];
+    const page1Disiplin = SkDocParser.groupPdfTextItemsToRows([
+      mkItem(70, 740, 'KETUA PENGADILAN AGAMA INDRAMAYU', 220),
+      mkItem(70, 700, 'Nomor : 742/KPA.W10-A2/SK.PW1.3/VII/2026', 230)
+    ]);
+    const page2Disiplin = SkDocParser.groupPdfTextItemsToRows([
+      mkItem(70, 560, 'Ketiga', 32),
+      mkItem(145, 560, ': Menunjuk Pegawai yang namanya tersebut dalam lampiran', 280),
+      mkItem(145, 546, 'Keputusan ini sebagai Tim Pengawasan Disiplin Kerja Hakim dan', 290),
+      mkItem(70, 520, 'Keempat', 40),
+      mkItem(145, 520, ': Tim Pengawasan tersebut bertugas melakukan pengawasan', 260),
+      mkItem(145, 506, '1. Melakukan pengawasan terhadap pelaksanaan Peraturan', 260)
+    ]);
+    const page3Disiplin = SkDocParser.groupPdfTextItemsToRows([
+      mkItem(70, 720, 'Kelima', 35),
+      mkItem(145, 720, ': Surat keputusan ini mulai berlaku sejak tanggal ditetapkan.', 270),
+      mkItem(310, 620, 'Ditetapkan di', 65),
+      mkItem(400, 620, ': Indramyu', 55),
+      mkItem(310, 606, 'Pada Tanggal', 65),
+      mkItem(400, 606, ': 17 Juli 2026', 65),
+      mkItem(320, 588, 'Ketua,', 35),
+      mkItem(320, 540, 'Zulkifli', 45)
+    ]);
+    const page4Disiplin = SkDocParser.groupPdfTextItemsToRows([
+      // Header 2-baris: JABATAN di atas, NO & NAMA di tengah vertikal, DINAS & TIM di baris bawah
+      mkItem(370, 650, 'JABATAN', 55),
+      mkItem(62, 640, 'NO', 18),
+      mkItem(135, 640, 'NAMA', 36),
+      mkItem(315, 628, 'DINAS', 34),
+      mkItem(430, 628, 'TIM', 24),
+      // Baris 1..5 anggota
+      mkItem(62, 602, '1.', 10),
+      mkItem(100, 602, 'Ikin, S.Ag., M.E.', 85),
+      mkItem(290, 602, 'Wakil Ketua', 60),
+      mkItem(425, 602, 'Ketua', 30),
+      mkItem(62, 574, '2.', 10),
+      mkItem(100, 574, 'Ahmad Sudianto, S.H.', 110),
+      mkItem(280, 578, 'Kasubbag Kepegawaian,', 115),
+      mkItem(310, 566, 'ORTALA', 45),
+      mkItem(400, 578, 'Sekretaris merangkap', 95),
+      mkItem(422, 566, 'Anggota', 42),
+      mkItem(62, 540, '3.', 10),
+      mkItem(100, 540, "Dra. Z. Hani'Ah", 82),
+      mkItem(285, 540, 'Hakim Utama Muda', 95),
+      mkItem(422, 540, 'Anggota', 42),
+      mkItem(62, 514, '4.', 10),
+      mkItem(100, 514, 'Ahmad Mujahidin, S.Ag.', 115),
+      mkItem(310, 514, 'Panitera', 45),
+      mkItem(422, 514, 'Anggota', 42),
+      mkItem(62, 488, '5.', 10),
+      mkItem(100, 488, 'Agus Salim, S.H.I.', 95),
+      mkItem(305, 488, 'Sekretaris', 52),
+      mkItem(422, 488, 'Anggota', 42),
+      // Blok TTD di bawah tabel halaman 4
+      mkItem(320, 430, 'Ketua,', 35),
+      mkItem(320, 380, 'Zulkifli', 45)
+    ]);
+    const disiplinMembers = SkDocParser.extractLampiranMembersFromPdfPages(
+      [page1Disiplin, page2Disiplin, page3Disiplin, page4Disiplin],
+      disiplinUsers
+    );
+    const disiplinSplit = SkDocParser.splitMatchedMembersForForm(disiplinMembers);
+    assert.strictEqual(disiplinMembers.length, 5, 'Tabel halaman 4 harus mengekstrak tepat 5 anggota tim tanpa menyeret kalimat diktum halaman 2');
+    assert.strictEqual(disiplinSplit.matched.length, 5, 'Ke-5 anggota halaman 4 wajib otomatis cocok dengan database pegawai');
+    assert.strictEqual(disiplinSplit.unmatched.length, 0, 'Tidak boleh ada baris diktum halaman 2 masuk daftar perlu dicek Admin');
+    const ahmadRow = disiplinMembers.find(m => m.nip === '198202022006041002');
+    assert.ok(ahmadRow && /Sekretaris\s+merangkap\s+Anggota/i.test(ahmadRow.jabatan_tim), 'Peran 2 baris Sekretaris merangkap Anggota harus tergabung utuh');
+
     // 3. Proteksi PDF PKCS#7 & Pengaman Tidak Merusak TTE BSrE Eksisting
     const signerCtx158 = vm.createContext({
       console,
@@ -4180,8 +4256,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.18'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.18'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.19'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.19'"));
     assert.ok(core160.includes('w-[80px] h-[102px] md:w-[88px] md:h-[112px]'), 'Header profil harus memakai bingkai pasfoto seimbang 88x112');
     assert.ok(core160.includes('rounded-[10px]') && core160.includes('p-[2px]'), 'Foto profil harus memiliki inner mat frame netral tanpa neon glow ungu');
     assert.ok(pegawaiJs160.includes('const targetW = 240;') && pegawaiJs160.includes('const targetH = 328;'), 'Kompresor avatar harus menyimpan pasfoto vertikal 240x328');
@@ -4218,8 +4294,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       Utilities: { formatDate: () => '2026-11-20', base64Encode: () => 'FAKEPNG==' },
       getDB: () => ({
         getSheetByName: (name) => {
-          if (name === 'user_data') return { getDataRange: () => ({ getDisplayValues: () => [['NIP','Nama'], ['ENC$19800101','H. Zulkifli, S.Ag., S.H., M.H.'], ['ENC$19900202','Dra. Hj. Sunaeah, M.H.'], ['ENC$19770303','Usman, S.H.']] }) };
-          if (name === 'cuti_log') return { getDataRange: () => ({ getDisplayValues: () => [['ID','Tgl','NIP','Jenis','Mulai','Selesai','Alasan','Status'], ['CT-1','2026-11-20','19900202','Cuti Tahunan','2026-11-23','2026-11-25','Keluarga','Disetujui']] }) };
+          if (name === 'user_data') return { getDataRange: () => ({ getDisplayValues: () => [['NIP', 'Nama'], ['ENC$19800101', 'H. Zulkifli, S.Ag., S.H., M.H.'], ['ENC$19900202', 'Dra. Hj. Sunaeah, M.H.'], ['ENC$19770303', 'Usman, S.H.']] }) };
+          if (name === 'cuti_log') return { getDataRange: () => ({ getDisplayValues: () => [['ID', 'Tgl', 'NIP', 'Jenis', 'Mulai', 'Selesai', 'Alasan', 'Status'], ['CT-1', '2026-11-20', '19900202', 'Cuti Tahunan', '2026-11-23', '2026-11-25', 'Keluarga', 'Disetujui']] }) };
           return null;
         }
       }),
@@ -4242,10 +4318,16 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
           return {
             documents: [
               { name: '.../APEL-SETTINGS', fields: { doc_type: { stringValue: 'settings' }, admin_wa: { stringValue: '081234567890' }, jam_kirim: { stringValue: '15:00' } } },
-              { name: '.../APEL-2026', fields: { doc_type: { stringValue: 'tahun' }, tahun: { integerValue: '2026' }, nomor_sk: { stringValue: '538/KPA' }, tanggal_sk: { stringValue: '4 Juni 2026' }, jadwal_json: { stringValue: JSON.stringify([
-                { no: 1, hari_mode: 'Sn & Jm', tgl_senin: '2026-11-23', tgl_jumat: '2026-11-27', pembina: 'H. Zulkifli, S.Ag., S.H., M.H.', pemimpin: 'Gerald Dwi Anggara', doa: 'Dra. Hj. Sunaeah, M.H.', nilai_ma: 'Agung K.', budaya_malu: 'Ahmad Fauzi', mc: 'Widya Aprilianingrum' },
-                { no: 2, hari_mode: 'Sn & Jm', tgl_senin: '2026-11-30', tgl_jumat: '2026-12-04', pembina: 'H. Zulkifli, S.Ag., S.H., M.H.', pemimpin: 'Tarsiman', doa: 'Usman, S.H.', nilai_ma: 'Agung Sugiarto', budaya_malu: 'Arief Ardiansyah', mc: 'Hj. Lizah' }
-              ]) } } }
+              {
+                name: '.../APEL-2026', fields: {
+                  doc_type: { stringValue: 'tahun' }, tahun: { integerValue: '2026' }, nomor_sk: { stringValue: '538/KPA' }, tanggal_sk: { stringValue: '4 Juni 2026' }, jadwal_json: {
+                    stringValue: JSON.stringify([
+                      { no: 1, hari_mode: 'Sn & Jm', tgl_senin: '2026-11-23', tgl_jumat: '2026-11-27', pembina: 'H. Zulkifli, S.Ag., S.H., M.H.', pemimpin: 'Gerald Dwi Anggara', doa: 'Dra. Hj. Sunaeah, M.H.', nilai_ma: 'Agung K.', budaya_malu: 'Ahmad Fauzi', mc: 'Widya Aprilianingrum' },
+                      { no: 2, hari_mode: 'Sn & Jm', tgl_senin: '2026-11-30', tgl_jumat: '2026-12-04', pembina: 'H. Zulkifli, S.Ag., S.H., M.H.', pemimpin: 'Tarsiman', doa: 'Usman, S.H.', nilai_ma: 'Agung Sugiarto', budaya_malu: 'Arief Ardiansyah', mc: 'Hj. Lizah' }
+                    ])
+                  }
+                }
+              }
             ]
           };
         }
