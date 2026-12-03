@@ -336,13 +336,13 @@
     var icon = document.getElementById('iconRapatFullscreen');
     if (overlay) {
       overlay.className = isRapatFullscreen
-        ? 'fixed inset-0 z-[150] flex items-center justify-center bg-black/80 backdrop-blur-md transition-opacity duration-300 p-0 no-print'
-        : 'fixed inset-0 z-[150] flex items-center justify-center bg-black/80 backdrop-blur-md transition-opacity duration-300 p-2 md:p-5 no-print';
+        ? 'fixed inset-0 z-[150] flex items-center justify-center bg-black/80 transition-opacity duration-300 p-0 no-print'
+        : 'fixed inset-0 z-[150] flex items-center justify-center bg-black/80 transition-opacity duration-300 p-2 md:p-5 no-print';
     }
     if (box) {
       box.className = isRapatFullscreen
-        ? 'glass border border-slate-800 bg-slate-900/95 rounded-none w-full h-full max-w-none max-h-none flex flex-col shadow-2xl transform transition-all duration-300 scale-100 overflow-clip'
-        : 'glass border border-slate-800 bg-slate-900/95 rounded-3xl w-[96vw] max-w-6xl h-[92vh] flex flex-col shadow-2xl transform transition-all duration-300 scale-100 overflow-clip';
+        ? 'border border-slate-800 bg-slate-950/95 rounded-none w-full h-full max-w-none max-h-none flex flex-col shadow-2xl transform transition-all duration-300 scale-100 overflow-clip'
+        : 'border border-slate-800 bg-slate-950/95 rounded-3xl w-[96vw] max-w-6xl h-[92vh] flex flex-col shadow-2xl transform transition-all duration-300 scale-100 overflow-clip';
     }
     if (icon) {
       icon.className = isRapatFullscreen ? 'fa-solid fa-compress text-sm' : 'fa-solid fa-expand text-sm';

@@ -7426,3 +7426,19 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 - [`modules/permohonan/st.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/permohonan/st.js):
   - Menambahkan cache memori & `sessionStorage` (`transkep_st_default_settings_v1`) pada `fetchSettingsST()` dan memperbaruinya di `saveSetting()` agar pengisian dasar ST instan `0ms` pada pembukaan ulang tanpa menunggu jaringan GAS, sekaligus menjaga input yang sudah mulai diketik user (`_applyDefaultSettings(..., true)`).
 - [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan pengujian statis + simulasi VM ST caching/anti-overwrite serta bump 3-titik PWA ke **`v3.9.22`**.
+
+
+---
+
+## REVISI TAHAP 176: OPTIMASI PERFORMA INPUT MODAL E-OFFICE (NOTULEN RAPAT, KGB, TABEL & JADWAL APEL) (`v3.9.23`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/eoffice/view_eoffice.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/eoffice/view_eoffice.html):
+  - Menghapus penumpukan `backdrop-blur-*` + `.glass` menjadi backdrop & panel solid gelap (`bg-black/80` / `bg-slate-950/95`) pada `#modalAgendaRapat` (`#modalAgendaRapatBox` tetap mempertahankan `overflow-clip`), `#modalDetailKGB`, `#modalRapatSuccessResult`, dan `#modalConfirmEoffice` (`confirmModal.open`).
+  - Mengubah dropdown filter pegawai (`v-if="isDropdownOpen"`) dan popover ubah status KGB di dalam tabel `v-for` (`v-if="activeStatusDropdownId === item.keyId"`, tanpa `backdrop-blur-xl`) dari `v-show` ke **`v-if`** agar DOM tabel tetap ringan.
+- [`modules/eoffice/rapat.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/eoffice/rapat.js) (`toggleRapatFullscreen`):
+  - Menghapus penyuntikan ulang `backdrop-blur-md` dan kelas `glass` saat beralih ke/dari mode fullscreen `#modalAgendaRapat` / `#modalAgendaRapatBox`, sambil tetap menjaga `overflow-clip`.
+- [`modules/eoffice/view_apel.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/eoffice/view_apel.html):
+  - Menambahkan `id="modalJadwalApel"` pada overlay modal utama agar `core/particles.js` otomatis me-pause partikel background, serta menghapus `backdrop-blur-md` / `backdrop-blur-sm` pada modal utama & sub-modal Import SK (tab `poster` tetap `v-show` untuk menjaga kanvas `#apel-poster-canvas`).
+- [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan pengujian regresi statis E-Office/Rapat/Apel serta bump 3-titik PWA ke **`v3.9.23`**.
