@@ -17,7 +17,33 @@ function initLoginParticles() {
   const ctx = canvas.getContext("2d");
   
   let particlesArray = [];
-  let animationFrameId;
+  let animationFrameId = null;
+  let lastFrameTime = 0;
+  let lastModalCheck = 0;
+  let modalOpenCached = false;
+  let manuallyPaused = false;
+
+  function isAnyModalOpen() {
+    try {
+      return !!document.querySelector('[id^="modal"].fixed:not(.hidden)');
+    } catch (e) {
+      return false;
+    }
+  }
+
+  window.setParticlesPaused = function(paused) {
+    manuallyPaused = !!paused;
+    if (!manuallyPaused && !document.hidden && !animationFrameId) {
+      animationFrameId = requestAnimationFrame(animate);
+    }
+  };
+
+  document.addEventListener("visibilitychange", function() {
+    if (!document.hidden && !animationFrameId) {
+      lastFrameTime = 0;
+      animationFrameId = requestAnimationFrame(animate);
+    }
+  });
   
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
@@ -92,8 +118,8 @@ function initLoginParticles() {
 
   function init() {
     particlesArray = [];
-    // Mengatur kepadatan partikel berdasarkan ukuran layar (Responsive)
-    let numberOfParticles = (canvas.height * canvas.width) / 12000;
+    // Mengatur kepadatan partikel berdasarkan ukuran layar (dibatasi maks 45 agar hemat CPU/GPU)
+    let numberOfParticles = Math.min(45, Math.max(18, Math.floor((canvas.height * canvas.width) / 26000)));
     for (let i = 0; i < numberOfParticles; i++) {
       let size = (Math.random() * 2) + 1;
       let x = (Math.random() * ((innerWidth - size * 2) - (size * 2)) + size * 2);
@@ -105,9 +131,27 @@ function initLoginParticles() {
     }
   }
 
-  function animate() {
+  function animate(now) {
+    if (document.hidden) {
+      animationFrameId = null;
+      return;
+    }
     animationFrameId = requestAnimationFrame(animate);
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
+
+    const ts = typeof now === 'number' ? now : Date.now();
+    if (manuallyPaused) return;
+
+    if (ts - lastModalCheck > 300) {
+      lastModalCheck = ts;
+      modalOpenCached = isAnyModalOpen();
+    }
+    if (modalOpenCached) return;
+
+    // Batasi ke ~30 FPS agar tidak berebut GPU dengan ketikan/scroll form
+    if (ts - lastFrameTime < 33) return;
+    lastFrameTime = ts;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     for (let i = 0; i < particlesArray.length; i++) {
       particlesArray[i].update();
@@ -117,20 +161,24 @@ function initLoginParticles() {
 
   // Fungsi menggambar garis penghubung antar titik
   function connect() {
+    const maxDist = (canvas.width / 7) * (canvas.height / 7);
     let opacityValue = 1;
     for (let a = 0; a < particlesArray.length; a++) {
-      for (let b = a; b < particlesArray.length; b++) {
-        let distance = ((particlesArray[a].x - particlesArray[b].x) * (particlesArray[a].x - particlesArray[b].x)) +
-                       ((particlesArray[a].y - particlesArray[b].y) * (particlesArray[a].y - particlesArray[b].y));
+      for (let b = a + 1; b < particlesArray.length; b++) {
+        let dx = particlesArray[a].x - particlesArray[b].x;
+        let dy = particlesArray[a].y - particlesArray[b].y;
+        let distance = (dx * dx) + (dy * dy);
         
-        if (distance < (canvas.width / 7) * (canvas.height / 7)) {
+        if (distance < maxDist) {
           opacityValue = 1 - (distance / 15000);
-          ctx.strokeStyle = 'rgba(99, 102, 241,' + opacityValue + ')'; // Warna garis (Indigo-500)
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
-          ctx.lineTo(particlesArray[b].x, particlesArray[b].y);
-          ctx.stroke();
+          if (opacityValue > 0.03) {
+            ctx.strokeStyle = 'rgba(99, 102, 241,' + opacityValue + ')'; // Warna garis (Indigo-500)
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
+            ctx.lineTo(particlesArray[b].x, particlesArray[b].y);
+            ctx.stroke();
+          }
         }
       }
     }
