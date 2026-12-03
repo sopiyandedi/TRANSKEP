@@ -4256,8 +4256,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.22'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.22'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.23'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.23'"));
     // Tahap 174: Uji Searchable + Arrow/Enter pada Mode Bypass Cuti (view_permohonan.html & cuti.js)
     const viewPerm174 = fs.readFileSync(path.join(repoRoot158, 'modules/permohonan/view_permohonan.html'), 'utf8');
     assert.ok(
@@ -4446,6 +4446,32 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     await Promise.resolve();
     vmSt175.openModal(null);
     assert.strictEqual(vmSt175.form.menimbang, 'Default Baru Saved', 'saveSetting wajib memperbarui cache default ST');
+    // Tahap 176: Optimasi Performa Modal E-Office (Notulen Rapat, KGB, Tabel/Filter & Jadwal Apel)
+    const viewEoffice176 = fs.readFileSync(path.join(repoRoot158, 'modules/eoffice/view_eoffice.html'), 'utf8');
+    const rapatJs176 = fs.readFileSync(path.join(repoRoot158, 'modules/eoffice/rapat.js'), 'utf8');
+    const viewApel176 = fs.readFileSync(path.join(repoRoot158, 'modules/eoffice/view_apel.html'), 'utf8');
+    assert.ok(
+      viewEoffice176.includes('<div v-if="isDropdownOpen"') &&
+      viewEoffice176.includes('<div v-if="activeStatusDropdownId === item.keyId"'),
+      'view_eoffice.html wajib memakai v-if pada dropdown filter pegawai dan popover status KGB'
+    );
+    assert.ok(
+      !viewEoffice176.includes('backdrop-blur') &&
+      !/class="[^"]*(?:^|\s)glass(?:\s|")/.test(viewEoffice176),
+      'view_eoffice.html tidak boleh menumpuk backdrop-blur atau kelas .glass pada modal/popover E-Office'
+    );
+    const fsToggleMatch176 = rapatJs176.match(/window\.toggleRapatFullscreen\s*=\s*function[\s\S]*?\n\s*\};/);
+    assert.ok(fsToggleMatch176, 'toggleRapatFullscreen wajib ada di rapat.js');
+    assert.ok(
+      !fsToggleMatch176[0].includes('backdrop-blur') &&
+      !fsToggleMatch176[0].includes("'glass ") &&
+      fsToggleMatch176[0].includes('overflow-clip'),
+      'toggleRapatFullscreen tidak boleh menyuntik ulang backdrop-blur/.glass dan wajib menjaga overflow-clip'
+    );
+    assert.ok(
+      viewApel176.includes('id="modalJadwalApel"') && !viewApel176.includes('backdrop-blur'),
+      'view_apel.html wajib memiliki id="modalJadwalApel" tanpa backdrop-blur'
+    );
     // Tahap 173: Uji format rentang hari Surat Tugas (cetak_st.js & st_pdf_compiler.js)
     const stCetakCtx173 = vm.createContext({
       console, Date, String, Number, Math, RegExp, parseInt, isNaN
