@@ -4256,8 +4256,83 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.20'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.20'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.21'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.21'"));
+    // Tahap 174: Uji Searchable + Arrow/Enter pada Mode Bypass Cuti (view_permohonan.html & cuti.js)
+    const viewPerm174 = fs.readFileSync(path.join(repoRoot158, 'modules/permohonan/view_permohonan.html'), 'utf8');
+    assert.ok(
+      viewPerm174.includes('@keydown.enter.prevent="confirmBypassEnter"') &&
+      viewPerm174.includes('@keydown.enter.prevent="confirmPersonPickerEnter(\'atasan\')"') &&
+      viewPerm174.includes('@keydown.enter.prevent="confirmPersonPickerEnter(\'pejabat\')"') &&
+      viewPerm174.includes('@keydown.enter.prevent="confirmPersonPickerEnter(\'plh\')"'),
+      'view_permohonan.html wajib mendukung @keydown.enter.prevent pada Pemohon Bypass, Atasan, Pejabat, & Plh'
+    );
+    const cutiListeners174 = [];
+    const cutiMounts174 = {};
+    const cutiState174 = {
+      user: { nip: '198001012005011001', nama: 'Admin Satu', jabatan: 'Kasubbag Kepegawaian', role: 'Admin' },
+      usersList: [
+        { nip: '197001011995031001', nama: 'H. Zulkifli, S.Ag., S.H., M.H.', jabatan: 'Ketua', role: 'User' },
+        { nip: '197502021999031002', nama: 'Ikin, S.Ag., M.E.', jabatan: 'Wakil Ketua', role: 'User' },
+        { nip: '197901012003011008', nama: 'Agus Salim, S.H.I.', jabatan: 'Sekretaris', role: 'User' },
+        { nip: '198202022006041002', nama: 'Ahmad Sudianto, S.H.', jabatan: 'Kepala Sub Bagian Kepegawaian', role: 'User' }
+      ],
+      cutiLogs: []
+    };
+    const cutiSb174 = {
+      console, Date, Math, Array, Object, String, Number, Boolean, JSON, Error, RegExp, parseInt, Promise,
+      setTimeout: () => 0,
+      localStorage: { getItem: () => '', setItem: () => {} },
+      state: cutiState174,
+      vueState: cutiState174,
+      hitungHariKerjaCuti: () => ({ durasi: 1, invalidOrder: false }),
+      simulasiPotongCutiClient: () => ({ valid: true, sisaAkhir: 10 }),
+      getActiveCutiYears: () => [2024, 2025, 2026],
+      updateBadgePermohonan: () => {},
+      document: {
+        addEventListener: (ev, cb) => { if (ev === 'DOMContentLoaded') cutiListeners174.push(cb); },
+        querySelectorAll: () => [],
+        getElementById: () => ({ classList: { add() {}, remove() {}, contains: () => false }, style: {}, value: '' })
+      },
+      Vue: {
+        createApp: (opt) => ({
+          mount: (sel) => {
+            const inst = { ...(opt.data ? opt.data() : {}), ...(opt.methods || {}), $refs: {} };
+            Object.entries(opt.computed || {}).forEach(([k, fn]) => {
+              Object.defineProperty(inst, k, { get: () => fn.call(inst), configurable: true });
+            });
+            cutiMounts174[sel] = inst;
+            return inst;
+          }
+        })
+      },
+      window: {}
+    };
+    cutiSb174.window = cutiSb174;
+    vm.createContext(cutiSb174);
+    vm.runInContext(fs.readFileSync(path.join(repoRoot158, 'modules/permohonan/cuti.js'), 'utf8'), cutiSb174);
+    cutiListeners174.forEach(cb => cb());
+    const vmCuti174 = cutiMounts174['#vue-form-cuti-wrapper'];
+    assert.ok(vmCuti174, 'cuti.js wajib memount #vue-form-cuti-wrapper');
+    vmCuti174.openModal(true);
+    vmCuti174.bypassSearchQuery = 'zu';
+    vmCuti174.confirmBypassEnter();
+    assert.strictEqual(vmCuti174.form.bypassNip, '197001011995031001', 'Enter pada bypassSearchQuery="zu" wajib memilih H. Zulkifli');
+    assert.ok(vmCuti174.bypassSearchQuery.includes('Zulkifli'));
+    vmCuti174.atasanSearchQuery = '';
+    vmCuti174.movePersonPickerHighlight('atasan', 1);
+    vmCuti174.confirmPersonPickerEnter('atasan');
+    assert.strictEqual(vmCuti174.form.atasan, vmCuti174.opsi.atasanOpts[1].nip, 'ArrowDown + Enter pada Atasan wajib memilih kandidat ke-2');
+    assert.ok(vmCuti174.atasanSearchQuery.includes(vmCuti174.opsi.atasanOpts[1].nama));
+    vmCuti174.pejabatSearchQuery = 'ikin';
+    vmCuti174.confirmPersonPickerEnter('pejabat');
+    assert.strictEqual(vmCuti174.form.pejabat, '197502021999031002', 'Search + Enter pada Pejabat wajib memilih Wakil Ketua Ikin');
+    // Plh saat memilih Sekretaris
+    vmCuti174.bypassSearchQuery = 'agus salim';
+    vmCuti174.confirmBypassEnter();
+    vmCuti174.plhSearchQuery = 'ahmad';
+    vmCuti174.confirmPersonPickerEnter('plh');
+    assert.strictEqual(vmCuti174.form.plh, '198202022006041002', 'Search + Enter pada Plh Sekretaris wajib memilih Ahmad Sudianto');
     // Tahap 173: Uji format rentang hari Surat Tugas (cetak_st.js & st_pdf_compiler.js)
     const stCetakCtx173 = vm.createContext({
       console, Date, String, Number, Math, RegExp, parseInt, isNaN

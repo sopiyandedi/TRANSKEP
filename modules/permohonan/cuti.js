@@ -953,9 +953,19 @@
                   // Variabel untuk Modal Pembatalan Cuti
                   cancelForm: { id: '', alasan: '' },
 
-                  // FIX: Variabel untuk Searchable Dropdown Bypass
+                  // FIX: Variabel untuk Searchable Dropdown Bypass & Picker Pejabat Cuti
                   bypassSearchQuery: '',
-                  isBypassDropdownOpen: false
+                  isBypassDropdownOpen: false,
+                  bypassHighlightIdx: 0,
+                  atasanSearchQuery: '',
+                  isAtasanDropdownOpen: false,
+                  atasanHighlightIdx: 0,
+                  pejabatSearchQuery: '',
+                  isPejabatDropdownOpen: false,
+                  pejabatHighlightIdx: 0,
+                  plhSearchQuery: '',
+                  isPlhDropdownOpen: false,
+                  plhHighlightIdx: 0
               };
           },
           computed: {
@@ -1014,19 +1024,28 @@
                       yearN: yrs[2]
                   };
               },
-              // FIX: Logika filtering untuk kolom pencarian bypass
+              // FIX: Logika filtering untuk kolom pencarian bypass & picker Atasan/Pejabat/Plh
               filteredBypassUsers() {
                   if (!this.s || !this.s.usersList) return [];
                   let users = this.s.usersList;
                   if (this.bypassSearchQuery) {
-                      const q = this.bypassSearchQuery.toLowerCase();
-                      users = users.filter(u => 
-                          u.nama.toLowerCase().includes(q) || 
-                          u.jabatan.toLowerCase().includes(q) ||
-                          String(u.nip).includes(q)
+                      const q = this.bypassSearchQuery.toLowerCase().trim();
+                      users = users.filter(u =>
+                          String(u.nama || '').toLowerCase().includes(q) ||
+                          String(u.jabatan || '').toLowerCase().includes(q) ||
+                          String(u.nip || '').includes(q)
                       );
                   }
                   return users;
+              },
+              filteredAtasanOpts() {
+                  return this.filterPersonPickerList((this.opsi && this.opsi.atasanOpts) || [], this.atasanSearchQuery);
+              },
+              filteredPejabatOpts() {
+                  return this.filterPersonPickerList((this.opsi && this.opsi.pejabatOpts) || [], this.pejabatSearchQuery);
+              },
+              filteredPlhOpts() {
+                  return this.filterPersonPickerList((this.opsi && this.opsi.plhOpts) || [], this.plhSearchQuery);
               },
               opsi() {
                   const u = this.targetUser;
@@ -1104,11 +1123,51 @@
               }
           },
           watch: {
+              bypassSearchQuery() {
+                  this.bypassHighlightIdx = 0;
+              },
+              atasanSearchQuery() {
+                  this.atasanHighlightIdx = 0;
+              },
+              pejabatSearchQuery() {
+                  this.pejabatHighlightIdx = 0;
+              },
+              plhSearchQuery() {
+                  this.plhHighlightIdx = 0;
+              },
               'opsi.atasanOpts'(newVal) {
-                  if (newVal.length === 1 && !this.form.atasan) this.form.atasan = newVal[0].nip;
+                  if (newVal.length === 1 && !this.form.atasan) {
+                      this.form.atasan = newVal[0].nip;
+                      this.atasanSearchQuery = this.formatPickerLabel(newVal[0]);
+                  } else if (this.form.atasan && !this.isAtasanDropdownOpen) {
+                      this.syncPersonPickerLabel('atasan');
+                  }
               },
               'opsi.pejabatOpts'(newVal) {
-                  if (newVal.length === 1 && !this.form.pejabat) this.form.pejabat = newVal[0].nip;
+                  if (newVal.length === 1 && !this.form.pejabat) {
+                      this.form.pejabat = newVal[0].nip;
+                      this.pejabatSearchQuery = this.formatPickerLabel(newVal[0]);
+                  } else if (this.form.pejabat && !this.isPejabatDropdownOpen) {
+                      this.syncPersonPickerLabel('pejabat');
+                  }
+              },
+              'opsi.plhOpts'(newVal) {
+                  if (!newVal || newVal.length === 0) {
+                      this.form.plh = '';
+                      this.plhSearchQuery = '';
+                      this.isPlhDropdownOpen = false;
+                  } else if (this.form.plh && !this.isPlhDropdownOpen) {
+                      this.syncPersonPickerLabel('plh');
+                  }
+              },
+              'form.atasan'() {
+                  if (!this.isAtasanDropdownOpen) this.syncPersonPickerLabel('atasan');
+              },
+              'form.pejabat'() {
+                  if (!this.isPejabatDropdownOpen) this.syncPersonPickerLabel('pejabat');
+              },
+              'form.plh'() {
+                  if (!this.isPlhDropdownOpen) this.syncPersonPickerLabel('plh');
               },
               targetUser(newVal) {
                   if (newVal && !this.currentEditId) this.form.alamat = newVal.alamat || '';
@@ -1116,21 +1175,116 @@
               }
           },
           methods: {
-              // FIX: Fungsi interaksi Searchable Dropdown Bypass
+              formatPickerLabel(u) {
+                  if (!u) return '';
+                  return u.nama + (u.jabatan ? ' (' + u.jabatan + ')' : '');
+              },
+              filterPersonPickerList(list, query) {
+                  const arr = Array.isArray(list) ? list : [];
+                  const q = String(query || '').toLowerCase().trim();
+                  if (!q) return arr;
+                  return arr.filter(u =>
+                      String(u.nama || '').toLowerCase().includes(q) ||
+                      String(u.jabatan || '').toLowerCase().includes(q) ||
+                      String(u.nip || '').includes(q)
+                  );
+              },
+              getPickerConfig(kind) {
+                  if (kind === 'atasan') {
+                      return {
+                          formKey: 'atasan',
+                          queryKey: 'atasanSearchQuery',
+                          openKey: 'isAtasanDropdownOpen',
+                          idxKey: 'atasanHighlightIdx',
+                          refName: 'atasanSearchInput',
+                          list: (this.opsi && this.opsi.atasanOpts) || [],
+                          filtered: this.filteredAtasanOpts || []
+                      };
+                  }
+                  if (kind === 'pejabat') {
+                      return {
+                          formKey: 'pejabat',
+                          queryKey: 'pejabatSearchQuery',
+                          openKey: 'isPejabatDropdownOpen',
+                          idxKey: 'pejabatHighlightIdx',
+                          refName: 'pejabatSearchInput',
+                          list: (this.opsi && this.opsi.pejabatOpts) || [],
+                          filtered: this.filteredPejabatOpts || []
+                      };
+                  }
+                  return {
+                      formKey: 'plh',
+                      queryKey: 'plhSearchQuery',
+                      openKey: 'isPlhDropdownOpen',
+                      idxKey: 'plhHighlightIdx',
+                      refName: 'plhSearchInput',
+                      list: (this.opsi && this.opsi.plhOpts) || [],
+                      filtered: this.filteredPlhOpts || []
+                  };
+              },
+              syncPersonPickerLabel(kind) {
+                  const cfg = this.getPickerConfig(kind);
+                  const nipVal = String(this.form[cfg.formKey] || '').trim();
+                  if (!nipVal) {
+                      this[cfg.queryKey] = '';
+                      return;
+                  }
+                  const found = cfg.list.find(x => String(x.nip) === nipVal) ||
+                      ((this.s && this.s.usersList) ? this.s.usersList.find(x => String(x.nip) === nipVal) : null);
+                  if (found) this[cfg.queryKey] = this.formatPickerLabel(found);
+              },
+              syncSingleOpsiDefaults() {
+                  const o = this.opsi || {};
+                  if (Array.isArray(o.atasanOpts) && o.atasanOpts.length === 1 && !this.form.atasan) {
+                      this.form.atasan = o.atasanOpts[0].nip;
+                      this.atasanSearchQuery = this.formatPickerLabel(o.atasanOpts[0]);
+                  }
+                  if (Array.isArray(o.pejabatOpts) && o.pejabatOpts.length === 1 && !this.form.pejabat) {
+                      this.form.pejabat = o.pejabatOpts[0].nip;
+                      this.pejabatSearchQuery = this.formatPickerLabel(o.pejabatOpts[0]);
+                  }
+              },
+              // FIX: Fungsi interaksi Searchable Dropdown Bypass + Arrow/Enter Keyboard
               openBypassDropdown() {
                   this.isBypassDropdownOpen = true;
+                  this.bypassHighlightIdx = 0;
                   // Jika pengguna ingin mencari orang lain, kosongkan query tapi simpan NIP lama sementara
                   if (this.form.bypassNip !== '') {
-                      this.bypassSearchQuery = ''; 
+                      this.bypassSearchQuery = '';
+                  }
+              },
+              onBypassSearchInput() {
+                  this.isBypassDropdownOpen = true;
+                  this.bypassHighlightIdx = 0;
+              },
+              moveBypassHighlight(step) {
+                  this.isBypassDropdownOpen = true;
+                  const list = this.filteredBypassUsers || [];
+                  if (list.length === 0) {
+                      this.bypassHighlightIdx = 0;
+                      return;
+                  }
+                  let next = Number(this.bypassHighlightIdx || 0) + Number(step || 0);
+                  if (next < 0) next = list.length - 1;
+                  if (next >= list.length) next = 0;
+                  this.bypassHighlightIdx = next;
+              },
+              confirmBypassEnter() {
+                  const list = this.filteredBypassUsers || [];
+                  if (list.length === 0) return;
+                  const idx = Math.max(0, Math.min(Number(this.bypassHighlightIdx || 0), list.length - 1));
+                  this.selectBypassUser(list[idx]);
+                  if (this.$refs && this.$refs.bypassSearchInput && typeof this.$refs.bypassSearchInput.blur === 'function') {
+                      this.$refs.bypassSearchInput.blur();
                   }
               },
               closeBypassDropdown() {
-                  setTimeout(() => { 
-                      this.isBypassDropdownOpen = false; 
+                  setTimeout(() => {
+                      this.isBypassDropdownOpen = false;
                       // Kembalikan nama ke input jika tidak jadi mengganti
                       if (this.form.bypassNip) {
                           const u = this.s.usersList.find(x => String(x.nip) === String(this.form.bypassNip));
-                          if(u) this.bypassSearchQuery = u.nama;
+                          if (u) this.bypassSearchQuery = u.nama;
                       } else {
                           this.bypassSearchQuery = '';
                       }
@@ -1140,11 +1294,89 @@
                   this.form.bypassNip = user.nip;
                   this.bypassSearchQuery = user.nama;
                   this.isBypassDropdownOpen = false;
+                  this.bypassHighlightIdx = 0;
+                  this.form.atasan = '';
+                  this.form.pejabat = '';
+                  this.form.plh = '';
+                  this.atasanSearchQuery = '';
+                  this.pejabatSearchQuery = '';
+                  this.plhSearchQuery = '';
+                  this.isAtasanDropdownOpen = false;
+                  this.isPejabatDropdownOpen = false;
+                  this.isPlhDropdownOpen = false;
+                  if (typeof this.$nextTick === 'function') {
+                      this.$nextTick(() => this.syncSingleOpsiDefaults());
+                  } else {
+                      this.syncSingleOpsiDefaults();
+                  }
               },
               clearBypassSearch() {
                   this.form.bypassNip = '';
                   this.bypassSearchQuery = '';
-                  if (this.$refs.bypassSearchInput) this.$refs.bypassSearchInput.focus();
+                  this.bypassHighlightIdx = 0;
+                  this.isBypassDropdownOpen = true;
+                  if (this.$refs && this.$refs.bypassSearchInput) this.$refs.bypassSearchInput.focus();
+              },
+              // Searchable + Arrow/Enter helpers untuk Atasan Langsung, Pejabat Berwenang, & Plh
+              openPersonPicker(kind) {
+                  const cfg = this.getPickerConfig(kind);
+                  this[cfg.openKey] = true;
+                  this[cfg.idxKey] = 0;
+                  if (this.form[cfg.formKey]) {
+                      this[cfg.queryKey] = '';
+                  }
+              },
+              onPersonPickerInput(kind) {
+                  const cfg = this.getPickerConfig(kind);
+                  this[cfg.openKey] = true;
+                  this[cfg.idxKey] = 0;
+              },
+              movePersonPickerHighlight(kind, step) {
+                  const cfg = this.getPickerConfig(kind);
+                  this[cfg.openKey] = true;
+                  const list = cfg.filtered || [];
+                  if (list.length === 0) {
+                      this[cfg.idxKey] = 0;
+                      return;
+                  }
+                  let next = Number(this[cfg.idxKey] || 0) + Number(step || 0);
+                  if (next < 0) next = list.length - 1;
+                  if (next >= list.length) next = 0;
+                  this[cfg.idxKey] = next;
+              },
+              confirmPersonPickerEnter(kind) {
+                  const cfg = this.getPickerConfig(kind);
+                  const list = cfg.filtered || [];
+                  if (list.length === 0) return;
+                  const idx = Math.max(0, Math.min(Number(this[cfg.idxKey] || 0), list.length - 1));
+                  this.selectPersonPicker(kind, list[idx]);
+                  if (this.$refs && this.$refs[cfg.refName] && typeof this.$refs[cfg.refName].blur === 'function') {
+                      this.$refs[cfg.refName].blur();
+                  }
+              },
+              selectPersonPicker(kind, user) {
+                  const cfg = this.getPickerConfig(kind);
+                  this.form[cfg.formKey] = user ? user.nip : '';
+                  this[cfg.queryKey] = this.formatPickerLabel(user);
+                  this[cfg.openKey] = false;
+                  this[cfg.idxKey] = 0;
+              },
+              closePersonPicker(kind) {
+                  const cfg = this.getPickerConfig(kind);
+                  setTimeout(() => {
+                      this[cfg.openKey] = false;
+                      this.syncPersonPickerLabel(kind);
+                  }, 200);
+              },
+              clearPersonPicker(kind) {
+                  const cfg = this.getPickerConfig(kind);
+                  this.form[cfg.formKey] = '';
+                  this[cfg.queryKey] = '';
+                  this[cfg.idxKey] = 0;
+                  this[cfg.openKey] = true;
+                  if (this.$refs && this.$refs[cfg.refName] && typeof this.$refs[cfg.refName].focus === 'function') {
+                      this.$refs[cfg.refName].focus();
+                  }
               },
 
               isPegawaiAbsent(nip) {
@@ -1165,9 +1397,19 @@
                   this.form = { bypassNip: '', jenis: 'Tahunan', mulai: '', selesai: '', alasan: '', alamat: '', plh: '', atasan: '', pejabat: '' };
                   this.fileData = null; this.fileName = null; this.fileMimeType = null;
                   
-                  // Reset search bypass
+                  // Reset search bypass & picker pejabat
                   this.bypassSearchQuery = '';
                   this.isBypassDropdownOpen = false;
+                  this.bypassHighlightIdx = 0;
+                  this.atasanSearchQuery = '';
+                  this.isAtasanDropdownOpen = false;
+                  this.atasanHighlightIdx = 0;
+                  this.pejabatSearchQuery = '';
+                  this.isPejabatDropdownOpen = false;
+                  this.pejabatHighlightIdx = 0;
+                  this.plhSearchQuery = '';
+                  this.isPlhDropdownOpen = false;
+                  this.plhHighlightIdx = 0;
 
                   const fileInput = document.getElementById('cutiBukti');
                   if (fileInput) fileInput.value = '';
@@ -1221,10 +1463,20 @@
                          this.form.atasan = editLog.atasan_nip;
                          this.form.pejabat = editLog.pejabat_nip;
                          if(editLog.plh_nip) this.form.plh = editLog.plh_nip;
+                         this.syncPersonPickerLabel('atasan');
+                         this.syncPersonPickerLabel('pejabat');
+                         this.syncPersonPickerLabel('plh');
                       }, 50); 
                   } else {
                       this.currentEditId = null;
                       if (!isBypass && this.s.user) this.form.alamat = this.s.user.alamat || "";
+                      if (isBypass) {
+                          setTimeout(() => {
+                              if (this.$refs && this.$refs.bypassSearchInput && typeof this.$refs.bypassSearchInput.focus === 'function') {
+                                  this.$refs.bypassSearchInput.focus();
+                              }
+                          }, 60);
+                      }
                   }
 
                   const modal = document.getElementById('modalFormCuti');
@@ -1254,6 +1506,14 @@
                   if (this.isBypassMode) {
                       finalNip = this.form.bypassNip;
                       if (!finalNip) { if(window.showNotify) window.showNotify("Validasi", "Pilih pegawai pemohon terlebih dahulu!", "error"); return; }
+                  }
+                  if (!this.form.atasan) {
+                      if (window.showNotify) window.showNotify("Validasi", "Pilih Atasan Langsung terlebih dahulu!", "error");
+                      return;
+                  }
+                  if (!this.form.pejabat) {
+                      if (window.showNotify) window.showNotify("Validasi", "Pilih Pejabat Berwenang terlebih dahulu!", "error");
+                      return;
                   }
 
                   const payload = {
