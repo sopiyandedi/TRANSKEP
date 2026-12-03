@@ -178,8 +178,14 @@
                     ref="bypassSearchInput"
                     v-model="bypassSearchQuery"
                     @focus="openBypassDropdown"
+                    @input="onBypassSearchInput"
                     @blur="closeBypassDropdown"
-                    placeholder="Ketik nama atau jabatan pegawai..."
+                    @keydown.down.prevent="moveBypassHighlight(1)"
+                    @keydown.up.prevent="moveBypassHighlight(-1)"
+                    @keydown.enter.prevent="confirmBypassEnter"
+                    @keydown.esc.prevent="closeBypassDropdown"
+                    autocomplete="off"
+                    placeholder="Ketik nama, NIP, atau jabatan lalu tekan Enter..."
                     class="w-full pl-10 pr-10 py-3 bg-slate-950 border border-indigo-500/50 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold transition">
 
                  <button type="button" v-show="bypassSearchQuery !== ''" @mousedown.prevent="clearBypassSearch" class="absolute right-3 text-slate-500 hover:text-rose-400 transition z-10 w-6 h-6 flex items-center justify-center">
@@ -191,9 +197,9 @@
                     <div v-if="filteredBypassUsers.length === 0" class="px-4 py-3 text-xs text-slate-400 text-center italic">
                         Pegawai tidak ditemukan.
                     </div>
-                    <div v-for="u in filteredBypassUsers" :key="u.nip" @mousedown.prevent="selectBypassUser(u)" class="px-4 py-2.5 text-xs text-slate-300 hover:bg-indigo-600 hover:text-white cursor-pointer transition border-b border-slate-700/50 last:border-0 group">
-                       <div class="font-bold text-slate-200 group-hover:text-white">{{ u.nama }}</div>
-                       <div class="text-[10px] text-slate-400 group-hover:text-indigo-200 mt-0.5">{{ u.jabatan }}</div>
+                    <div v-for="(u, idx) in filteredBypassUsers" :key="u.nip" @mousedown.prevent="selectBypassUser(u)" @mouseenter="bypassHighlightIdx = idx" :class="idx === bypassHighlightIdx ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-indigo-600 hover:text-white'" class="px-4 py-2.5 text-xs cursor-pointer transition border-b border-slate-700/50 last:border-0 group">
+                       <div class="font-bold" :class="idx === bypassHighlightIdx ? 'text-white' : 'text-slate-200 group-hover:text-white'">{{ u.nama }}</div>
+                       <div class="text-[10px] mt-0.5" :class="idx === bypassHighlightIdx ? 'text-indigo-100' : 'text-slate-400 group-hover:text-indigo-200'">{{ u.jabatan }}</div>
                     </div>
                  </div>
               </div>
@@ -284,27 +290,95 @@
 
         <div v-show="opsi.plhOpts.length > 0" class="bg-purple-500/10 border border-purple-500/30 p-4 rounded-xl mt-4 mb-4">
             <label class="block text-purple-400 uppercase font-bold mb-1 text-[11px]"><i class="fa-solid fa-user-shield mr-1"></i> Tunjuk Pelaksana Harian (Plh)</label>
-            <select v-model="form.plh" class="w-full px-3.5 py-3 bg-slate-950 border border-purple-500/50 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500 font-semibold">
-               <option value="">-- Pilih Pejabat Plh --</option>
-               <option v-for="o in opsi.plhOpts" :key="o.nip" :value="o.nip">{{ o.nama }} ({{ o.jabatan }})</option>
-            </select>
+            <div class="relative flex items-center">
+               <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-purple-400/50"></i>
+               <input type="text"
+                  ref="plhSearchInput"
+                  v-model="plhSearchQuery"
+                  @focus="openPersonPicker('plh')"
+                  @input="onPersonPickerInput('plh')"
+                  @blur="closePersonPicker('plh')"
+                  @keydown.down.prevent="movePersonPickerHighlight('plh', 1)"
+                  @keydown.up.prevent="movePersonPickerHighlight('plh', -1)"
+                  @keydown.enter.prevent="confirmPersonPickerEnter('plh')"
+                  @keydown.esc.prevent="closePersonPicker('plh')"
+                  autocomplete="off"
+                  placeholder="Ketik nama/jabatan Plh lalu tekan Enter..."
+                  class="w-full pl-10 pr-10 py-3 bg-slate-950 border border-purple-500/50 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500 font-semibold transition">
+               <button type="button" v-show="plhSearchQuery !== '' || form.plh !== ''" @mousedown.prevent="clearPersonPicker('plh')" class="absolute right-3 text-slate-500 hover:text-rose-400 transition z-10 w-6 h-6 flex items-center justify-center">
+                  <i class="fa-solid fa-xmark"></i>
+               </button>
+               <div v-show="isPlhDropdownOpen" class="absolute bottom-[100%] left-0 w-full mb-1.5 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl flex-col overflow-hidden max-h-48 overflow-y-auto custom-scrollbar z-[100]">
+                  <div v-if="filteredPlhOpts.length === 0" class="px-4 py-3 text-xs text-slate-400 text-center italic">Pejabat Plh tidak ditemukan.</div>
+                  <div v-for="(o, idx) in filteredPlhOpts" :key="o.nip" @mousedown.prevent="selectPersonPicker('plh', o)" @mouseenter="plhHighlightIdx = idx" :class="idx === plhHighlightIdx ? 'bg-purple-600 text-white' : 'text-slate-300 hover:bg-purple-600 hover:text-white'" class="px-4 py-2.5 text-xs cursor-pointer transition border-b border-slate-700/50 last:border-0 group">
+                     <div class="font-bold" :class="idx === plhHighlightIdx ? 'text-white' : 'text-slate-200 group-hover:text-white'">{{ o.nama }}</div>
+                     <div class="text-[10px] mt-0.5" :class="idx === plhHighlightIdx ? 'text-purple-100' : 'text-slate-400 group-hover:text-purple-200'">{{ o.jabatan }}</div>
+                  </div>
+               </div>
+            </div>
             <p class="text-[9px] text-purple-400/80 mt-1.5 leading-relaxed">Sistem mendeteksi Anda memegang jabatan struktural strategis. Silakan tunjuk Pelaksana Harian (Plh) selama masa cuti/izin.</p>
         </div>
 
         <div class="grid grid-cols-2 gap-4 border-t border-slate-800 pt-4">
-          <div>
+          <div class="relative">
             <label class="block text-slate-400 uppercase font-bold mb-1">Atasan Langsung</label>
-            <select v-model="form.atasan" required class="w-full px-3.5 py-3 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="">-- Pilih Atasan --</option>
-              <option v-for="o in opsi.atasanOpts" :key="o.nip" :value="o.nip">{{ o.nama }} ({{ o.jabatan }})</option>
-            </select>
+            <div class="relative flex items-center">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-slate-500"></i>
+              <input type="text"
+                ref="atasanSearchInput"
+                v-model="atasanSearchQuery"
+                @focus="openPersonPicker('atasan')"
+                @input="onPersonPickerInput('atasan')"
+                @blur="closePersonPicker('atasan')"
+                @keydown.down.prevent="movePersonPickerHighlight('atasan', 1)"
+                @keydown.up.prevent="movePersonPickerHighlight('atasan', -1)"
+                @keydown.enter.prevent="confirmPersonPickerEnter('atasan')"
+                @keydown.esc.prevent="closePersonPicker('atasan')"
+                autocomplete="off"
+                placeholder="Ketik nama Atasan + Enter..."
+                class="w-full pl-9 pr-8 py-3 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+              <button type="button" v-show="atasanSearchQuery !== '' || form.atasan !== ''" @mousedown.prevent="clearPersonPicker('atasan')" class="absolute right-2.5 text-slate-500 hover:text-rose-400 transition z-10 w-5 h-5 flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+              <div v-show="isAtasanDropdownOpen" class="absolute bottom-[100%] left-0 w-full mb-1.5 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl flex-col overflow-hidden max-h-52 overflow-y-auto custom-scrollbar z-[100]">
+                <div v-if="filteredAtasanOpts.length === 0" class="px-4 py-3 text-xs text-slate-400 text-center italic">Atasan tidak ditemukan.</div>
+                <div v-for="(o, idx) in filteredAtasanOpts" :key="o.nip" @mousedown.prevent="selectPersonPicker('atasan', o)" @mouseenter="atasanHighlightIdx = idx" :class="idx === atasanHighlightIdx ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-indigo-600 hover:text-white'" class="px-4 py-2.5 text-xs cursor-pointer transition border-b border-slate-700/50 last:border-0 group">
+                  <div class="font-bold" :class="idx === atasanHighlightIdx ? 'text-white' : 'text-slate-200 group-hover:text-white'">{{ o.nama }}</div>
+                  <div class="text-[10px] mt-0.5" :class="idx === atasanHighlightIdx ? 'text-indigo-100' : 'text-slate-400 group-hover:text-indigo-200'">{{ o.jabatan }}</div>
+                </div>
+              </div>
+            </div>
+            <input type="text" v-model="form.atasan" required class="absolute opacity-0 w-0 h-0" tabindex="-1">
           </div>
-          <div>
+          <div class="relative">
             <label class="block text-slate-400 uppercase font-bold mb-1">Pejabat Berwenang</label>
-            <select v-model="form.pejabat" required class="w-full px-3.5 py-3 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="">-- Pilih Pejabat --</option>
-              <option v-for="o in opsi.pejabatOpts" :key="o.nip" :value="o.nip">{{ o.nama }} ({{ o.jabatan }})</option>
-            </select>
+            <div class="relative flex items-center">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-slate-500"></i>
+              <input type="text"
+                ref="pejabatSearchInput"
+                v-model="pejabatSearchQuery"
+                @focus="openPersonPicker('pejabat')"
+                @input="onPersonPickerInput('pejabat')"
+                @blur="closePersonPicker('pejabat')"
+                @keydown.down.prevent="movePersonPickerHighlight('pejabat', 1)"
+                @keydown.up.prevent="movePersonPickerHighlight('pejabat', -1)"
+                @keydown.enter.prevent="confirmPersonPickerEnter('pejabat')"
+                @keydown.esc.prevent="closePersonPicker('pejabat')"
+                autocomplete="off"
+                placeholder="Ketik nama Pejabat + Enter..."
+                class="w-full pl-9 pr-8 py-3 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+              <button type="button" v-show="pejabatSearchQuery !== '' || form.pejabat !== ''" @mousedown.prevent="clearPersonPicker('pejabat')" class="absolute right-2.5 text-slate-500 hover:text-rose-400 transition z-10 w-5 h-5 flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+              <div v-show="isPejabatDropdownOpen" class="absolute bottom-[100%] left-0 w-full mb-1.5 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl flex-col overflow-hidden max-h-52 overflow-y-auto custom-scrollbar z-[100]">
+                <div v-if="filteredPejabatOpts.length === 0" class="px-4 py-3 text-xs text-slate-400 text-center italic">Pejabat tidak ditemukan.</div>
+                <div v-for="(o, idx) in filteredPejabatOpts" :key="o.nip" @mousedown.prevent="selectPersonPicker('pejabat', o)" @mouseenter="pejabatHighlightIdx = idx" :class="idx === pejabatHighlightIdx ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-indigo-600 hover:text-white'" class="px-4 py-2.5 text-xs cursor-pointer transition border-b border-slate-700/50 last:border-0 group">
+                  <div class="font-bold" :class="idx === pejabatHighlightIdx ? 'text-white' : 'text-slate-200 group-hover:text-white'">{{ o.nama }}</div>
+                  <div class="text-[10px] mt-0.5" :class="idx === pejabatHighlightIdx ? 'text-indigo-100' : 'text-slate-400 group-hover:text-indigo-200'">{{ o.jabatan }}</div>
+                </div>
+              </div>
+            </div>
+            <input type="text" v-model="form.pejabat" required class="absolute opacity-0 w-0 h-0" tabindex="-1">
           </div>
         </div>
 
