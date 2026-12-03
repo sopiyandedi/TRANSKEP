@@ -5,6 +5,7 @@
 // --- Source: permohonan/st/js_st.html ---
 document.addEventListener("DOMContentLoaded", () => {
     const { createApp } = Vue;
+    const ST_SETTINGS_CACHE_KEY = 'transkep_st_default_settings_v1';
 
     window.vmFormST = createApp({
         data() {
@@ -56,6 +57,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 isSettingOpen: false,
                 isSettingScaled: false,
                 isSavingSetting: false,
+                _cachedSettingsST: null,
                 formSetting: {
                     ppk: '', menimbang: '', dasar: '', instansi: '',
                     mata_anggaran: '', angkutan: '', paragraf_biaya: ''
@@ -230,31 +232,77 @@ document.addEventListener("DOMContentLoaded", () => {
                         angkutan: '', tempat_tujuan: '', instansi: '', mata_anggaran: '', tingkat_spd: 'Tingkat C',
                         ppk_nip: '', tujuan: '', tempat: '', tgl_mulai: '', tgl_selesai: '', jam: '', pejabat_ttd: ''
                     };
-                    this.fetchSettingsST();
                 }
 
                 this.isStOpen = true;
+                if (!editId) this.fetchSettingsST();
                 setTimeout(() => { this.isStScaled = true; }, 10);
             },
             closeModalST() {
                 this.isStScaled = false;
                 setTimeout(() => { this.isStOpen = false; }, 200);
             },
+            _readSettingsCache() {
+                if (this._cachedSettingsST && typeof this._cachedSettingsST === 'object') {
+                    return this._cachedSettingsST;
+                }
+                try {
+                    if (typeof sessionStorage !== 'undefined') {
+                        const raw = sessionStorage.getItem(ST_SETTINGS_CACHE_KEY);
+                        if (raw) {
+                            const parsed = JSON.parse(raw);
+                            if (parsed && typeof parsed === 'object') return parsed;
+                        }
+                    }
+                } catch (e) {}
+                return null;
+            },
+            _saveSettingsCache(data) {
+                if (!data || typeof data !== 'object') return;
+                const copy = {
+                    ppk: data.ppk || '',
+                    menimbang: data.menimbang || '',
+                    dasar: data.dasar || '',
+                    instansi: data.instansi || '',
+                    mata_anggaran: data.mata_anggaran || '',
+                    angkutan: data.angkutan || '',
+                    paragraf_biaya: data.paragraf_biaya || ''
+                };
+                this._cachedSettingsST = copy;
+                try {
+                    if (typeof sessionStorage !== 'undefined') {
+                        sessionStorage.setItem(ST_SETTINGS_CACHE_KEY, JSON.stringify(copy));
+                    }
+                } catch (e) {}
+            },
+            _applyDefaultSettings(data, onlyIfEmpty) {
+                if (!data || typeof data !== 'object') return;
+                if (!onlyIfEmpty || !this.form.menimbang) this.form.menimbang = data.menimbang || '';
+                if (!onlyIfEmpty || !this.form.dasar) this.form.dasar = data.dasar || '';
+                if (!onlyIfEmpty || !this.form.instansi) this.form.instansi = data.instansi || '';
+                if (!onlyIfEmpty || !this.form.mata_anggaran) this.form.mata_anggaran = data.mata_anggaran || '';
+                if (!onlyIfEmpty || !this.form.angkutan) this.form.angkutan = data.angkutan || '';
+                if (!onlyIfEmpty || !this.form.paragraf_biaya) this.form.paragraf_biaya = data.paragraf_biaya || '';
+
+                if (data.ppk && (!onlyIfEmpty || (!this.form.ppk_nip && !this.sqPPK))) {
+                    this.form.ppk_nip = data.ppk;
+                    const ppkUser = (this.s.usersList || []).find(u => u.nip === data.ppk);
+                    if (ppkUser) this.sqPPK = ppkUser.nama;
+                }
+            },
             fetchSettingsST() {
+                const cached = this._readSettingsCache();
+                if (cached) {
+                    this._applyDefaultSettings(cached, true);
+                }
+                if (this._cachedSettingsST) return;
+
                 StDataService.getSettings()
                     .then((res) => {
                         if(res && res.status === 'success' && res.data) {
-                            this.form.menimbang = res.data.menimbang || '';
-                            this.form.dasar = res.data.dasar || '';
-                            this.form.instansi = res.data.instansi || '';
-                            this.form.mata_anggaran = res.data.mata_anggaran || '';
-                            this.form.angkutan = res.data.angkutan || '';
-                            this.form.paragraf_biaya = res.data.paragraf_biaya || '';
-                            
-                            if (res.data.ppk) {
-                                this.form.ppk_nip = res.data.ppk;
-                                const ppkUser = this.s.usersList.find(u => u.nip === res.data.ppk);
-                                if (ppkUser) this.sqPPK = ppkUser.nama;
+                            this._saveSettingsCache(res.data);
+                            if (!this.currentEditId && this.isStOpen) {
+                                this._applyDefaultSettings(res.data, true);
                             }
                         }
                     })
@@ -432,6 +480,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             this.form.mata_anggaran = this.formSetting.mata_anggaran;
                             this.form.angkutan = this.formSetting.angkutan;
                             this.form.paragraf_biaya = this.formSetting.paragraf_biaya;
+                            this._saveSettingsCache({ ...this.formSetting });
                             
                             this.closeSetting();
                             if(window.showNotify) window.showNotify("Tersimpan", res.message, "success");

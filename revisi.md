@@ -7410,3 +7410,19 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   - Memasang dukungan keyboard penuh (`↑` / `↓`, `Enter`, `Esc`, dan `@input`) + highlight item aktif serta auto-fokus pada kolom **Mode Bypass: Pilih Pegawai Pemohon**. Memilih pemohon baru otomatis mereset & menyinkronkan opsi Atasan Langsung, Pejabat Berwenang, dan Plh.
   - Mengubah kolom **Atasan Langsung**, **Pejabat Berwenang**, dan **Tunjuk Pelaksana Harian (Plh)** dari `<select>` biasa menjadi dropdown **Searchable + Arrow `↑/↓` + `Enter`** dengan tombol hapus (`×`) serta sinkronisasi label pada mode Bypass, Usulan Biasa, dan Edit.
 - [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan simulasi VM untuk ketik + `Enter` / panah pada Pemohon Bypass, Atasan, Pejabat, & Plh serta bump 3-titik PWA ke **`v3.9.21`**.
+
+
+---
+
+## REVISI TAHAP 175: OPTIMASI PERFORMA INPUT MODAL SURAT TUGAS (ELIMINASI LAG KETIK) (`v3.9.22`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/permohonan/view_permohonan.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/permohonan/view_permohonan.html) (`#vue-form-st-wrapper`):
+  - Mengubah `#modalSuratTugas`, `#modalSetPlh`, dan `#modalSettingST` serta kelima dropdown autocomplete pegawai/PPK/TTD/Plh (`dropPegawai`, `dropPPK`, `dropTtd`, `dropPlh`, `dropSetPPK`) dari `v-show` / kelas `hidden` menjadi **`v-if`** agar Vue tidak memelihara dan me-diff ratusan node DOM tersembunyi pada setiap ketikan.
+  - Menghapus penumpukan `backdrop-blur-sm` + `.glass` (`backdrop-filter: blur(16px)`) + ornamen `blur-2xl` menjadi backdrop & panel solid gelap (`bg-black/75` / `bg-slate-950/95`) sehingga bebas repaints Gaussian blur GPU saat mengetik.
+- [`core/particles.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/core/particles.js):
+  - Membatasi kepadatan partikel maksimal `45` titik (`Math.min(45, ...)`), menormalkan frame rate ke ~30 FPS, menghapus koneksi diri sendiri (`b = a + 1`) dan garis transparan tipis (`opacityValue > 0.03`), serta **auto-pause** otomatis saat tab tersembunyi (`visibilitychange`) atau saat ada modal overlay terbuka (`[id^="modal"].fixed:not(.hidden)`).
+- [`modules/permohonan/st.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/permohonan/st.js):
+  - Menambahkan cache memori & `sessionStorage` (`transkep_st_default_settings_v1`) pada `fetchSettingsST()` dan memperbaruinya di `saveSetting()` agar pengisian dasar ST instan `0ms` pada pembukaan ulang tanpa menunggu jaringan GAS, sekaligus menjaga input yang sudah mulai diketik user (`_applyDefaultSettings(..., true)`).
+- [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan pengujian statis + simulasi VM ST caching/anti-overwrite serta bump 3-titik PWA ke **`v3.9.22`**.

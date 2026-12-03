@@ -850,8 +850,8 @@
 <div id="vue-form-st-wrapper" v-cloak>
   <teleport to="body">
     <!-- MODAL UTAMA: INPUT SURAT TUGAS -->
-    <div id="modalSuratTugas" :class="{'hidden': !isStOpen}" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
-      <div :class="{'scale-95': !isStScaled}" class="w-full max-w-5xl glass border border-slate-800 p-6 rounded-3xl shadow-2xl transition-all flex flex-col h-[95vh] transform duration-300">
+    <div id="modalSuratTugas" v-if="isStOpen" class="fixed inset-0 bg-black/75 z-[9999] flex items-center justify-center p-4">
+      <div :class="{'scale-95': !isStScaled}" class="w-full max-w-5xl bg-slate-950/95 border border-slate-800 p-6 rounded-3xl shadow-2xl transition-all flex flex-col h-[95vh] transform duration-300">
         <div class="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0">
           <h3 class="text-lg font-bold text-white"><i class="fa-solid fa-file-signature text-blue-400 mr-2"></i> Penerbitan Surat Tugas (Terintegrasi SPD & Plh)</h3>
           <button @click="closeModalST" type="button" class="text-slate-400 hover:text-slate-100"><i class="fa-solid fa-xmark text-lg"></i></button>
@@ -916,7 +916,7 @@
               <button type="button" v-show="sqPegawai !== ''" @mousedown.prevent="sqPegawai = ''" class="absolute right-3 top-[50%] -translate-y-[50%] text-slate-500 hover:text-rose-400 transition w-6 h-6 flex items-center justify-center">
                   <i class="fa-solid fa-xmark"></i>
               </button>
-              <div v-show="dropPegawai" class="absolute z-50 w-full mt-1 bg-slate-800 border border-slate-600 rounded-xl overflow-hidden max-h-48 overflow-y-auto shadow-[0_20px_50px_rgba(0,0,0,0.8)]">
+              <div v-if="dropPegawai" class="absolute z-50 w-full mt-1 bg-slate-800 border border-slate-600 rounded-xl overflow-hidden max-h-48 overflow-y-auto shadow-[0_20px_50px_rgba(0,0,0,0.8)]">
                   <div v-if="filteredPegawai.length === 0" class="p-3 text-xs text-slate-500 italic text-center">Tidak ditemukan...</div>
                   <div v-for="(u, index) in filteredPegawai" :key="u.nip" @mousedown.prevent="addPeserta(u)" :class="index === 0 ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-blue-600 hover:text-white'" class="px-3 py-2 text-[11px] cursor-pointer transition border-b border-slate-700/50">
                       <div class="font-bold">{{ u.nama }}</div><div class="text-[9px] opacity-70">{{ u.jabatan }} | {{ u.nip }}</div>
@@ -963,7 +963,6 @@
 
           <!-- BAGIAN 3: PENGATURAN UMUM SPD -->
           <div class="bg-slate-900/50 border border-emerald-500/30 p-4 rounded-xl space-y-4 relative">
-            <div class="absolute -right-10 -top-10 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
             <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider border-b border-emerald-500/30 pb-2">3. Data Pembiayaan SPD & ST</h4>
             
             <!-- Auto-Search PPK (FIX: Tambah Event @input dan Visual Highlight) -->
@@ -972,7 +971,7 @@
                   <label class="block text-slate-400 uppercase font-bold mb-1 text-[11px]">Pejabat Pembuat Komitmen (PPK)</label>
                   <input type="text" v-model="sqPPK" @focus="dropPPK = true" @input="dropPPK = true" @blur="closeDrop('dropPPK')" @keydown.enter.prevent="handleEnterPPK" autocomplete="off" placeholder="Ketik nama PPK..." class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 pr-10">
                   <button type="button" v-show="sqPPK !== ''" @mousedown.prevent="sqPPK = ''; form.ppk_nip = ''" class="absolute right-3 top-[28px] text-slate-500 hover:text-rose-400 w-6 h-6 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
-                  <div v-show="dropPPK" class="absolute z-50 w-full mt-1 bg-slate-800 border border-slate-600 rounded-xl overflow-hidden max-h-48 overflow-y-auto shadow-2xl">
+                  <div v-if="dropPPK" class="absolute z-50 w-full mt-1 bg-slate-800 border border-slate-600 rounded-xl overflow-hidden max-h-48 overflow-y-auto shadow-2xl">
                       <div v-if="filteredPegawaiPPK.length === 0" class="p-3 text-xs text-slate-500 italic text-center">Tidak ditemukan...</div>
                       <div v-for="(u, index) in filteredPegawaiPPK" :key="u.nip" @mousedown.prevent="selectPPK(u)" :class="index === 0 ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-emerald-600 hover:text-white'" class="px-3 py-2 text-[11px] cursor-pointer transition border-b border-slate-700/50">
                           <div class="font-bold">{{ u.nama }}</div><div class="text-[9px] opacity-70">{{ u.jabatan }}</div>
@@ -1048,7 +1047,7 @@
                   <label class="block text-slate-400 uppercase font-bold mb-1 text-[11px] text-amber-400">Pimpinan Penandatangan <span class="text-rose-400">*</span></label>
                   <input type="text" v-model="sqTtd" @focus="dropTtd = true" @input="dropTtd = true" @blur="closeDrop('dropTtd')" @keydown.enter.prevent="handleEnterTtd" autocomplete="off" placeholder="Ketik nama Pimpinan lalu Enter..." class="w-full px-3.5 py-2.5 bg-slate-950 border border-amber-500/50 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 pr-10">
                   <button type="button" v-show="sqTtd !== ''" @mousedown.prevent="sqTtd = ''; form.pejabat_ttd = ''" class="absolute right-3 top-[28px] text-slate-500 hover:text-rose-400 w-6 h-6 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
-                  <div v-show="dropTtd" class="absolute z-50 w-full mt-1 bg-slate-800 border border-slate-600 rounded-xl overflow-hidden max-h-48 overflow-y-auto shadow-2xl">
+                  <div v-if="dropTtd" class="absolute z-50 w-full mt-1 bg-slate-800 border border-slate-600 rounded-xl overflow-hidden max-h-48 overflow-y-auto shadow-2xl">
                       <div v-if="filteredTtd.length === 0" class="p-3 text-xs text-slate-500 italic text-center">Tidak ditemukan...</div>
                       <div v-for="(u, index) in filteredTtd" :key="u.nip" @mousedown.prevent="selectTtd(u)" :class="index === 0 ? 'bg-amber-600 text-white' : 'text-slate-300 hover:bg-amber-600 hover:text-white'" class="px-3 py-2 text-[11px] cursor-pointer transition border-b border-slate-700/50">
                           <div class="font-bold">{{ u.nama }}</div><div class="text-[9px] opacity-70">{{ u.jabatan }}</div>
@@ -1072,8 +1071,8 @@
     </div>
 
     <!-- MINI MODAL: TUNJUK PLH -->
-    <div id="modalSetPlh" :class="{'hidden': !isPlhOpen}" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
-      <div :class="{'scale-95': !isPlhScaled}" class="w-full max-w-sm glass border border-purple-500/30 p-5 rounded-2xl shadow-2xl transition-all overflow-visible transform duration-200">
+    <div id="modalSetPlh" v-if="isPlhOpen" class="fixed inset-0 bg-black/80 z-[9999] flex items-center justify-center p-4">
+      <div :class="{'scale-95': !isPlhScaled}" class="w-full max-w-sm bg-slate-950/95 border border-purple-500/30 p-5 rounded-2xl shadow-2xl transition-all overflow-visible transform duration-200">
           <div class="flex items-center justify-between pb-3 border-b border-slate-700 mb-4">
             <h4 class="font-bold text-white"><i class="fa-solid fa-user-shield text-purple-400 mr-2"></i> Tunjuk Pejabat Plh.</h4>
             <button type="button" @click="closeSetPlh" class="text-slate-400 hover:text-rose-400"><i class="fa-solid fa-xmark text-lg"></i></button>
@@ -1084,7 +1083,7 @@
           <div class="relative mb-5">
             <input type="text" v-model="sqPlh" @focus="dropPlh = true" @input="dropPlh = true" @blur="closeDrop('dropPlh')" @keydown.enter.prevent="handleEnterPlh" autocomplete="off" placeholder="Ketik nama Pejabat lalu Enter..." class="w-full px-3.5 py-3 bg-slate-950 border border-slate-700 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm pr-10">
             <button type="button" v-show="sqPlh !== ''" @mousedown.prevent="sqPlh = ''; plhNipTerpilih = ''" class="absolute right-3 top-[50%] -translate-y-[50%] text-slate-500 hover:text-rose-400 w-6 h-6 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
-            <div v-show="dropPlh" class="absolute z-50 w-full mt-1 bg-slate-800 border border-slate-600 rounded-xl overflow-hidden max-h-48 overflow-y-auto shadow-2xl">
+            <div v-if="dropPlh" class="absolute z-50 w-full mt-1 bg-slate-800 border border-slate-600 rounded-xl overflow-hidden max-h-48 overflow-y-auto shadow-2xl">
                 <div v-if="filteredPlh.length === 0" class="p-3 text-xs text-slate-500 italic text-center">Tidak ditemukan...</div>
                 <div v-for="(u, index) in filteredPlh" :key="u.nip" @mousedown.prevent="selectPlh(u)" :class="index === 0 ? 'bg-purple-600 text-white' : 'text-slate-300 hover:bg-purple-600 hover:text-white'" class="px-3 py-2 text-[11px] cursor-pointer transition border-b border-slate-700/50">
                     <div class="font-bold">{{ u.nama }}</div><div class="text-[9px] opacity-70">{{ u.jabatan }}</div>
@@ -1100,8 +1099,8 @@
     </div>
 
     <!-- MINI MODAL: PENGATURAN DASAR ST -->
-    <div id="modalSettingST" :class="{'hidden': !isSettingOpen}" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
-      <div :class="{'scale-95': !isSettingScaled}" class="w-full max-w-2xl glass border border-blue-500/30 p-6 rounded-2xl shadow-2xl transition-all overflow-visible transform duration-200">
+    <div id="modalSettingST" v-if="isSettingOpen" class="fixed inset-0 bg-black/80 z-[9999] flex items-center justify-center p-4">
+      <div :class="{'scale-95': !isSettingScaled}" class="w-full max-w-2xl bg-slate-950/95 border border-blue-500/30 p-6 rounded-2xl shadow-2xl transition-all overflow-visible transform duration-200">
           <div class="flex items-center justify-between pb-3 border-b border-slate-700 mb-4">
             <h4 class="font-bold text-white"><i class="fa-solid fa-gear text-blue-400 mr-2"></i> Pengaturan Dasar SK / ST</h4>
             <button type="button" @click="closeSetting" class="text-slate-400 hover:text-rose-400"><i class="fa-solid fa-xmark text-lg"></i></button>
@@ -1115,7 +1114,7 @@
                   <label class="block text-slate-400 uppercase font-bold mb-1 text-[11px]">Default PPK</label>
                   <input type="text" v-model="sqSetPPK" @focus="dropSetPPK = true" @input="dropSetPPK = true" @blur="closeDrop('dropSetPPK')" @keydown.enter.prevent="handleEnterSetPPK" autocomplete="off" placeholder="Ketik nama PPK lalu Enter..." class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10">
                   <button type="button" v-show="sqSetPPK !== ''" @mousedown.prevent="sqSetPPK = ''; formSetting.ppk = ''" class="absolute right-3 top-[28px] text-slate-500 hover:text-rose-400 w-6 h-6 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
-                  <div v-show="dropSetPPK" class="absolute z-50 w-full mt-1 bg-slate-800 border border-slate-600 rounded-xl overflow-hidden max-h-48 overflow-y-auto shadow-2xl">
+                  <div v-if="dropSetPPK" class="absolute z-50 w-full mt-1 bg-slate-800 border border-slate-600 rounded-xl overflow-hidden max-h-48 overflow-y-auto shadow-2xl">
                       <div v-if="filteredPegawaiSetPPK.length === 0" class="p-3 text-xs text-slate-500 italic text-center">Tidak ditemukan...</div>
                       <div v-for="(u, index) in filteredPegawaiSetPPK" :key="u.nip" @mousedown.prevent="selectSetPPK(u)" :class="index === 0 ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-blue-600 hover:text-white'" class="px-3 py-2 text-[11px] cursor-pointer transition border-b border-slate-700/50">
                           <div class="font-bold">{{ u.nama }}</div><div class="text-[9px] opacity-70">{{ u.jabatan }}</div>

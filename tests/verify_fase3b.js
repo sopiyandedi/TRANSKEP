@@ -4256,8 +4256,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.21'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.21'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.22'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.22'"));
     // Tahap 174: Uji Searchable + Arrow/Enter pada Mode Bypass Cuti (view_permohonan.html & cuti.js)
     const viewPerm174 = fs.readFileSync(path.join(repoRoot158, 'modules/permohonan/view_permohonan.html'), 'utf8');
     assert.ok(
@@ -4333,6 +4333,119 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     vmCuti174.plhSearchQuery = 'ahmad';
     vmCuti174.confirmPersonPickerEnter('plh');
     assert.strictEqual(vmCuti174.form.plh, '198202022006041002', 'Search + Enter pada Plh Sekretaris wajib memilih Ahmad Sudianto');
+    // Tahap 175: Optimasi Performa Input Modal Surat Tugas (v-if, hapus blur/glass, auto-pause partikel, cache settings ST)
+    const stWrapperMatch175 = viewPerm174.match(/<div id="vue-form-st-wrapper"[\s\S]*$/);
+    assert.ok(stWrapperMatch175, 'Blok #vue-form-st-wrapper harus ada di view_permohonan.html');
+    const stWrapperHtml175 = stWrapperMatch175[0];
+    assert.ok(
+      stWrapperHtml175.includes('id="modalSuratTugas" v-if="isStOpen"') &&
+      stWrapperHtml175.includes('id="modalSetPlh" v-if="isPlhOpen"') &&
+      stWrapperHtml175.includes('id="modalSettingST" v-if="isSettingOpen"'),
+      'Modal ST, Plh, dan Setting wajib memakai v-if agar tidak membebani DOM saat tertutup'
+    );
+    assert.ok(
+      stWrapperHtml175.includes('v-if="dropPegawai"') &&
+      stWrapperHtml175.includes('v-if="dropPPK"') &&
+      stWrapperHtml175.includes('v-if="dropTtd"') &&
+      stWrapperHtml175.includes('v-if="dropPlh"') &&
+      stWrapperHtml175.includes('v-if="dropSetPPK"'),
+      'Kelima dropdown autocomplete ST wajib memakai v-if bukan v-show'
+    );
+    assert.ok(
+      !stWrapperHtml175.includes('backdrop-blur-sm') &&
+      !stWrapperHtml175.includes('blur-2xl') &&
+      !stWrapperHtml175.includes(' glass '),
+      'Modal ST tidak boleh menumpuk backdrop-blur/.glass/blur-2xl di atas kanvas'
+    );
+    const particlesJs175 = fs.readFileSync(path.join(repoRoot158, 'core/particles.js'), 'utf8');
+    assert.ok(
+      particlesJs175.includes('Math.min(45') &&
+      particlesJs175.includes('visibilitychange') &&
+      particlesJs175.includes('[id^="modal"].fixed:not(.hidden)'),
+      'core/particles.js wajib membatasi jumlah partikel dan auto-pause saat modal/tab tersembunyi'
+    );
+
+    const stListeners175 = [];
+    const stMounts175 = {};
+    const stSessMap175 = new Map();
+    let getSettingsCalls175 = 0;
+    let resolveSettings175 = null;
+    const stState175 = {
+      user: { nip: '198001012005011001', nama: 'Admin Satu', jabatan: 'Kasubbag', role: 'Admin' },
+      usersList: [
+        { nip: '197901012003011008', nama: 'Agus Salim, S.H.I.', jabatan: 'Sekretaris', role: 'User' }
+      ],
+      stList: []
+    };
+    const stSb175 = {
+      console, Date, Math, Array, Object, String, Number, Boolean, JSON, Error, RegExp, parseInt, Promise,
+      setTimeout: () => 0,
+      sessionStorage: {
+        getItem: (k) => (stSessMap175.has(k) ? stSessMap175.get(k) : null),
+        setItem: (k, v) => { stSessMap175.set(k, String(v)); }
+      },
+      localStorage: { getItem: () => 'tok-175', setItem: () => {} },
+      state: stState175,
+      StDataService: {
+        getSettings: () => {
+          getSettingsCalls175++;
+          return new Promise((resolve) => { resolveSettings175 = resolve; });
+        },
+        saveSettings: async () => ({ status: 'success', message: 'OK' })
+      },
+      document: {
+        addEventListener: (ev, cb) => { if (ev === 'DOMContentLoaded') stListeners175.push(cb); }
+      },
+      Vue: {
+        createApp: (opt) => ({
+          mount: (sel) => {
+            const inst = { ...(opt.data ? opt.data() : {}), ...(opt.methods || {}) };
+            Object.entries(opt.computed || {}).forEach(([k, fn]) => {
+              Object.defineProperty(inst, k, { get: () => fn.call(inst), configurable: true });
+            });
+            stMounts175[sel] = inst;
+            return inst;
+          }
+        })
+      },
+      window: {}
+    };
+    stSb175.window = stSb175;
+    vm.createContext(stSb175);
+    vm.runInContext(fs.readFileSync(path.join(repoRoot158, 'modules/permohonan/st.js'), 'utf8'), stSb175);
+    stListeners175.forEach(cb => cb());
+    const vmSt175 = stMounts175['#vue-form-st-wrapper'];
+    assert.ok(vmSt175, 'st.js wajib memount #vue-form-st-wrapper');
+    vmSt175.openModal(null);
+    assert.strictEqual(getSettingsCalls175, 1, 'Buka ST pertama kali memanggil StDataService.getSettings 1x');
+    vmSt175.form.menimbang = 'Menimbang Custom User';
+    resolveSettings175({
+      status: 'success',
+      data: {
+        ppk: '197901012003011008',
+        menimbang: 'Default Menimbang Server',
+        dasar: 'Default Dasar Server',
+        instansi: 'PA Indramayu',
+        mata_anggaran: '524111',
+        angkutan: 'Kendaraan Dinas',
+        paragraf_biaya: 'DIPA'
+      }
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.strictEqual(vmSt175.form.menimbang, 'Menimbang Custom User', 'Async getSettings tidak boleh menimpa teks yang sudah diketik user');
+    assert.strictEqual(vmSt175.form.dasar, 'Default Dasar Server', 'Field kosong wajib terisi dari hasil getSettings');
+    assert.strictEqual(vmSt175.sqPPK, 'Agus Salim, S.H.I.', 'Nama PPK default wajib sinkron ke sqPPK');
+    vmSt175.openModal(null);
+    assert.strictEqual(getSettingsCalls175, 1, 'Buka ST kedua kali wajib pakai cache tanpa memanggil getSettings ulang');
+    assert.strictEqual(vmSt175.form.menimbang, 'Default Menimbang Server', 'Buka ST kedua kali langsung terisi instan dari cache');
+    vmSt175.openSetting();
+    vmSt175.formSetting.menimbang = 'Default Baru Saved';
+    vmSt175.saveSetting();
+    await Promise.resolve();
+    await Promise.resolve();
+    vmSt175.openModal(null);
+    assert.strictEqual(vmSt175.form.menimbang, 'Default Baru Saved', 'saveSetting wajib memperbarui cache default ST');
     // Tahap 173: Uji format rentang hari Surat Tugas (cetak_st.js & st_pdf_compiler.js)
     const stCetakCtx173 = vm.createContext({
       console, Date, String, Number, Math, RegExp, parseInt, isNaN
