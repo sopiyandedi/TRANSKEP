@@ -152,6 +152,40 @@ function getTerbilangHariStPdf_(n) {
   return String(num);
 }
 
+/**
+ * Helper: Parse tanggal YYYY-MM-DD / DD/MM/YYYY ke Date lokal tanpa geser timezone
+ */
+function parseTanggalLokalStPdf_(str) {
+  if (!str) return null;
+  const s = String(str).trim().split(' ')[0];
+  const mIso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (mIso) return new Date(parseInt(mIso[1], 10), parseInt(mIso[2], 10) - 1, parseInt(mIso[3], 10));
+  const mIndo = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (mIndo) return new Date(parseInt(mIndo[3], 10), parseInt(mIndo[2], 10) - 1, parseInt(mIndo[1], 10));
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * Helper: Format rentang hari (1 hari -> "Sabtu", multi-hari -> "Sabtu s.d. Senin")
+ */
+function formatHariRentangStPdf_(tglMulai, tglSelesai) {
+  const hariArr = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const dMulai = parseTanggalLokalStPdf_(tglMulai);
+  if (!dMulai) return '-';
+  const hariMulai = hariArr[dMulai.getDay()];
+  const dSelesai = parseTanggalLokalStPdf_(tglSelesai);
+  if (!dSelesai) return hariMulai;
+  if (
+    dMulai.getFullYear() === dSelesai.getFullYear() &&
+    dMulai.getMonth() === dSelesai.getMonth() &&
+    dMulai.getDate() === dSelesai.getDate()
+  ) {
+    return hariMulai;
+  }
+  return hariMulai + ' s.d. ' + hariArr[dSelesai.getDay()];
+}
+
 // =========================================================================
 // 1. GENERATOR PDF SURAT TUGAS (ST)
 // =========================================================================
@@ -174,15 +208,8 @@ function generateSuratTugasPdfBase64_(stRecord, pesertaList, ekstraData, nomorSt
     const namaTtdBersih = formatNamaBersihStPdf_(pejabat.nama);
     const jabatanKop = pejabat.jabatan ? (pejabat.jabatan.toUpperCase() + " PENGADILAN AGAMA INDRAMAYU") : "PENGADILAN AGAMA INDRAMAYU";
 
-    // Format Hari Kegiatan
-    let hariKegiatan = "-";
-    if (tglMulai) {
-      const d = new Date(tglMulai.includes('/') ? tglMulai.split('/').reverse().join('-') : tglMulai);
-      if (!isNaN(d.getTime())) {
-        const hariArr = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-        hariKegiatan = hariArr[d.getDay()];
-      }
-    }
+    // Format Hari Kegiatan (mendukung rentang multi-hari, mis. Sabtu s.d. Senin)
+    const hariKegiatan = formatHariRentangStPdf_(tglMulai, tglSelesai);
 
     const tanggalTtd = formatDateIndoStPdf_(waktuBuat.split(' ')[0] || new Date().toISOString().slice(0, 10));
 

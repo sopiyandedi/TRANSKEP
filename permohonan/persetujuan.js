@@ -247,9 +247,12 @@ function isMagicCutiTokenExpired_(token, targetRow) {
     try {
       const rawDate = String(targetRow[1]).trim();
       let dt = null;
-      if (/^\d{2}\/\d{2}\/\d{4}$/.test(rawDate)) {
-        const p = rawDate.split('/');
-        dt = new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0]));
+      const mIndo = rawDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+      const mIso = rawDate.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+      if (mIndo) {
+        dt = new Date(Number(mIndo[3]), Number(mIndo[2]) - 1, Number(mIndo[1]), Number(mIndo[4] || 0), Number(mIndo[5] || 0), Number(mIndo[6] || 0));
+      } else if (mIso) {
+        dt = new Date(Number(mIso[1]), Number(mIso[2]) - 1, Number(mIso[3]), Number(mIso[4] || 0), Number(mIso[5] || 0), Number(mIso[6] || 0));
       } else {
         dt = new Date(rawDate);
       }

@@ -7385,3 +7385,16 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   - Memperketat `isHeaderCandidate` & `buildBounds()` dalam `extractLampiranMembersFromPdfPages()`, `parseHtmlTablesForLampiran()`, serta `mapLampiranColumnIndices()` agar hanya mencocokkan label kolom menggunakan **batas kata utuh (`\b`)** (menolak potongan kata di kalimat diktum seperti **`Ket`**`iga` → `ket` dan `yang `**`nama`**`nya` → `nama`).
   - Menambahkan guard `isProseOrDiktumRow` + filter klaster kalimat prosa (`> 48` karakter / `> 7` kata / akhiran `:` atau `;`) agar baris diktum halaman 2 tidak pernah disangka header tabel dan menghentikan parser di halaman 3 sebelum mencapai tabel anggota asli di halaman 4.
 - [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan uji regresi pola `SK PENGAWAS DISIPLIN KINERJA 2026` (halaman 1–2 diktum + halaman 3 tanda tangan + halaman 4 tabel 2-baris 5 anggota) dan bump 3-titik PWA ke **`v3.9.19`**.
+
+
+---
+
+## REVISI TAHAP 173: FORMAT RENTANG HARI SURAT TUGAS MULTI-HARI (`SABTU S.D. SENIN`) (`v3.9.20`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/permohonan/cetak/cetak_st.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/permohonan/cetak/cetak_st.js) & [`permohonan/st/st_pdf_compiler.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/permohonan/st/st_pdf_compiler.js):
+  - Menambahkan helper parsing tanggal lokal anti-timezone (`parseTanggalLokalSt` / `parseTanggalLokalStPdf_`) dan pemformat rentang hari (`formatHariRentang` / `formatHariRentangStPdf_`).
+  - Memperbaiki baris `Hari` pada cetak web dan PDF MYSIMS Surat Tugas agar untuk pelaksanaan multi-hari (mis. `5 Des 2026` s.d. `7 Des 2026`) tampil sebagai **`Sabtu s.d. Senin`**, sementara pelaksanaan 1 hari tetap tampil satu hari (`Sabtu`).
+- [`permohonan/persetujuan.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/permohonan/persetujuan.js): Memperbaiki `isMagicCutiTokenExpired_()` agar timestamp pengajuan berakhiran jam (`DD/MM/YYYY HH:mm:ss`, mis. `03/12/2026 08:00:00`) tetap diparse sebagai format Indonesia `DD/MM/YYYY` dan tidak jatuh ke `new Date()` US `MM/DD/YYYY` pada tanggal 1–12 tiap bulan.
+- [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan uji regresi VM untuk skenario 1 hari vs rentang multi-hari pada kedua engine serta bump 3-titik PWA ke **`v3.9.20`**.

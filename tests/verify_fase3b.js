@@ -4256,8 +4256,28 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.19'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.19'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.20'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.20'"));
+    // Tahap 173: Uji format rentang hari Surat Tugas (cetak_st.js & st_pdf_compiler.js)
+    const stCetakCtx173 = vm.createContext({
+      console, Date, String, Number, Math, RegExp, parseInt, isNaN
+    });
+    vm.runInContext(fs.readFileSync(path.join(repoRoot158, 'modules/permohonan/cetak/cetak_st.js'), 'utf8'), stCetakCtx173);
+    assert.strictEqual(stCetakCtx173.formatHariRentang('2026-12-05', '2026-12-05'), 'Sabtu');
+    assert.strictEqual(stCetakCtx173.formatHariRentang('2026-12-05', ''), 'Sabtu');
+    assert.strictEqual(stCetakCtx173.formatHariRentang('2026-12-05', '2026-12-07'), 'Sabtu s.d. Senin');
+    assert.strictEqual(stCetakCtx173.formatHariRentang('05/12/2026', '07/12/2026'), 'Sabtu s.d. Senin');
+    assert.strictEqual(stCetakCtx173.formatHariRentang('2026-12-07', '2026-12-14'), 'Senin s.d. Senin');
+
+    const stPdfCtx173 = vm.createContext({
+      console, Date, String, Number, Math, RegExp, parseInt, isNaN, Logger: { log: () => {} }
+    });
+    vm.runInContext(fs.readFileSync(path.join(repoRoot158, 'permohonan/st/st_pdf_compiler.js'), 'utf8'), stPdfCtx173);
+    assert.strictEqual(stPdfCtx173.formatHariRentangStPdf_('2026-12-05', '2026-12-05'), 'Sabtu');
+    assert.strictEqual(stPdfCtx173.formatHariRentangStPdf_('2026-12-05', ''), 'Sabtu');
+    assert.strictEqual(stPdfCtx173.formatHariRentangStPdf_('2026-12-05', '2026-12-07'), 'Sabtu s.d. Senin');
+    assert.strictEqual(stPdfCtx173.formatHariRentangStPdf_('05/12/2026', '07/12/2026'), 'Sabtu s.d. Senin');
+    assert.strictEqual(stPdfCtx173.formatHariRentangStPdf_('2026-12-07', '2026-12-14'), 'Senin s.d. Senin');
     assert.ok(core160.includes('w-[80px] h-[102px] md:w-[88px] md:h-[112px]'), 'Header profil harus memakai bingkai pasfoto seimbang 88x112');
     assert.ok(core160.includes('rounded-[10px]') && core160.includes('p-[2px]'), 'Foto profil harus memiliki inner mat frame netral tanpa neon glow ungu');
     assert.ok(pegawaiJs160.includes('const targetW = 240;') && pegawaiJs160.includes('const targetH = 328;'), 'Kompresor avatar harus menyimpan pasfoto vertikal 240x328');

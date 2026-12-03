@@ -9,6 +9,34 @@ function formatTanggalRentang(start, end) {
         return formatDateIndoCetak(start) + " s.d. " + formatDateIndoCetak(end);
     }
 
+    function parseTanggalLokalSt(str) {
+        if (!str) return null;
+        var s = String(str).trim().split(' ')[0];
+        var mIso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+        if (mIso) return new Date(parseInt(mIso[1], 10), parseInt(mIso[2], 10) - 1, parseInt(mIso[3], 10));
+        var mIndo = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (mIndo) return new Date(parseInt(mIndo[3], 10), parseInt(mIndo[2], 10) - 1, parseInt(mIndo[1], 10));
+        var d = new Date(s);
+        return isNaN(d.getTime()) ? null : d;
+    }
+
+    function formatHariRentang(start, end) {
+        var hariArr = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        var dMulai = parseTanggalLokalSt(start);
+        if (!dMulai) return "-";
+        var hariMulai = hariArr[dMulai.getDay()];
+        var dSelesai = parseTanggalLokalSt(end);
+        if (!dSelesai) return hariMulai;
+        if (
+            dMulai.getFullYear() === dSelesai.getFullYear() &&
+            dMulai.getMonth() === dSelesai.getMonth() &&
+            dMulai.getDate() === dSelesai.getDate()
+        ) {
+            return hariMulai;
+        }
+        return hariMulai + " s.d. " + hariArr[dSelesai.getDay()];
+    }
+
     // FIX TAHAP 2: Perombakan fungsi format teks menggunakan Table Borderless
     // agar tulisan baris kedua rata menggantung persis seperti Microsoft Word.
     function formatTeksRapi(text) {
@@ -176,9 +204,7 @@ function formatTanggalRentang(start, end) {
         var namaTtdBersih = formatNamaBersih(pejabat.nama);
         var jabatanKop = pejabat.jabatan ? (pejabat.jabatan.toUpperCase() + " PENGADILAN AGAMA INDRAMAYU") : "PENGADILAN AGAMA INDRAMAYU";
 
-        var dMulai = new Date(stDataObj.tgl_mulai);
-        var hariArr = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-        var hariKegiatan = isNaN(dMulai) ? "-" : hariArr[dMulai.getDay()];
+        var hariKegiatan = formatHariRentang(stDataObj.tgl_mulai, stDataObj.tgl_selesai);
 
         var ekstra = {};
         try { ekstra = JSON.parse(stDataObj.data_ekstra || '{}'); } catch(e) {}
