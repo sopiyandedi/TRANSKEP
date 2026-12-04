@@ -4256,8 +4256,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.24'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.24'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.25'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.25'"));
     // Tahap 174: Uji Searchable + Arrow/Enter pada Mode Bypass Cuti (view_permohonan.html & cuti.js)
     const viewPerm174 = fs.readFileSync(path.join(repoRoot158, 'modules/permohonan/view_permohonan.html'), 'utf8');
     assert.ok(
@@ -4528,23 +4528,23 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       { id: 'modalTersembunyi', classList: { contains: () => false }, _style: { display: 'flex', visibility: 'visible', opacity: '1' }, getBoundingClientRect: () => ({ width: 0, height: 0 }) }
     ];
     stepRaf177(100);
-    stepRaf177(150);
-    stepRaf177(200);
-    assert.strictEqual(clearCount177, 3, 'Partikel wajib aktif bergerak di setiap frame (>=33ms) saat tidak ada popup terbuka');
+    stepRaf177(116);
+    stepRaf177(133);
+    assert.strictEqual(clearCount177, 3, 'Partikel wajib aktif bergerak di setiap frame native 60 FPS (16ms) tanpa terhalang pembatas 30 FPS');
     modalNodes177.push({
       id: 'modalSuratTugas',
       classList: { contains: () => false },
       _style: { display: 'flex', visibility: 'visible', opacity: '1' },
       getBoundingClientRect: () => ({ width: 1280, height: 720 })
     });
-    stepRaf177(450);
-    stepRaf177(500);
-    stepRaf177(550);
+    stepRaf177(400);
+    stepRaf177(416);
+    stepRaf177(433);
     assert.strictEqual(clearCount177, 3, 'Partikel wajib berhenti menggambar (0 beban canvas) selama popup modal terbuka');
     modalNodes177 = [];
-    stepRaf177(800);
-    stepRaf177(850);
-    assert.strictEqual(clearCount177, 5, 'Partikel wajib otomatis jalan kembali setelah popup modal ditutup');
+    stepRaf177(700);
+    stepRaf177(716);
+    assert.strictEqual(clearCount177, 5, 'Partikel wajib otomatis jalan kembali pada 60 FPS setelah popup modal ditutup');
     // Tahap 173: Uji format rentang hari Surat Tugas (cetak_st.js & st_pdf_compiler.js)
     const stCetakCtx173 = vm.createContext({
       console, Date, String, Number, Math, RegExp, parseInt, isNaN
