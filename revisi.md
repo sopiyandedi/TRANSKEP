@@ -7442,3 +7442,15 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 - [`modules/eoffice/view_apel.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/eoffice/view_apel.html):
   - Menambahkan `id="modalJadwalApel"` pada overlay modal utama agar `core/particles.js` otomatis me-pause partikel background, serta menghapus `backdrop-blur-md` / `backdrop-blur-sm` pada modal utama & sub-modal Import SK (tab `poster` tetap `v-show` untuk menjaga kanvas `#apel-poster-canvas`).
 - [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan pengujian regresi statis E-Office/Rapat/Apel serta bump 3-titik PWA ke **`v3.9.23`**.
+
+
+---
+
+## REVISI TAHAP 177: PERBAIKAN ANIMASI PARTIKEL BACKGROUND & AUTO-PAUSE/RESUME UNIVERSAL POPUP (`v3.9.24`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`core/particles.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/core/particles.js):
+  - Memperbaiki bug pembekuan animasi akibat pencampuran jam `Date.now()` pada panggilan awal `animate()` dan `performance.now()` pada callback `requestAnimationFrame` (`getNowMs(rafTs)` + memulai loop langsung via `requestAnimationFrame(animate)`).
+  - Meng-upgrade deteksi modal `isAnyModalOpen()` menggunakan `isElementActuallyVisible(el)` pada `div.fixed.inset-0:not(.hidden), [id^="modal"].fixed:not(.hidden)` (mengecek `display`, `visibility`, `opacity > 0.05`, bounding rect `> 0`, serta mengecualikan `#global-loader`, `#sidebar-overlay`, `#login-screen`). Partikel otomatis berhenti (0 beban CPU/GPU) selama popup apa pun terbuka dan langsung aktif kembali saat popup ditutup.
+- [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan simulasi runtime VM pergerakan partikel -> auto-pause saat popup terbuka -> auto-resume saat popup ditutup, serta bump 3-titik PWA ke **`v3.9.24`**.

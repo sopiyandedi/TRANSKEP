@@ -4256,8 +4256,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.23'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.23'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.24'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.24'"));
     // Tahap 174: Uji Searchable + Arrow/Enter pada Mode Bypass Cuti (view_permohonan.html & cuti.js)
     const viewPerm174 = fs.readFileSync(path.join(repoRoot158, 'modules/permohonan/view_permohonan.html'), 'utf8');
     assert.ok(
@@ -4472,6 +4472,79 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       viewApel176.includes('id="modalJadwalApel"') && !viewApel176.includes('backdrop-blur'),
       'view_apel.html wajib memiliki id="modalJadwalApel" tanpa backdrop-blur'
     );
+    // Tahap 177: Simulasi runtime particles.js (animasi normal tanpa freeze jam + auto-pause saat popup terbuka + auto-resume saat popup ditutup)
+    let clearCount177 = 0;
+    let curNow177 = 100;
+    let rafId177 = 0;
+    const rafQueue177 = [];
+    let modalNodes177 = [];
+    const canvas177 = {
+      width: 0,
+      height: 0,
+      getContext: () => ({
+        clearRect: () => { clearCount177++; },
+        beginPath: () => {},
+        arc: () => {},
+        fill: () => {},
+        moveTo: () => {},
+        lineTo: () => {},
+        stroke: () => {},
+        fillStyle: '',
+        strokeStyle: '',
+        lineWidth: 1
+      })
+    };
+    const particlesSb177 = {
+      console, Math, Date, Number, String, Boolean, Array, Object, isNaN, parseFloat,
+      innerWidth: 1280,
+      innerHeight: 720,
+      performance: { now: () => curNow177 },
+      requestAnimationFrame: (cb) => { rafQueue177.push(cb); return ++rafId177; },
+      getComputedStyle: (el) => (el && el._style) || { display: 'flex', visibility: 'visible', opacity: '1' },
+      addEventListener: () => {},
+      document: {
+        readyState: 'complete',
+        hidden: false,
+        getElementById: (id) => {
+          if (id === 'loginParticleCanvas') return canvas177;
+          if (id === 'main-content') return { classList: { remove: () => {} } };
+          return null;
+        },
+        querySelectorAll: () => modalNodes177,
+        addEventListener: () => {}
+      },
+      window: {}
+    };
+    particlesSb177.window = particlesSb177;
+    vm.createContext(particlesSb177);
+    vm.runInContext(fs.readFileSync(path.join(repoRoot158, 'core/particles.js'), 'utf8'), particlesSb177);
+    const stepRaf177 = (ts) => {
+      curNow177 = ts;
+      const cbs = rafQueue177.splice(0, rafQueue177.length);
+      cbs.forEach((fn) => fn(ts));
+    };
+    modalNodes177 = [
+      { id: 'global-loader', classList: { contains: () => false }, _style: { display: 'flex', visibility: 'visible', opacity: '1' }, getBoundingClientRect: () => ({ width: 1280, height: 720 }) },
+      { id: 'modalTersembunyi', classList: { contains: () => false }, _style: { display: 'flex', visibility: 'visible', opacity: '1' }, getBoundingClientRect: () => ({ width: 0, height: 0 }) }
+    ];
+    stepRaf177(100);
+    stepRaf177(150);
+    stepRaf177(200);
+    assert.strictEqual(clearCount177, 3, 'Partikel wajib aktif bergerak di setiap frame (>=33ms) saat tidak ada popup terbuka');
+    modalNodes177.push({
+      id: 'modalSuratTugas',
+      classList: { contains: () => false },
+      _style: { display: 'flex', visibility: 'visible', opacity: '1' },
+      getBoundingClientRect: () => ({ width: 1280, height: 720 })
+    });
+    stepRaf177(450);
+    stepRaf177(500);
+    stepRaf177(550);
+    assert.strictEqual(clearCount177, 3, 'Partikel wajib berhenti menggambar (0 beban canvas) selama popup modal terbuka');
+    modalNodes177 = [];
+    stepRaf177(800);
+    stepRaf177(850);
+    assert.strictEqual(clearCount177, 5, 'Partikel wajib otomatis jalan kembali setelah popup modal ditutup');
     // Tahap 173: Uji format rentang hari Surat Tugas (cetak_st.js & st_pdf_compiler.js)
     const stCetakCtx173 = vm.createContext({
       console, Date, String, Number, Math, RegExp, parseInt, isNaN

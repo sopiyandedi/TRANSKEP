@@ -23,16 +23,54 @@ function initLoginParticles() {
   let modalOpenCached = false;
   let manuallyPaused = false;
 
+  const IGNORED_OVERLAY_IDS = {
+    'global-loader': true,
+    'sidebar-overlay': true,
+    'login-screen': true,
+    'loginParticleCanvas': true
+  };
+
+  function isElementActuallyVisible(el) {
+    if (!el) return false;
+    if (el.id && IGNORED_OVERLAY_IDS[el.id]) return false;
+    if (el.classList && el.classList.contains('hidden')) return false;
+    if (typeof window.getComputedStyle === 'function') {
+      const st = window.getComputedStyle(el);
+      if (st) {
+        if (st.display === 'none' || st.visibility === 'hidden') return false;
+        const op = parseFloat(st.opacity);
+        if (!isNaN(op) && op <= 0.05) return false;
+      }
+    }
+    if (typeof el.getBoundingClientRect === 'function') {
+      const rect = el.getBoundingClientRect();
+      if (!rect || rect.width <= 0 || rect.height <= 0) return false;
+    }
+    return true;
+  }
+
   function isAnyModalOpen() {
     try {
-      return !!document.querySelector('[id^="modal"].fixed:not(.hidden)');
+      const nodes = document.querySelectorAll('div.fixed.inset-0:not(.hidden), [id^="modal"].fixed:not(.hidden)');
+      for (let i = 0; i < nodes.length; i++) {
+        if (isElementActuallyVisible(nodes[i])) return true;
+      }
+      return false;
     } catch (e) {
       return false;
     }
   }
 
+  function getNowMs(rafTs) {
+    if (typeof rafTs === 'number' && !isNaN(rafTs)) return rafTs;
+    if (typeof performance !== 'undefined' && typeof performance.now === 'function') return performance.now();
+    return 0;
+  }
+
   window.setParticlesPaused = function(paused) {
     manuallyPaused = !!paused;
+    lastFrameTime = 0;
+    lastModalCheck = 0;
     if (!manuallyPaused && !document.hidden && !animationFrameId) {
       animationFrameId = requestAnimationFrame(animate);
     }
@@ -41,6 +79,7 @@ function initLoginParticles() {
   document.addEventListener("visibilitychange", function() {
     if (!document.hidden && !animationFrameId) {
       lastFrameTime = 0;
+      lastModalCheck = 0;
       animationFrameId = requestAnimationFrame(animate);
     }
   });
@@ -122,8 +161,8 @@ function initLoginParticles() {
     let numberOfParticles = Math.min(45, Math.max(18, Math.floor((canvas.height * canvas.width) / 26000)));
     for (let i = 0; i < numberOfParticles; i++) {
       let size = (Math.random() * 2) + 1;
-      let x = (Math.random() * ((innerWidth - size * 2) - (size * 2)) + size * 2);
-      let y = (Math.random() * ((innerHeight - size * 2) - (size * 2)) + size * 2);
+      let x = (Math.random() * ((canvas.width - size * 2) - (size * 2)) + size * 2);
+      let y = (Math.random() * ((canvas.height - size * 2) - (size * 2)) + size * 2);
       let directionX = (Math.random() * 1.5) - 0.75;
       let directionY = (Math.random() * 1.5) - 0.75;
       let color = '#6366f1'; // Warna titik (Indigo-500 khas TRANSKEP)
@@ -138,17 +177,27 @@ function initLoginParticles() {
     }
     animationFrameId = requestAnimationFrame(animate);
 
-    const ts = typeof now === 'number' ? now : Date.now();
-    if (manuallyPaused) return;
+    const ts = getNowMs(now);
+    if (ts < lastFrameTime || ts < lastModalCheck) {
+      lastFrameTime = 0;
+      lastModalCheck = 0;
+    }
+    if (manuallyPaused) {
+      lastFrameTime = 0;
+      return;
+    }
 
-    if (ts - lastModalCheck > 300) {
+    if (lastModalCheck === 0 || (ts - lastModalCheck) >= 200) {
       lastModalCheck = ts;
       modalOpenCached = isAnyModalOpen();
     }
-    if (modalOpenCached) return;
+    if (modalOpenCached) {
+      lastFrameTime = 0;
+      return;
+    }
 
     // Batasi ke ~30 FPS agar tidak berebut GPU dengan ketikan/scroll form
-    if (ts - lastFrameTime < 33) return;
+    if (lastFrameTime !== 0 && (ts - lastFrameTime) < 33) return;
     lastFrameTime = ts;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -185,7 +234,7 @@ function initLoginParticles() {
   }
 
   init();
-  animate();
+  animationFrameId = requestAnimationFrame(animate);
 }
 
 // TRANSKEP: Eksekusi Instan (0ms delay) tanpa menunggu event async
