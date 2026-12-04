@@ -128,7 +128,9 @@ function initLoginParticles() {
       ctx.fill();
     }
 
-    update() {
+    update(dt) {
+      const step = (typeof dt === 'number' && dt > 0) ? dt : 1;
+
       // Pantulkan jika menyentuh pinggir layar
       if (this.x > canvas.width || this.x < 0) {
         this.directionX = -this.directionX;
@@ -143,14 +145,15 @@ function initLoginParticles() {
 
       // Efek Interaksi: Menghindar saat didekati kursor mouse
       if (distance < mouse.radius + this.size) {
-        if (mouse.x < this.x && this.x < canvas.width - this.size * 10) { this.x += 1.5; }
-        if (mouse.x > this.x && this.x > this.size * 10) { this.x -= 1.5; }
-        if (mouse.y < this.y && this.y < canvas.height - this.size * 10) { this.y += 1.5; }
-        if (mouse.y > this.y && this.y > this.size * 10) { this.y -= 1.5; }
+        const push = 1.5 * step;
+        if (mouse.x < this.x && this.x < canvas.width - this.size * 10) { this.x += push; }
+        if (mouse.x > this.x && this.x > this.size * 10) { this.x -= push; }
+        if (mouse.y < this.y && this.y < canvas.height - this.size * 10) { this.y += push; }
+        if (mouse.y > this.y && this.y > this.size * 10) { this.y -= push; }
       }
 
-      this.x += this.directionX;
-      this.y += this.directionY;
+      this.x += this.directionX * step;
+      this.y += this.directionY * step;
       this.draw();
     }
   }
@@ -196,14 +199,14 @@ function initLoginParticles() {
       return;
     }
 
-    // Batasi ke ~30 FPS agar tidak berebut GPU dengan ketikan/scroll form
-    if (lastFrameTime !== 0 && (ts - lastFrameTime) < 33) return;
+    // Normalisasi kecepatan ke patokan 60 FPS (16.667ms/frame) tanpa membatasi frame rate
+    const dt = lastFrameTime === 0 ? 1 : Math.min(2, Math.max(0.25, (ts - lastFrameTime) / 16.667));
     lastFrameTime = ts;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     for (let i = 0; i < particlesArray.length; i++) {
-      particlesArray[i].update();
+      particlesArray[i].update(dt);
     }
     connect();
   }

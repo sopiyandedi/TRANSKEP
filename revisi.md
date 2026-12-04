@@ -7454,3 +7454,14 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   - Memperbaiki bug pembekuan animasi akibat pencampuran jam `Date.now()` pada panggilan awal `animate()` dan `performance.now()` pada callback `requestAnimationFrame` (`getNowMs(rafTs)` + memulai loop langsung via `requestAnimationFrame(animate)`).
   - Meng-upgrade deteksi modal `isAnyModalOpen()` menggunakan `isElementActuallyVisible(el)` pada `div.fixed.inset-0:not(.hidden), [id^="modal"].fixed:not(.hidden)` (mengecek `display`, `visibility`, `opacity > 0.05`, bounding rect `> 0`, serta mengecualikan `#global-loader`, `#sidebar-overlay`, `#login-screen`). Partikel otomatis berhenti (0 beban CPU/GPU) selama popup apa pun terbuka dan langsung aktif kembali saat popup ditutup.
 - [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan simulasi runtime VM pergerakan partikel -> auto-pause saat popup terbuka -> auto-resume saat popup ditutup, serta bump 3-titik PWA ke **`v3.9.24`**.
+
+
+---
+
+## REVISI TAHAP 178: RESTORASI GERAK HALUS NATIVE 60 FPS PARTIKEL BACKGROUND (`v3.9.25`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`core/particles.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/core/particles.js):
+  - Menghapus pembatas 30 FPS (`< 33ms`) pada `animate()` dan menambahkan normalisasi delta-time (`dt` terhadap patokan 60 FPS `16.667ms`) di `Particle.update(dt)` sehingga partikel kembali bergerak mulus pada kecepatan normal native 60 FPS di layar Login & Dashboard, sambil tetap mempertahankan batas maks `45` titik dan auto-pause universal (0% beban canvas) saat popup terbuka.
+- [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Memperbarui uji simulasi VM `particles.js` untuk memastikan frame `16ms` native 60 FPS aktif bergerak + tetap auto-pause saat popup terbuka dan auto-resume saat ditutup, serta bump 3-titik PWA ke **`v3.9.25`**.
