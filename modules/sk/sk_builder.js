@@ -1548,7 +1548,7 @@ window.SkBuilderMixin = {
       if (mengingatArr.length) pushRow('Mengingat', renderList(mengingatArr, 'num_always'), false, false);
       if (memperhatikanArr.length) pushRow('Memperhatikan', renderList(memperhatikanArr, 'num_auto'), false, false);
       rowsHtml += '<tr><td colspan="3" style="text-align:center;font-weight:bold;letter-spacing:3px;padding:14pt 0 14pt 0;">MEMUTUSKAN :</td></tr>';
-      pushRow('Menetapkan', `<span style="text-transform:uppercase;">${esc(menetapkanStr)}</span>`, false, false);
+      pushRow('Menetapkan', esc(menetapkanStr), false, true);
       diktumArr.forEach(d => {
         if (!d) return;
         pushRow(d.label || 'KESATU', esc(d.isi || '').replace(/\n/g, '<br>'), false, false);
