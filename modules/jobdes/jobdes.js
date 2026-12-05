@@ -83,7 +83,8 @@ function escapeHtml(str) {
           isLoadingWa: false,
           isLoadingForm: false,
           firestoreJobdes: [],
-          isFirebaseConnected: false
+          isFirebaseConnected: false,
+          _jobdesListenerEpoch: -1
         };
       },
       computed: {
@@ -399,6 +400,9 @@ function escapeHtml(str) {
         // ==========================================
         initFirebaseJobdesListener() {
           if (typeof TranskepFirebase !== 'undefined' && TranskepFirebase.isReady()) {
+            const curEpoch = (typeof TranskepFirebase._authEpoch === 'number') ? TranskepFirebase._authEpoch : 0;
+            if (this._jobdesListenerEpoch === curEpoch) return;
+            this._jobdesListenerEpoch = curEpoch;
             this.isFirebaseConnected = true;
             console.log("🔥 [TRANSKEP Jobdes] Menghubungkan listener realtime Firestore Jobdes...");
             TranskepFirebase.subscribeFirestoreJobdes((list) => {
@@ -1009,8 +1013,13 @@ function escapeHtml(str) {
   });
 
   window.renderJobdesView = function() {
-      if(window.vmJobdes && typeof window.vmJobdes.initView === 'function') {
-          window.vmJobdes.initView();
+      if(window.vmJobdes) {
+          if (typeof window.vmJobdes.initFirebaseJobdesListener === 'function') {
+              window.vmJobdes.initFirebaseJobdesListener();
+          }
+          if (typeof window.vmJobdes.initView === 'function') {
+              window.vmJobdes.initView();
+          }
       }
   };
 

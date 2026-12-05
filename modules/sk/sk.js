@@ -157,7 +157,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 waPegawaiSkSelected: [],
                 isSendingWaPegawaiSk: false,
                 firestoreSks: [],
-                isFirebaseConnected: false
+                isFirebaseConnected: false,
+                _skListenerEpoch: -1
             };
         },
         computed: {
@@ -170,9 +171,39 @@ document.addEventListener("DOMContentLoaded", () => {
                 return typeof GROUP_TAGS !== 'undefined' ? GROUP_TAGS : {};
             },
             groupedSkData() {
-                let mapGroup = {};
+                const mapGroup = {};
+                const normLegacySkBaseId = (rawId) => {
+                    const s = String(rawId || '').replace(/'/g, '').trim();
+                    return /^(SK-\d{10,})-\d{1,3}$/.test(s) ? s.replace(/-\d{1,3}$/, '') : s;
+                };
+
                 (this.globalState.skList || []).forEach(sk => {
-                   const baseId = String(sk.id).split('-').slice(0, 2).join('-');
+                   if (!sk || !sk.id) return;
+                   if (sk.is_firebase) {
+                       const docId = String(sk.id).trim();
+                       const prev = mapGroup[docId] || {};
+                       mapGroup[docId] = {
+                           id: docId,
+                           judul_sk: sk.judul_sk || prev.judul_sk || '-',
+                           link_drive: (sk.link_drive && sk.link_drive !== '-') ? sk.link_drive : (prev.link_drive || '-'),
+                           tgl_input: (sk.tgl_input && sk.tgl_input !== 'undefined') ? sk.tgl_input : (prev.tgl_input || '-'),
+                           no_sk: sk.no_sk || prev.no_sk || '-',
+                           tgl_sk: sk.tgl_sk || prev.tgl_sk || '-',
+                           pj_sk: sk.pj_sk || prev.pj_sk || 'PJ. Kesekretariatan',
+                           status: sk.status || prev.status || 'Aktif',
+                           versi_aktif: sk.versi_aktif || prev.versi_aktif || 1,
+                           members: (Array.isArray(sk.members) && sk.members.length > 0) ? sk.members : (prev.members || []),
+                           revisi_history: Array.isArray(sk.revisi_history) ? sk.revisi_history : (prev.revisi_history || []),
+                           naskah_utama: sk.naskah_utama || prev.naskah_utama || null,
+                           lampiran: Array.isArray(sk.lampiran) ? sk.lampiran : (prev.lampiran || []),
+                           template_gdoc_id: sk.template_gdoc_id || prev.template_gdoc_id || '',
+                           is_firebase: true
+                       };
+                       return;
+                   }
+
+                   const baseId = normLegacySkBaseId(sk.id);
+                   if (!baseId) return;
                    if(!mapGroup[baseId]) {
                       let fallbackPj = (sk.pj_sk && sk.pj_sk !== '-' && sk.pj_sk !== 'undefined') ? sk.pj_sk : 'PJ. Kesekretariatan';
                       let parsedData = { no_sk: '-', tgl_sk: '-', pj: fallbackPj, peran: '-' };
@@ -194,11 +225,14 @@ document.addEventListener("DOMContentLoaded", () => {
                        if(sk.tugas_sk && sk.tugas_sk.startsWith('{')) peran = JSON.parse(sk.tugas_sk).peran || '-'; 
                    } catch(e) {}
                    
-                   mapGroup[baseId].members.push({ nip: sk.nip, peran: peran });
+                   if (sk.nip && String(sk.nip).trim() !== '-') {
+                       mapGroup[baseId].members.push({ nip: sk.nip, peran: peran });
+                   }
                 });
 
                 // TAHAP 44: Integrasi & Realtime Sync dari Cloud Firestore
                 (this.firestoreSks || []).forEach(fSk => {
+                    if (!fSk || !fSk.id) return;
                     const docId = String(fSk.id).trim();
                     const prev = mapGroup[docId] || {};
                     mapGroup[docId] = {
@@ -1023,6 +1057,9 @@ document.addEventListener("DOMContentLoaded", () => {
             // ==========================================
             initFirebaseSkListener() {
                 if (typeof TranskepFirebase !== 'undefined' && TranskepFirebase.isReady()) {
+                    const curEpoch = (typeof TranskepFirebase._authEpoch === 'number') ? TranskepFirebase._authEpoch : 0;
+                    if (this._skListenerEpoch === curEpoch) return;
+                    this._skListenerEpoch = curEpoch;
                     this.isFirebaseConnected = true;
                     console.log("🔥 [TRANSKEP SK] Menghubungkan listener realtime Firestore SK...");
                     TranskepFirebase.subscribeFirestoreSks((list) => {
@@ -1093,5 +1130,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }).mount('#vue-sk-app');
 });
 
-// TRANSKEP: Menimpa renderSkView bawaan agar router Vanilla tidak menabrak
-window.renderSkView = function() {};
+// TRANSKEP: Sambungkan ulang listener realtime SK bila sempat terputus pasca logout->login
+window.renderSkView = function() {
+    if (window.SkDataService && typeof window.SkDataService.initRealtimeSync === 'function') {
+        window.SkDataService.initRealtimeSync();
+    }
+    if (window.vmSkApp && typeof window.vmSkApp.initFirebaseSkListener === 'function') {
+        window.vmSkApp.initFirebaseSkListener();
+    }
+};

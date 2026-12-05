@@ -15,6 +15,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 currentSopFilter: 'Rekap per Pegawai',
                 firestoreSops: [],
                 isFirebaseConnected: false, // FIX: Tab Rekap menjadi default saat modul dibuka
+                _sopListenerEpoch: -1,
                 sopSearchQuery: '',
                 expandedSopRows: [],
                 expandedSopRekapRows: [],
@@ -899,6 +900,9 @@ document.addEventListener("DOMContentLoaded", () => {
             // ==========================================
             initFirebaseSopListener() {
                 if (typeof TranskepFirebase !== 'undefined' && TranskepFirebase.isReady()) {
+                    const curEpoch = (typeof TranskepFirebase._authEpoch === 'number') ? TranskepFirebase._authEpoch : 0;
+                    if (this._sopListenerEpoch === curEpoch) return;
+                    this._sopListenerEpoch = curEpoch;
                     this.isFirebaseConnected = true;
                     console.log("🔥 [TRANSKEP SOP] Menghubungkan listener realtime Firestore SOP...");
                     TranskepFirebase.subscribeFirestoreSops((list) => {
@@ -1003,5 +1007,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }).mount('#vue-sop-app');
 });
 
-// TRANSKEP: Menimpa renderSopView bawaan router
-window.renderSopView = function() {};
+// TRANSKEP: Sambungkan ulang listener realtime SOP bila sempat terputus pasca logout->login
+window.renderSopView = function() {
+    if (window.SopDataService && typeof window.SopDataService.initRealtimeSync === 'function') {
+        window.SopDataService.initRealtimeSync();
+    }
+    if (window.vmSopApp && typeof window.vmSopApp.initFirebaseSopListener === 'function') {
+        window.vmSopApp.initFirebaseSopListener();
+    }
+};

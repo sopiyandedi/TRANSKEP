@@ -64,6 +64,7 @@ const TranskepFirebase = {
   siteKey: TRANSKEP_RECAPTCHA_SITE_KEY,
   _authReady: false,
   _authResolved: false,
+  _authEpoch: 0,
   _authNip: '',
   _authRole: '',
   _lastAuthError: '',
@@ -299,6 +300,7 @@ const TranskepFirebase = {
     this._authPromise = null;
     this._authReady = false;
     this._authResolved = false;
+    this._authEpoch = (this._authEpoch || 0) + 1;
     this._authNip = '';
     this._authRole = '';
     this._lastAuthError = '';
@@ -456,7 +458,9 @@ const TranskepFirebase = {
     const snapshot = await db.collection(this.SK_COLLECTION).get();
     const list = [];
     snapshot.forEach(doc => {
-      list.push(doc.data());
+      const d = doc.data() || {};
+      const resolvedId = String(d.id || doc.id || '').trim();
+      list.push(resolvedId ? { ...d, id: resolvedId } : d);
     });
     return list;
   },
@@ -471,7 +475,9 @@ const TranskepFirebase = {
       (snapshot) => {
         const list = [];
         snapshot.forEach(doc => {
-          list.push(doc.data());
+          const d = doc.data() || {};
+          const resolvedId = String(d.id || doc.id || '').trim();
+          list.push(resolvedId ? { ...d, id: resolvedId } : d);
         });
         if (typeof callback === 'function') callback(list);
       },
@@ -648,7 +654,10 @@ const TranskepFirebase = {
     const snapshot = await db.collection(this.JOBDES_COLLECTION).get();
     const list = [];
     snapshot.forEach(doc => {
-      list.push(doc.data());
+      const d = doc.data() || {};
+      const resolvedId = String(d.id || doc.id || '').trim();
+      const resolvedNip = String(d.nip || d.id || doc.id || '').trim();
+      list.push({ ...d, ...(resolvedId ? { id: resolvedId } : {}), ...(resolvedNip ? { nip: resolvedNip } : {}) });
     });
     return list;
   },
@@ -663,7 +672,10 @@ const TranskepFirebase = {
       (snapshot) => {
         const list = [];
         snapshot.forEach(doc => {
-          list.push(doc.data());
+          const d = doc.data() || {};
+          const resolvedId = String(d.id || doc.id || '').trim();
+          const resolvedNip = String(d.nip || d.id || doc.id || '').trim();
+          list.push({ ...d, ...(resolvedId ? { id: resolvedId } : {}), ...(resolvedNip ? { nip: resolvedNip } : {}) });
         });
         if (typeof callback === 'function') callback(list);
       },
@@ -831,7 +843,9 @@ const TranskepFirebase = {
     const snapshot = await db.collection(this.SOP_COLLECTION).get();
     const list = [];
     snapshot.forEach(doc => {
-      list.push(doc.data());
+      const d = doc.data() || {};
+      const resolvedId = String(d.id || doc.id || '').trim();
+      list.push(resolvedId ? { ...d, id: resolvedId } : d);
     });
     return list;
   },
@@ -846,7 +860,9 @@ const TranskepFirebase = {
       (snapshot) => {
         const list = [];
         snapshot.forEach(doc => {
-          list.push(doc.data());
+          const d = doc.data() || {};
+          const resolvedId = String(d.id || doc.id || '').trim();
+          list.push(resolvedId ? { ...d, id: resolvedId } : d);
         });
         if (typeof callback === 'function') callback(list);
       },

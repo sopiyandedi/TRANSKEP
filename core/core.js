@@ -1899,62 +1899,116 @@ function syncBackgroundData(forceRefresh) {
       state.ikLogs = d.ikLogs || [];
       state.ipLogs = d.ipLogs || [];
       state.wfhLogs = d.wfhLogs || [];
-      // TAHAP 80: Proteksi anti-overwrite state.jobdesList dari Sheets jika data Firestore sudah aktif
+      const normLegacySkBaseId = (rawId) => {
+        const s = String(rawId || '').replace(/'/g, '').trim();
+        return /^(SK-\d{10,})-\d{1,3}$/.test(s) ? s.replace(/-\d{1,3}$/, '') : s;
+      };
+      // TAHAP 80: Merge non-destruktif state.jobdesList (pertahankan Firestore + sisipkan Sheets yang belum dimigrasi)
       if (!state.jobdesList || state.jobdesList.length === 0 || !state.jobdesList.some(x => x && x.is_firebase)) {
         state.jobdesList = d.jobdesList || [];
       } else {
-        console.log("🔥 [Sync] state.jobdesList dipertahankan dari Cloud Firestore.");
+        const fJdList = state.jobdesList.filter(x => x && x.is_firebase);
+        const fJdKeys = new Set(fJdList.map(x => String(x.nip || x.id || '').replace(/'/g, '').trim()).filter(Boolean));
+        const legacyJd = (d.jobdesList || []).filter(item => {
+          if (!item) return false;
+          const k = String(item.nip || item.id || '').replace(/'/g, '').trim();
+          return k && !fJdKeys.has(k);
+        });
+        state.jobdesList = [...fJdList, ...legacyJd];
+        console.log(`🔥 [Sync] state.jobdesList merged (${fJdList.length} Firestore + ${legacyJd.length} legacy Sheets).`);
       }
-      // TAHAP 81: Proteksi anti-overwrite state.skList dari Sheets jika data Firestore sudah aktif
+      // TAHAP 81: Merge non-destruktif state.skList (pertahankan Firestore + sisipkan SK Sheets yang belum dimigrasi)
       if (!state.skList || state.skList.length === 0 || !state.skList.some(x => x && x.is_firebase)) {
         state.skList = d.skList || [];
         state.skAckList = d.skAckList || [];
       } else {
-        console.log("🔥 [Sync] state.skList dipertahankan dari Cloud Firestore.");
-        if (state.skList && Array.isArray(state.skList)) {
-          const extractedAck = [];
-          state.skList.forEach(sk => {
-            if (sk.acknowledgments && Array.isArray(sk.acknowledgments)) {
-              sk.acknowledgments.forEach(ack => {
-                extractedAck.push({
-                  id: 'ACK-' + sk.id + '-' + ack.nip,
-                  sk_id: sk.id,
-                  nip: ack.nip,
-                  tanggal_baca: ack.tanggal_baca || ''
-                });
-              });
-            }
+        const fSkList = state.skList.filter(x => x && x.is_firebase);
+        const fSkBaseIds = new Set(fSkList.map(x => normLegacySkBaseId(x.id)).filter(Boolean));
+        const legacySk = (d.skList || []).filter(item => {
+          if (!item || !item.id) return false;
+          const bId = normLegacySkBaseId(item.id);
+          return bId && !fSkBaseIds.has(bId);
+        });
+        state.skList = [...fSkList, ...legacySk];
+        console.log(`🔥 [Sync] state.skList merged (${fSkList.length} Firestore + ${legacySk.length} baris legacy Sheets).`);
+
+        const mergedAckSk = [];
+        const seenAckSk = new Set();
+        const pushAckSk = (rec) => {
+          if (!rec) return;
+          const bId = normLegacySkBaseId(rec.sk_id);
+          const nipClean = String(rec.nip || '').replace(/['"\s]/g, '').trim();
+          if (!bId || !nipClean) return;
+          const key = bId + '|' + nipClean;
+          if (seenAckSk.has(key)) return;
+          seenAckSk.add(key);
+          mergedAckSk.push({
+            id: rec.id || ('ACK-' + bId + '-' + nipClean),
+            sk_id: rec.sk_id || bId,
+            nip: nipClean,
+            tanggal_baca: rec.tanggal_baca || ''
           });
-          if (extractedAck.length > 0) {
-            state.skAckList = extractedAck;
+        };
+        fSkList.forEach(sk => {
+          if (sk.acknowledgments && Array.isArray(sk.acknowledgments)) {
+            sk.acknowledgments.forEach(ack => pushAckSk({
+              id: 'ACK-' + sk.id + '-' + ack.nip,
+              sk_id: sk.id,
+              nip: ack.nip,
+              tanggal_baca: ack.tanggal_baca || ''
+            }));
           }
-        }
+        });
+        (state.skAckList || []).forEach(pushAckSk);
+        (d.skAckList || []).forEach(pushAckSk);
+        state.skAckList = mergedAckSk;
       }
       state.kinerjaList = d.kinerjaList || [];
-      // TAHAP 82: Proteksi anti-overwrite state.sopList dari Sheets jika data Firestore sudah aktif
+      // TAHAP 82: Merge non-destruktif state.sopList (pertahankan Firestore + sisipkan SOP Sheets yang belum dimigrasi)
       if (!state.sopList || state.sopList.length === 0 || !state.sopList.some(x => x && x.is_firebase)) {
         state.sopList = d.sopList || [];
         state.sopAckList = d.sopAckList || [];
       } else {
-        console.log("🔥 [Sync] state.sopList dipertahankan dari Cloud Firestore.");
-        if (state.sopList && Array.isArray(state.sopList)) {
-          const extractedAck = [];
-          state.sopList.forEach(sop => {
-            if (sop.acknowledgments && Array.isArray(sop.acknowledgments)) {
-              sop.acknowledgments.forEach(ack => {
-                extractedAck.push({
-                  id: 'ACK-' + sop.id + '-' + ack.nip,
-                  sop_id: sop.id,
-                  nip: ack.nip,
-                  tanggal_baca: ack.tanggal_baca || ''
-                });
-              });
-            }
+        const fSopList = state.sopList.filter(x => x && x.is_firebase);
+        const fSopIds = new Set(fSopList.map(x => String(x.id || '').replace(/'/g, '').trim()).filter(Boolean));
+        const legacySop = (d.sopList || []).filter(item => {
+          if (!item || !item.id) return false;
+          const sId = String(item.id).replace(/'/g, '').trim();
+          return sId && !fSopIds.has(sId);
+        });
+        state.sopList = [...fSopList, ...legacySop];
+        console.log(`🔥 [Sync] state.sopList merged (${fSopList.length} Firestore + ${legacySop.length} legacy Sheets).`);
+
+        const mergedAckSop = [];
+        const seenAckSop = new Set();
+        const pushAckSop = (rec) => {
+          if (!rec) return;
+          const sId = String(rec.sop_id || '').replace(/'/g, '').trim();
+          const nipClean = String(rec.nip || '').replace(/['"\s]/g, '').trim();
+          if (!sId || !nipClean) return;
+          const key = sId + '|' + nipClean;
+          if (seenAckSop.has(key)) return;
+          seenAckSop.add(key);
+          mergedAckSop.push({
+            id: rec.id || ('ACK-' + sId + '-' + nipClean),
+            sop_id: sId,
+            nip: nipClean,
+            tanggal_baca: rec.tanggal_baca || ''
           });
-          if (extractedAck.length > 0) {
-            state.sopAckList = extractedAck;
+        };
+        fSopList.forEach(sop => {
+          if (sop.acknowledgments && Array.isArray(sop.acknowledgments)) {
+            sop.acknowledgments.forEach(ack => pushAckSop({
+              id: 'ACK-' + sop.id + '-' + ack.nip,
+              sop_id: sop.id,
+              nip: ack.nip,
+              tanggal_baca: ack.tanggal_baca || ''
+            }));
           }
-        }
+        });
+        (state.sopAckList || []).forEach(pushAckSop);
+        (d.sopAckList || []).forEach(pushAckSop);
+        state.sopAckList = mergedAckSop;
       }
       // TAHAP 83: Proteksi anti-overwrite state.masterKinerjaList dari Sheets jika data Firestore sudah aktif
       if (!state.masterKinerjaList || state.masterKinerjaList.length === 0 || !state.masterKinerjaList.some(x => x && x.is_firebase)) {
@@ -2192,9 +2246,14 @@ function updateSidebarBadges() {
     const ackSk = state.skAckList || [];
 
     if (state.skList && isNotSuperAdmin) {
+      const normBadgeSkId = (rawId) => {
+        const s = String(rawId || '').replace(/'/g, '').trim();
+        return /^(SK-\d{10,})-\d{1,3}$/.test(s) ? s.replace(/-\d{1,3}$/, '') : s;
+      };
       const skMap = {};
       state.skList.forEach(sk => {
-        const baseSkId = String(sk.id).replace(/'/g, "").trim().split('-').slice(0, 2).join('-');
+        const baseSkId = normBadgeSkId(sk.id);
+        if (!baseSkId) return;
         if (!skMap[baseSkId]) skMap[baseSkId] = [];
         if (Array.isArray(sk.members) && sk.members.length > 0) {
           sk.members.forEach(m => {
@@ -2213,7 +2272,7 @@ function updateSidebarBadges() {
 
         if (isInvolved) {
           const isAck = ackSk.some(a => {
-            const aBaseSkId = String(a.sk_id).replace(/'/g, "").trim().split('-').slice(0, 2).join('-');
+            const aBaseSkId = normBadgeSkId(a.sk_id);
             return aBaseSkId === baseSkId && String(a.nip).replace(/'/g, "").trim() === userNip;
           });
           if (!isAck) unreadSkCount++;

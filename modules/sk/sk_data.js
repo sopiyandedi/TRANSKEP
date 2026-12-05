@@ -6,7 +6,7 @@
 // ==========================================
 
 const SkDataService = {
-  _hasSubscribed: false,
+  _subscribedEpoch: -1,
 
   /**
    * Validasi dan Konversi File PDF lokal ke Base64 murni (Promise)
@@ -183,17 +183,23 @@ const SkDataService = {
    * TAHAP 81: Inisialisasi Real-time Synchronization Firestore untuk SK & Acknowledgment
    */
   initRealtimeSync() {
-    if (this._hasSubscribed) return;
     if (typeof TranskepFirebase !== 'undefined' && TranskepFirebase.isReady && TranskepFirebase.isReady()) {
-      this._hasSubscribed = true;
+      const curEpoch = (typeof TranskepFirebase._authEpoch === 'number') ? TranskepFirebase._authEpoch : 0;
+      if (this._subscribedEpoch === curEpoch) return;
+      this._subscribedEpoch = curEpoch;
       console.log("🔥 [TRANSKEP SK] Menghubungkan listener realtime Firestore SK...");
+
+      const normBase = (rawId) => {
+        const s = String(rawId || '').replace(/'/g, '').trim();
+        return /^(SK-\d{10,})-\d{1,3}$/.test(s) ? s.replace(/-\d{1,3}$/, '') : s;
+      };
 
       TranskepFirebase.subscribeFirestoreSks((list) => {
         if (!Array.isArray(list)) return;
 
         const currentList = (typeof state !== 'undefined' && state.skList) || (window.vueState && window.vueState.skList) || [];
-        const fIds = new Set(list.map(x => String(x.id)));
-        const unmigratedLegacy = currentList.filter(item => item && item.id && !item.is_firebase && !fIds.has(String(item.id)));
+        const fIds = new Set(list.map(x => normBase(x && x.id)).filter(Boolean));
+        const unmigratedLegacy = currentList.filter(item => item && item.id && !item.is_firebase && !fIds.has(normBase(item.id)));
         const merged = [...list.map(f => ({ ...f, is_firebase: true })), ...unmigratedLegacy];
 
         if (typeof state !== 'undefined') state.skList = merged;
