@@ -578,15 +578,21 @@
             <div v-else-if="currentLampiran.tipe === 'teks'" class="space-y-3">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-950/70 p-3 rounded-xl border border-slate-800">
                 <div>
-                  <span class="text-sky-400 font-bold text-xs"><i class="fa-solid fa-pen-nib mr-1"></i> Lampiran Uraian Tugas & Tanggung Jawab Tim</span>
+                  <span class="text-sky-400 font-bold text-xs"><i class="fa-solid fa-pen-nib mr-1"></i> Lampiran Uraian Tugas, Tata Kelola &amp; Rincian Teks</span>
                   <p class="text-[10px] text-slate-400">
-                    Jika pada SK ini uraian tugas sudah tertulis di dalam Diktum (misal: Diktum Keempat), Anda cukup menonaktifkan toggle <b>Tampilkan di Cetak SK</b> di atas.
+                    Mendukung bagian <code>A. Judul</code>, <code>• Sub-Poin</code>, <code>1. Nomor</code>, <code>**teks tebal**</code>, dan <code>Uraian : Rp100.000,-</code> (kolom sejajar otomatis).
                   </p>
                 </div>
                 <!-- Quick Toolbar -->
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <button type="button" @click="copyTasksFromDiktumToLampiran2" class="px-2.5 py-1.5 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 font-bold text-[11px] rounded-lg transition flex items-center gap-1" title="Salin rincian tugas dari Diktum SK">
-                    <i class="fa-solid fa-copy"></i> Salin dari Diktum Tugas
+                    <i class="fa-solid fa-copy"></i> Salin Diktum
+                  </button>
+                  <button type="button" @click="insertTextBullet('section')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-[11px] rounded-lg transition" title="Tambah Bagian Baru (A., B., C.)">
+                    A. Bagian
+                  </button>
+                  <button type="button" @click="insertTextBullet('bullet')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[11px] rounded-lg transition" title="Tambah Sub-Judul Bullet">
+                    &bull; Sub-Poin
                   </button>
                   <button type="button" @click="insertTextBullet('number')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-[11px] rounded-lg transition">
                     1. Nomor
@@ -594,13 +600,19 @@
                   <button type="button" @click="insertTextBullet('alpha')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-[11px] rounded-lg transition">
                     a. Abjad
                   </button>
+                  <button type="button" @click="insertTextBullet('kv')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 font-mono text-[11px] rounded-lg transition" title="Sisipkan baris nilai sejajar (: Rp)">
+                    : Daftar Nilai
+                  </button>
+                  <button type="button" @click="insertTextBullet('bold')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-[11px] rounded-lg transition" title="Sisipkan penanda teks tebal **...**">
+                    B Tebal
+                  </button>
                   <button type="button" @click="insertJobdescTemplate" class="px-2.5 py-1.5 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold text-[11px] rounded-lg transition flex items-center gap-1">
                     <i class="fa-regular fa-clipboard"></i> Template Standar
                   </button>
                 </div>
               </div>
 
-              <textarea v-model="currentLampiran.data" :rows="calcAutoRows(currentLampiran.data, 8, 95)" placeholder="Tuliskan uraian tugas tim, rincian kewenangan, atau prosedur kerja..." class="sk-auto-textarea w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-sky-500 leading-relaxed font-sans"></textarea>
+              <textarea v-model="currentLampiran.data" :rows="calcAutoRows(currentLampiran.data, 8, 95)" placeholder="Tuliskan uraian tugas tim, sub-bagian (A. Judul Bagian), daftar bernomor, atau rincian nominal (Uraian : Rp100.000,-)..." class="sk-auto-textarea w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-sky-500 leading-relaxed font-mono"></textarea>
             </div>
 
             <!-- ==================================================== -->
@@ -911,7 +923,7 @@
 
               <!-- Judul Lampiran Tengah -->
               <div class="text-center font-bold uppercase text-[11pt] max-w-2xl mx-auto leading-snug" style="margin-top: 28pt; margin-bottom: 15pt;">
-                {{ lamp.judul }}
+                <div v-for="(jLine, jIdx) in splitSkJudulLines(lamp.judul || '')" :key="jIdx">{{ jLine }}</div>
               </div>
 
               <!-- A. RENDER LAMPIRAN TABEL (LAMPIRAN I) -->
@@ -945,8 +957,43 @@
               </div>
 
               <!-- B. RENDER LAMPIRAN TEKS URAIAN TUGAS (LAMPIRAN II) -->
-              <div v-else-if="lamp.tipe === 'teks'" class="pt-2 leading-relaxed whitespace-pre-line text-[10.5pt] text-justify px-1">
-                {{ lamp.data || 'Belum ada uraian tugas tertulis.' }}
+              <div v-else-if="lamp.tipe === 'teks'" class="pt-2 text-[10.5pt] leading-[1.45] px-1">
+                <template v-for="(blk, bIdx) in parseLampiranTeksBlocks(lamp.data || 'Belum ada uraian tugas tertulis.')">
+                  <div v-if="blk.type === 'spacer'" :key="'sp-' + bIdx" class="h-1.5"></div>
+                  <div v-else-if="blk.type === 'section'" :key="'sec-' + bIdx" class="flex items-start font-bold mt-2.5 mb-0.5">
+                    <span class="w-5 shrink-0">{{ blk.marker }}</span>
+                    <span>{{ blk.title }}</span>
+                  </div>
+                  <div v-else-if="blk.type === 'bullet'" :key="'bul-' + bIdx" class="flex items-start mt-1.5 mb-0.5" :style="{ marginLeft: blk.indent === 2 ? '32pt' : (blk.indent === 1 ? '16pt' : '0') }">
+                    <span class="w-4 shrink-0 font-bold">&bull;</span>
+                    <div class="flex-1 text-justify">
+                      <template v-for="(seg, sIdx) in blk.segments"><strong v-if="seg.bold" :key="sIdx">{{ seg.text }}</strong><span v-else :key="sIdx">{{ seg.text }}</span></template>
+                    </div>
+                  </div>
+                  <div v-else-if="blk.type === 'list'" :key="'lst-' + bIdx" class="flex items-start mb-0.5" :style="{ marginLeft: blk.indent === 2 ? '32pt' : (blk.indent === 1 ? '16pt' : '0') }">
+                    <span class="w-5 shrink-0">{{ blk.marker }}</span>
+                    <div class="flex-1 text-justify">
+                      <template v-for="(seg, sIdx) in blk.segments"><strong v-if="seg.bold" :key="sIdx">{{ seg.text }}</strong><span v-else :key="sIdx">{{ seg.text }}</span></template>
+                    </div>
+                  </div>
+                  <table v-else-if="blk.type === 'kv_table'" :key="'kv-' + bIdx" class="border-collapse my-1" :style="{ marginLeft: blk.indent === 2 ? '32pt' : (blk.indent === 1 ? '16pt' : '0'), width: blk.indent === 2 ? 'calc(100% - 32pt)' : (blk.indent === 1 ? 'calc(100% - 16pt)' : '100%') }">
+                    <tbody>
+                      <tr v-for="(row, rIdx) in blk.rows" :key="rIdx">
+                        <td v-if="row.marker" class="w-5 align-top">{{ row.marker }}</td>
+                        <td class="w-[52%] align-top pr-2">
+                          <template v-for="(seg, sIdx) in row.labelSegments"><strong v-if="seg.bold" :key="sIdx">{{ seg.text }}</strong><span v-else :key="sIdx">{{ seg.text }}</span></template>
+                        </td>
+                        <td class="w-3 text-center align-top">:</td>
+                        <td class="align-top whitespace-nowrap">
+                          <template v-for="(seg, sIdx) in row.valueSegments"><strong v-if="seg.bold" :key="sIdx">{{ seg.text }}</strong><span v-else :key="sIdx">{{ seg.text }}</span></template>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <div v-else :key="'p-' + bIdx" class="mb-1 text-justify" :style="{ marginLeft: blk.indent === 2 ? '32pt' : (blk.indent === 1 ? '16pt' : '0') }">
+                    <template v-for="(seg, sIdx) in blk.segments"><strong v-if="seg.bold" :key="sIdx">{{ seg.text }}</strong><span v-else :key="sIdx">{{ seg.text }}</span></template>
+                  </div>
+                </template>
               </div>
 
               <!-- C. RENDER LAMPIRAN BAGAN STRUKTUR DOUBLE-BORDER (LAMPIRAN III) -->

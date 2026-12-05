@@ -7658,3 +7658,18 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 ### 1. Rincian Perubahan
 - [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js), [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html), & [`sk/sk_pdf_compiler.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sk/sk_pdf_compiler.js): Mengembalikan cetak tebal (**bold uppercase**) khusus pada isi kalimat **`Menetapkan`**, sementara label `Menetapkan` serta label diktum (`KESATU`, `KEDUA`, `KETIGA`, dst.) tetap non-bold.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah verifikasi Tahap 193 & bump versi 3-titik PWA ke **`v3.9.40`**.
+
+
+---
+
+## REVISI TAHAP 194: SMART IMPORT & FORMAT PRESISI LAMPIRAN II TEKS URAIAN TUGAS (`v3.9.41`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js):
+  - Memperbaiki **`parseAndApplySkWordData`** dengan helper **`extractLampiranTeksFromWordSection`** agar saat mengimpor berkas Word `.doc`/`.docx` yang memiliki **Lampiran II bertipe Teks** (Uraian Tugas, Penerima Manfaat, Sumber Dana `: Rp...`, Aturan Pendistribusian, Ketentuan Lainnya), isi dan judul Lampiran II langsung terekstrak otomatis dengan **`lampTeks.aktif = true`** dan menonaktifkan **`lampBagan`** bila Word tidak menyertakan Lampiran III/Bagan Struktur.
+  - Menambahkan parser & renderer teks terstruktur (**`parseInlineBoldSegments`**, **`parseLampiranTeksBlocks`**, **`renderLampiranTeksHtml`**) yang mendukung sub-bagian **`A.`/`B.`/...** bold, sub-poin bullet **`•`**, daftar bernomor/abjad berindentasi gantung, tabel nominal **`: Rp...` sejajar vertikal**, serta format tebal **`**teks**`** dengan escaping anti-XSS.
+  - Memperluas toolbar cepat **`insertTextBullet`** (`section`, `bullet`, `number`, `alpha`, `kv`, `bold`) dan menyelaraskan judul multi-baris Lampiran pada cetak **`buildSkPrintableHtml`**.
+- [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html): Menambahkan tombol cepat **A. Bagian**, **• Sub-Poin**, **: Daftar Nilai**, **B Tebal** di Step 2, serta memperbarui Pratinjau Step 3 Lampiran II dengan **`parseLampiranTeksBlocks`** berbasis Vue `v-for` aman (tanpa `v-html`) dan **`splitSkJudulLines`** untuk judul Lampiran.
+- [`sk/sk_pdf_compiler.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sk/sk_pdf_compiler.js): Menambahkan **`renderSkLampiranTeksPdf_`** & **`parseInlineBoldSegsPdf_`** serta memakai **`formatSkJudulHtmlPdf_(lamp.judul)`** agar PDF server identik rapi dengan hasil pratinjau dan cetak browser.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah verifikasi Tahap 194 & bump versi 3-titik PWA ke **`v3.9.41`**.
