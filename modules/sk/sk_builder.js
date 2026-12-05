@@ -1617,10 +1617,10 @@ window.SkBuilderMixin = {
       const pageRules = mode === 'print'
         ? `@media print {
           @page {
-            size: ${pagePortrait};
+            size: legal portrait;
             margin: 0;
           }
-          ${hasLandscapeLampiran ? `@page sk_landscape { size: ${pageLandscape}; margin: 0; } .sk-page-landscape { page: sk_landscape; }` : ''}
+          ${hasLandscapeLampiran ? `@page sk_landscape { size: legal landscape; margin: 0; } .sk-page-landscape { page: sk_landscape; }` : ''}
           html, body {
             background-color: #ffffff !important;
             color: #000000 !important;
@@ -1635,11 +1635,11 @@ window.SkBuilderMixin = {
         .sk-sheet-wrap { width: 100%; border-collapse: collapse; }
         .sk-sheet-wrap thead { display: table-header-group; }
         .sk-sheet-wrap tfoot { display: table-footer-group; }
-        .sk-sheet-top { height: 6mm; }
-        .sk-sheet-bottom { height: 6mm; }
+        .sk-sheet-top { height: 10mm; }
+        .sk-sheet-bottom { height: 10mm; }
         .sk-sheet-body { padding: 0 15mm 0 19mm; vertical-align: top; }
-        .sk-page-landscape .sk-sheet-top { height: 6mm; }
-        .sk-page-landscape .sk-sheet-bottom { height: 6mm; }
+        .sk-page-landscape .sk-sheet-top { height: 10mm; }
+        .sk-page-landscape .sk-sheet-bottom { height: 10mm; }
         .sk-page-landscape .sk-sheet-body { padding: 0 14mm 0 16mm; }`
         : `@page { size: ${pagePortrait}; margin: 7mm 15mm 7mm 19mm; }
         @page sk_landscape { size: ${pageLandscape}; margin: 7mm 14mm 7mm 16mm; }
