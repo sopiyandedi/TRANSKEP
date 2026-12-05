@@ -7614,3 +7614,15 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   - **1 Enter Nomor SK → `TENTANG`:** Mengurangi `margin-top` pada kata `TENTANG` dari `28pt` menjadi **`15pt`**.
   - **Titi Mangsa & Hapus NIP Ketua:** Menambahkan garis bawah solid (`border-bottom: 1px solid #000`) tepat di bawah baris `Pada tanggal`, mendekatkan baris jabatan `Ketua,` ke garis atas (`margin-top: 4pt`), serta menyembunyikan baris `NIP.` ketika penandatangan adalah **Ketua** (`computedShowTtdNip` / `showTtdNip`).
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah verifikasi Tahap 189 & bump versi 3-titik PWA ke **`v3.9.36`**.
+
+
+---
+
+## REVISI TAHAP 190: PARITAS ENGINE CETAK SK DENGAN CETAK_ST.HTML & CETAK_ST.JS (`v3.9.37`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js):
+  - Menyamakan aturan CSS `@page` di `buildSkPrintableHtml({ mode: 'print' })` 100% dengan pola `cetak_st.html` & `cetak_kgb.html` (hanya satu `@page { size: 215mm 330mm; margin: 0; }` di dalam `@media print`, menghapus margin-box nested `@top-left`..`@bottom-right`, menghapus `@page` ganda di luar `@media print`, serta tidak memancarkan `@page sk_landscape` pada SK portrait).
+  - Menyamakan iframe cetak `printSkDocument()` dengan `cetak_st.js` & `js_cetak_kgb.js` (`border = 'none'`, tanpa `visibility = 'hidden'`, jeda render `800ms`, pembersihan `3500ms`).
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah verifikasi Tahap 190 & bump versi 3-titik PWA ke **`v3.9.37`**.
