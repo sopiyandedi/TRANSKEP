@@ -7648,3 +7648,13 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   - Menghapus cetak tebal (`font-weight: bold` / `font-bold`) pada baris **`Menetapkan`** beserta isinya, serta label diktum **`KESATU`**, **`KEDUA`**, **`KETIGA`**, dan seterusnya di pratinjau, cetak Chrome/Word, dan compiler PDF server.
   - Mengubah pembungkus garis bawah `Ditetapkan di` / `Pada tanggal` menjadi `display: inline-block` (`inline-block border-b border-black pb-1`) dan menghapus `width: 100%` agar garis bawah berhenti persis sejajar akhir huruf tanggal tanpa melebar ke kanan.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah verifikasi Tahap 192 & bump versi 3-titik PWA ke **`v3.9.39`**.
+
+
+---
+
+## REVISI TAHAP 193: KEMBALIKAN BOLD PADA ISI MENETAPKAN (LABEL TETAP NON-BOLD) (`v3.9.40`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js), [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html), & [`sk/sk_pdf_compiler.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sk/sk_pdf_compiler.js): Mengembalikan cetak tebal (**bold uppercase**) khusus pada isi kalimat **`Menetapkan`**, sementara label `Menetapkan` serta label diktum (`KESATU`, `KEDUA`, `KETIGA`, dst.) tetap non-bold.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah verifikasi Tahap 193 & bump versi 3-titik PWA ke **`v3.9.40`**.

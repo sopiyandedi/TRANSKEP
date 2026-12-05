@@ -311,7 +311,7 @@ function buildSkLegalHtml_(skDoc, opts) {
   if (memperhatikanArr.length > 0) addRow('Memperhatikan', renderBulletItems(memperhatikanArr, 'num_auto'), false, false);
 
   konsideransHtml += '<tr><td colspan="3" style="text-align: center; font-weight: bold; letter-spacing: 3px; padding: 14pt 0 14pt 0;">MEMUTUSKAN :</td></tr>';
-  addRow('Menetapkan', '<span style="text-transform: uppercase;">' + escapeHtmlSkPdf_(menetapkanStr) + '</span>', false, false);
+  addRow('Menetapkan', escapeHtmlSkPdf_(menetapkanStr), false, true);
 
   diktumArr.forEach(function (d) {
     if (!d) return;
