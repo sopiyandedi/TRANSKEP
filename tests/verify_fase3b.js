@@ -684,6 +684,7 @@ function getEl(id) {
       removeAttribute: () => { },
       appendChild: () => { },
       click: () => { },
+      focus: () => { },
       remove: () => { },
       firstElementChild: { classList: { add() { }, remove() { } } },
       querySelector: () => null,
@@ -1344,19 +1345,21 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert(pollToasts.some(t => t.type === 'success' && t.msg.includes('1105/KPA.W10-A2/KP2.1.2/XI/2026')),
       'Background poller must notify admin when MYSIMS number arrives');
 
-    // n8n Workflow Routing Verification (ST index 0, KGB index 1, Rapat Undangan index 2, Cuti fallback index 3)
+    // n8n Workflow Routing Verification (ST index 0, KGB index 1, Rapat Undangan index 2, SK index 3, Cuti fallback index 4)
     const n8nWf = JSON.parse(fs.readFileSync('n8n/n8n_workflow_mysims_surat_keluar.example.json', 'utf8'));
     const switchNode = n8nWf.nodes.find(n => n.id === 'switch-router');
-    assert(switchNode && switchNode.parameters.rules.values.length === 3, 'Router Event Surat Keluar must have 3 rules (ST_TERPADU + KGB_SURAT_KELUAR + RAPAT_UNDANGAN_SURAT_KELUAR)');
+    assert(switchNode && switchNode.parameters.rules.values.length === 4, 'Router Event Surat Keluar must have 4 rules (ST_TERPADU + KGB_SURAT_KELUAR + RAPAT_UNDANGAN_SURAT_KELUAR + SK_SURAT_KELUAR)');
     assert.strictEqual(switchNode.parameters.rules.values[0].conditions.conditions[0].rightValue, 'ST_TERPADU');
     assert.strictEqual(switchNode.parameters.rules.values[1].conditions.conditions[0].rightValue, 'KGB_SURAT_KELUAR');
     assert.strictEqual(switchNode.parameters.rules.values[2].conditions.conditions[0].rightValue, 'RAPAT_UNDANGAN_SURAT_KELUAR');
+    assert.strictEqual(switchNode.parameters.rules.values[3].conditions.conditions[0].rightValue, 'SK_SURAT_KELUAR');
     const routerConns = n8nWf.connections['Router Event Surat Keluar'].main;
-    assert.strictEqual(routerConns.length, 4, 'Router must keep 4 outputs (ST=0, KGB=1, RAPAT=2, Cuti fallback=3)');
+    assert.strictEqual(routerConns.length, 5, 'Router must keep 5 outputs (ST=0, KGB=1, RAPAT=2, SK=3, Cuti fallback=4)');
     assert.strictEqual(routerConns[0][0].node, 'Mesin Otomasi ST Terpadu');
     assert.strictEqual(routerConns[1][0].node, 'Mesin Otomasi KGB MYSIMS');
     assert.strictEqual(routerConns[2][0].node, 'Mesin Otomasi Undangan Rapat MYSIMS');
-    assert.strictEqual(routerConns[3][0].node, 'Mesin Otomasi MYSIMS & Callback');
+    assert.strictEqual(routerConns[3][0].node, 'Mesin Otomasi SK MYSIMS');
+    assert.strictEqual(routerConns[4][0].node, 'Mesin Otomasi MYSIMS & Callback');
     const kgbCodeNode = n8nWf.nodes.find(n => n.name === 'Mesin Otomasi KGB MYSIMS');
     assert(kgbCodeNode && kgbCodeNode.parameters.jsCode.includes('KPA.W10-A2') && kgbCodeNode.parameters.jsCode.includes('KP2.1.2') && kgbCodeNode.parameters.jsCode.includes("ket = 'Biasa'") && kgbCodeNode.parameters.jsCode.includes('updateNomorSuratKgb'),
       'Mesin Otomasi KGB MYSIMS must target KPA.W10-A2 / KP2.1.2, Biasa ket/sifat, and updateNomorSuratKgb callback');
@@ -4256,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.27'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.27'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.28'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.28'"));
     // Tahap 174: Uji Searchable + Arrow/Enter pada Mode Bypass Cuti (view_permohonan.html & cuti.js)
     const viewPerm174 = fs.readFileSync(path.join(repoRoot158, 'modules/permohonan/view_permohonan.html'), 'utf8');
     assert.ok(
@@ -4897,6 +4900,72 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.strictEqual(dispSunRes.tgl_senin, '2026-11-30', 'Hari Minggu 2026-11-29 harus mengambil Senin besok 2026-11-30');
     assert.ok(dispSunRes.effective_photos && typeof dispSunRes.effective_photos === 'object', 'Dispatch wajib menyertakan effective_photos petugas');
     console.log('[PASS] Tahap 163 E-Office Jadwal Apel (Firestore, Satpam S1, Auto-Sub, Poster 1080x1350, n8n Cron) verified.');
+
+    // =========================================================================
+    // TAHAP 181: FRONTEND SK MYSIMS 1x, PERBARUI PDF & ANTREAN MASSAL 1-PER-1
+    // =========================================================================
+    const skDataSrc181 = fs.readFileSync(path.join(repoRoot158, 'modules/sk/sk_data.js'), 'utf8');
+    const skBuilderSrc181 = fs.readFileSync(path.join(repoRoot158, 'modules/sk/sk_builder.js'), 'utf8');
+    const viewSk181 = fs.readFileSync(path.join(repoRoot158, 'modules/sk/view_sk.html'), 'utf8');
+    const viewSkBld181 = fs.readFileSync(path.join(repoRoot158, 'modules/sk/view_sk_builder.html'), 'utf8');
+    assert.ok(skDataSrc181.includes('requestMysimsSk') && skDataSrc181.includes('getMysimsSkStatus'), 'sk_data.js wajib expose requestMysimsSk & getMysimsSkStatus');
+    assert.ok(viewSk181.includes('showModalSkBatchMysims') && viewSk181.includes('openSkBatchMysimsModal'), 'view_sk.html wajib punya tombol & modal Minta Nomor Massal');
+    assert.ok(viewSkBld181.includes('refreshSkPdfToMysims') && viewSkBld181.includes('Perbarui PDF di MYSIMS'), 'view_sk_builder.html wajib punya tombol Perbarui PDF di MYSIMS');
+
+    const seqLog181 = [];
+    let pollHits181 = 0;
+    const skState181 = {
+      user: { nip: '198001012005011001', nama: 'Admin', role: 'Admin' },
+      usersList: [],
+      skList: [
+        { id: 'SK-2027-A', judul_sk: 'SK TIM A', no_sk: '.../KPA.W10-A2/SK.HM3.1.1/I/2027', tgl_sk: '2027-01-02', pj_sk: 'PJ. Manajemen', naskah_utama: { pejabat_pembuat: 'KETUA PENGADILAN AGAMA INDRAMAYU', kode_klasifikasi: 'HM3.1.1', mysims_meta: { requested: false, idp: '', status: '' } } },
+        { id: 'SK-2027-B', judul_sk: 'SK TIM B', no_sk: '-', tgl_sk: '2027-01-02', pj_sk: 'PJ. Kesekretariatan', naskah_utama: { pejabat_pembuat: 'SEKRETARIS PENGADILAN AGAMA INDRAMAYU', kode_klasifikasi: 'KU1', mysims_meta: { requested: false, idp: '', status: '' } } },
+        { id: 'SK-2026-DONE', judul_sk: 'SK LAMA SUDAH BERNOMOR', no_sk: '1001/KPA.W10-A2/SK.HM1.1/X/2026', tgl_sk: '2026-10-08', pj_sk: 'PJ. Manajemen', naskah_utama: {} }
+      ]
+    };
+    const skBox181 = {
+      console, Date, Math, Array, Object, String, Number, Boolean, JSON, Error, RegExp, parseInt, Set, Promise,
+      setTimeout: (fn) => { fn(); return 0; },
+      localStorage: { getItem: () => 'tok-181' },
+      showNotify: () => {},
+      SkDataService: {
+        requestMysimsSk: async (payload) => {
+          seqLog181.push('req:' + payload.id_sk);
+          return { status: 'success', id_sk: payload.id_sk };
+        },
+        getMysimsSkStatus: async (idSk) => {
+          pollHits181++;
+          seqLog181.push('poll:' + idSk);
+          return { status: 'success', data: { id_sk: idSk, no_sk: '00' + pollHits181 + '/KPA.W10-A2/SK.HM3.1.1/I/2027' } };
+        }
+      },
+      TranskepFirebase: { isReady: () => true, saveSkToFirestore: async () => ({ status: 'success' }) },
+      window: {}
+    };
+    skBox181.window = skBox181;
+    vm.createContext(skBox181);
+    vm.runInContext(skBuilderSrc181, skBox181);
+    const mixin = skBox181.window.SkBuilderMixin;
+    const bldVm = {
+      ...(mixin.data()),
+      ...(mixin.methods),
+      globalState: skState181,
+      resolveIssuerMeta: (pb, ns, kp) => (String(pb || '').includes('SEKRETARIS') ? { label: 'Sekretaris PA', satker: 'SEK.PA.W10-A2' } : { label: 'Ketua PA', satker: 'KPA.W10-A2' }),
+      groupedSkData: skState181.skList
+    };
+    Object.entries(mixin.computed || {}).forEach(([k, fn]) => {
+      Object.defineProperty(bldVm, k, { get: () => fn.call(bldVm), configurable: true });
+    });
+
+    assert.strictEqual(bldVm.unnumberedSkList.length, 2, 'Hanya 2 SK belum bernomor yang boleh masuk daftar batch (SK 2026 bernomor lengkap harus dikecualikan)');
+    bldVm.openSkBatchMysimsModal();
+    assert.strictEqual(bldVm.skBatchQueue.length, 2);
+    bldVm.moveSkBatchItem(1, -1);
+    assert.strictEqual(bldVm.skBatchQueue[0].id, 'SK-2027-B', 'moveSkBatchItem harus memindah SK-2027-B ke urutan #1');
+    await bldVm.runSkBatchMysimsQueue(false);
+    assert.deepStrictEqual(seqLog181, ['req:SK-2027-B', 'poll:SK-2027-B', 'req:SK-2027-A', 'poll:SK-2027-A'], 'Antrean batch wajib berjalan berurutan ketat 1-per-1 sesuai urutan user');
+    assert.strictEqual(bldVm.skBatchProgress.success, 2);
+    console.log('[PASS] Tahap 181 Frontend SK MYSIMS 1x, Perbarui PDF & Antrean Massal 1-per-1 verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

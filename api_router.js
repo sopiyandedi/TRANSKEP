@@ -80,7 +80,12 @@ function handleApiGet_(e) {
       return jsonResponse_(updateNomorSuratRapatFromExternal_(params));
     }
 
-    // 9. Dispatch Jadwal Apel Mingguan (n8n Cron Jumat 15:00 WIB)
+    // 9. Update Nomor Surat Keputusan (SK) MYSIMS (GET fallback)
+    if (action === 'updateNomorSuratSk') {
+      return jsonResponse_(updateNomorSuratSkFromExternal_(params));
+    }
+
+    // 10. Dispatch Jadwal Apel Mingguan (n8n Cron Jumat 15:00 WIB)
     if (action === 'getApelMingguanDispatch') {
       return jsonResponse_(getApelMingguanDispatch_(params));
     }
@@ -239,6 +244,15 @@ function handleApiPost_(payload, e) {
       case 'updateNomorSuratRapat':
         return jsonResponse_(updateNomorSuratRapatFromExternal_(payload));
 
+      case 'requestSkSuratKeluar':
+        return jsonResponse_(requestSkSuratKeluar(payload.data || payload, payload.adminNip || payload.nip, payload.token));
+
+      case 'getSkMysimsStatus':
+        return jsonResponse_(getSkMysimsStatus(payload.id_sk || payload.id, payload.adminNip || payload.nip, payload.token));
+
+      case 'updateNomorSuratSk':
+        return jsonResponse_(updateNomorSuratSkFromExternal_(payload));
+
       case 'callbackAiNotulenJob':
         return jsonResponse_(callbackAiNotulenJobFromExternal_(payload));
 
@@ -363,6 +377,8 @@ var AUTHENTICATED_RPC_METHODS_ = {
   saveSk: true,
   deleteSk: true,
   acknowledgeSk: true,
+  requestSkSuratKeluar: true,
+  getSkMysimsStatus: true,
   getSopDriveFolderUrl: true,
   saveSopData: true,
   acknowledgeSop: true,
