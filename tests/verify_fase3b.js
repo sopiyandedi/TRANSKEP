@@ -4259,8 +4259,18 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.28'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.28'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.29'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.29'"));
+    assert.ok(
+      idxHtml158.includes('const fetchedViews = await Promise.all(') &&
+      idxHtml158.includes('for (const item of fetchedViews)'),
+      'index.html VIEW_SLOTS loader wajib menyuntikkan HTML secara berurutan setelah fetch paralel agar nested slot (slot-sk-builder/slot-sk-revisi) tidak pernah hilang'
+    );
+    const idxSlotSk182 = idxHtml158.indexOf("slot: 'slot-sk'");
+    const idxSlotBuilder182 = idxHtml158.indexOf("slot: 'slot-sk-builder'");
+    const idxSlotRevisi182 = idxHtml158.indexOf("slot: 'slot-sk-revisi'");
+    assert.ok(idxSlotSk182 > -1 && idxSlotBuilder182 > idxSlotSk182 && idxSlotRevisi182 > idxSlotSk182,
+      'slot-sk wajib dimuat lebih dulu daripada nested slot slot-sk-builder dan slot-sk-revisi');
     // Tahap 174: Uji Searchable + Arrow/Enter pada Mode Bypass Cuti (view_permohonan.html & cuti.js)
     const viewPerm174 = fs.readFileSync(path.join(repoRoot158, 'modules/permohonan/view_permohonan.html'), 'utf8');
     assert.ok(
