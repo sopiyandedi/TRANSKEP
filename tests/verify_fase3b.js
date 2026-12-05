@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.34'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.34'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.35'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.35'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5027,8 +5027,9 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
 
     const printHtml187 = ctxB180.buildSkPrintableHtml({ mode: 'print' });
     assert.ok(
-      printHtml187.includes('@page { size: 215mm 330mm; margin: 0; }') &&
-      printHtml187.includes('<title></title>') &&
+      printHtml187.includes('@media print') &&
+      printHtml187.includes('@page { size: 215mm 330mm; margin: 0mm !important;') &&
+      printHtml187.includes('<title>&#8203;</title>') &&
       printHtml187.includes('class="sk-sheet-wrap"') &&
       printHtml187.includes('logo_pa_indramayu_bw.png') &&
       printHtml187.includes('width:21mm;height:25.5mm') &&
@@ -5038,7 +5039,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       printHtml187.includes('margin-top:42pt') &&
       printHtml187.includes('height:60pt') &&
       printHtml187.includes('white-space:nowrap') &&
-      printHtml187.includes('<div style="font-weight:bold;">Lampiran I</div><div>Keputusan Ketua Pengadilan Agama Indramayu</div>'),
+      printHtml187.includes('<div style="font-size:11pt;font-weight:bold;line-height:1.3;">Lampiran I</div><div style="font-size:9pt;line-height:1.35;">Keputusan Ketua Pengadilan Agama Indramayu</div>'),
       'buildSkPrintableHtml mode print wajib memakai F4 margin 0 (anti tag Chrome), logo B&W besar, jarak Enter resmi, dan header Lampiran I standar'
     );
 
@@ -5082,6 +5083,69 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.strictEqual(ctxB180.skBuilderDoc.naskah_utama.tgl_sk_teks, '8 September 2026', 'Pada Tanggal wajib diambil dari blok Ditetapkan di, bukan dari Mengingat');
     assert.strictEqual(ctxB180.skBuilderDoc.naskah_utama.pejabat.jabatan, 'Ketua,', 'Jabatan TTD wajib Ketua, bukan MEMUTUSKAN');
     console.log('[PASS] Tahap 187 Standarisasi Form Cetak SK Resmi F4, Anti-Tag Chrome, Logo B&W, Jarak Enter & Sanitasi TTD/Word verified.');
+
+    // =========================================================================
+    // TAHAP 188: ANTI-TAG CHROME LEVEL-3 (@media print & @top-left content:none),
+    //            MARGIN ATAS/BAWAH 10MM, JUDUL 2 BARIS RAPI & LAMPIRAN 11PT/9PT
+    // =========================================================================
+    assert.ok(
+      printHtml187.includes('@top-left { content: none !important; }') &&
+      printHtml187.includes('@bottom-right { content: none !important; }') &&
+      !printHtml187.includes('@page sk_landscape') &&
+      printHtml187.includes('.sk-sheet-top { height: 10mm; }') &&
+      printHtml187.includes('.sk-sheet-bottom { height: 10mm; }') &&
+      wordHtml180.includes('margin: 10mm 16mm 10mm 20mm;'),
+      'Mode print wajib menekan margin box Level-3, menyembunyikan @page sk_landscape pada dokumen portrait-only, serta memperdekat jarak atas/bawah 10mm'
+    );
+
+    // Uji auto-split judul "PEGAWAIPADA" -> 2 baris rapi ("...PEGAWAI" + "<br>PADA PENGADILAN...") + XSS guard
+    ctxB180.normalizeSkBuilderDoc({
+      id: 'SK-188-JUDUL',
+      judul_sk: 'TIM PENGELOLA DANA SOSIAL PEGAWAIPADA PENGADILAN AGAMA INDRAMAYU <script>x</script>',
+      no_sk: '901/KPA.W10-A2/SK.KP5.4/IX/2026',
+      tgl_sk: '2026-09-08',
+      naskah_utama: { pejabat_pembuat: 'KETUA PENGADILAN AGAMA INDRAMAYU', menimbang: ['a'], mengingat: ['1'], diktum: [{ label: 'Kesatu', isi: 'ok' }] },
+      lampiran: [{ id: 'lamp-1', judul: 'TIM', tipe: 'tabel', orientasi: 'landscape', aktif: true, data: [] }]
+    });
+    assert.strictEqual(
+      ctxB180.skBuilderDoc.judul_sk,
+      'TIM PENGELOLA DANA SOSIAL PEGAWAI PADA PENGADILAN AGAMA INDRAMAYU <script>x</script>',
+      'normalizeSkBuilderDoc wajib memisahkan kata PADA yang menempel'
+    );
+    assert.deepStrictEqual(
+      Array.from(ctxB180.computedJudulSkLines),
+      ['TIM PENGELOLA DANA SOSIAL PEGAWAI', 'PADA PENGADILAN AGAMA INDRAMAYU <script>x</script>'],
+      'computedJudulSkLines wajib memecah baris tepat sebelum PADA PENGADILAN AGAMA INDRAMAYU'
+    );
+    const printHtml188Ls = ctxB180.buildSkPrintableHtml({ mode: 'print' });
+    assert.ok(
+      printHtml188Ls.includes('@page sk_landscape { size: 330mm 215mm; margin: 0mm !important;') &&
+      printHtml188Ls.includes('TIM PENGELOLA DANA SOSIAL PEGAWAI<br>PADA PENGADILAN AGAMA INDRAMAYU &lt;script&gt;x&lt;/script&gt;') &&
+      printHtml188Ls.includes('<div style="font-size:11pt;font-weight:bold;line-height:1.3;">Lampiran I</div>') &&
+      printHtml188Ls.includes('font-size:9pt;line-height:1.35;'),
+      'Judul cetak wajib terpecah 2 baris aman XSS & header Lampiran wajib 11pt (Lampiran I) / 9pt (Keputusan, Nomor, Tanggal)'
+    );
+    assert.ok(
+      skBuilderHtml180.includes('computedJudulSkLines') &&
+      skBuilderHtml180.includes('font-bold text-[11pt] leading-snug') &&
+      skBuilderHtml180.includes('text-[9pt] leading-snug'),
+      'Pratinjau Smart SK Studio wajib menampilkan computedJudulSkLines serta ukuran 11pt & 9pt pada header Lampiran'
+    );
+    const serverPdf188 = skPdfCompSb180.buildSkLegalHtml_({
+      judul_sk: 'TIM PENGELOLA DANA SOSIAL PEGAWAIPADA PENGADILAN AGAMA INDRAMAYU',
+      no_sk: '901/KPA.W10-A2/SK.KP5.4/IX/2026',
+      tgl_sk: '2026-09-08',
+      naskah_utama: { pejabat_pembuat: 'KETUA PENGADILAN AGAMA INDRAMAYU', menimbang: ['a'], mengingat: ['1'], diktum: [{ label: 'Kesatu', isi: 'ok' }] },
+      lampiran: [{ id: 'lamp-1', judul: 'TIM', tipe: 'tabel', orientasi: 'portrait', aktif: true, data: [] }]
+    });
+    assert.ok(
+      serverPdf188.includes('margin: 10mm 16mm 10mm 20mm;') &&
+      serverPdf188.includes('TIM PENGELOLA DANA SOSIAL PEGAWAI<br>PADA PENGADILAN AGAMA INDRAMAYU') &&
+      serverPdf188.includes('<div style="font-size: 11pt; font-weight: bold; line-height: 1.3;">Lampiran I</div>') &&
+      serverPdf188.includes('font-size: 9pt; line-height: 1.35;'),
+      'Compiler PDF server wajib konsisten memakai margin 10mm atas/bawah, pemecahan judul 2 baris, & Lampiran 11pt/9pt'
+    );
+    console.log('[PASS] Tahap 188 Anti-Tag Chrome Level-3, Margin 10mm Atas/Bawah, Judul 2 Baris Rapi & Lampiran 11pt/9pt verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

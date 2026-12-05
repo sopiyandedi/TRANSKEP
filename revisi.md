@@ -7585,3 +7585,17 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   - Menghilangkan tag bawaan Chrome (`12/5/26`, judul, `about:blank`, `1/4`) dengan `@page { size: 215mm 330mm; margin: 0; }`, `<title></title>`, dan pembungkus margin berulang `.sk-sheet-wrap` pada setiap halaman cetak.
   - Memperbaiki parser Word `.doc`/`.docx` (`\x0b` soft-break → spasi, ekstraksi blok TTD khusus sesudah `Ditetapkan di`) serta sanitasi otomatis `pejabat.jabatan` dan `tgl_sk_teks` yang sempat tercemar.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah verifikasi Tahap 187, precache logo B&W, dan bump versi 3-titik PWA ke **`v3.9.34`**.
+
+
+---
+
+## REVISI TAHAP 188: ANTI-TAG CHROME LEVEL-3, MARGIN 10MM ATAS/BAWAH, JUDUL 2 BARIS RAPI & FONT LAMPIRAN 11PT/9PT (`v3.9.35`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js), [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html), [`css/sk_builder.css`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/css/sk_builder.css), & [`sk/sk_pdf_compiler.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sk/sk_pdf_compiler.js):
+  - **Anti-Tag Chrome:** Menempatkan `@page { size: 215mm 330mm; margin: 0mm !important; }` di dalam `@media print`, mengosongkan seluruh CSS margin-boxes (`@top-left`, `@top-center`, `@top-right`, `@bottom-left`, `@bottom-center`, `@bottom-right` -> `content: none !important;`), memakai `<title>&#8203;</title>`, dan hanya menyertakan `@page sk_landscape` ketika ada lampiran landscape.
+  - **Margin Atas & Bawah Rapat (`10mm`):** Memperkecil `.sk-sheet-top` dan `.sk-sheet-bottom` menjadi `10mm` serta memperkecil margin atas/bawah Word & compiler PDF server menjadi `10mm 16mm 10mm 20mm`.
+  - **Judul Rapi 2 Baris & Perbaikan `PEGAWAIPADA`:** Menambahkan `sanitizeSkJudulText`, `splitSkJudulLines`, & `computedJudulSkLines` (serta padanannya di server `sanitizeSkJudulPdf_` & `formatSkJudulHtmlPdf_`) untuk memisahkan kata `PADA` yang menempel dan memecah baris secara otomatis tepat sebelum frasa `PADA PENGADILAN AGAMA ...`.
+  - **Ukuran Font Header Lampiran:** Menetapkan `Lampiran I` ukuran **`11pt` bold** dan baris `Keputusan ...`, `Nomor`, serta `Tanggal` ukuran **`9pt`** di pratinjau, cetak Chrome/Word, dan compiler PDF server.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah verifikasi Tahap 188 & bump versi 3-titik PWA ke **`v3.9.35`**.

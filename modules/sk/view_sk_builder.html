@@ -788,7 +788,7 @@
               </div>
               <div class="font-bold uppercase text-[11pt]" style="margin-top: 28pt;">TENTANG</div>
               <div class="font-bold uppercase text-[11pt] max-w-2xl mx-auto leading-snug" style="margin-top: 15pt;">
-                {{ skBuilderDoc.judul_sk || '[JUDUL KEPUTUSAN]' }}
+                <div v-for="(jLine, jIdx) in computedJudulSkLines" :key="'p-jdl-' + jIdx">{{ jLine }}</div>
               </div>
               <div class="font-bold uppercase text-[11pt]" style="margin-top: 28pt;">
                 {{ skBuilderDoc.naskah_utama.pejabat_pembuat || 'KETUA PENGADILAN AGAMA INDRAMAYU' }}
@@ -892,16 +892,16 @@
             <div v-for="(lamp, lIdx) in activeLampiranList" :key="lamp.id || lIdx" class="page-break-before border-t-2 border-dashed border-slate-300 my-8 pt-8 space-y-4">
               
               <!-- Header Lampiran Kanan Atas Standar Pengadilan -->
-              <div class="flex justify-end text-[10.5pt]">
-                <div class="w-96 space-y-0.5 text-left">
-                  <div class="font-bold">Lampiran {{ toRoman(lIdx + 1) }}</div>
-                  <div>Keputusan {{ computedIssuerMeta.title }}</div>
-                  <div class="flex">
-                    <span class="w-20 shrink-0 whitespace-nowrap">Nomor</span>
+              <div class="flex justify-end">
+                <div class="w-80 space-y-0.5 text-left">
+                  <div class="font-bold text-[11pt] leading-snug">Lampiran {{ toRoman(lIdx + 1) }}</div>
+                  <div class="text-[9pt] leading-snug">Keputusan {{ computedIssuerMeta.title }}</div>
+                  <div class="flex text-[9pt] leading-snug">
+                    <span class="w-16 shrink-0 whitespace-nowrap">Nomor</span>
                     <span>: {{ skBuilderDoc.no_sk || '....................' }}</span>
                   </div>
-                  <div class="flex">
-                    <span class="w-20 shrink-0 whitespace-nowrap">Tanggal</span>
+                  <div class="flex text-[9pt] leading-snug">
+                    <span class="w-16 shrink-0 whitespace-nowrap">Tanggal</span>
                     <span>: {{ computedTglSkIndo }}</span>
                   </div>
                 </div>

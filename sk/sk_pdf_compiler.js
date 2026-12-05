@@ -134,6 +134,32 @@ function sanitizeSkFieldPdf_(val, type, fallback) {
   return s || fallback;
 }
 
+function sanitizeSkJudulPdf_(val) {
+  return String(val || '')
+    .replace(/\.(pdf|docx?)$/i, '')
+    .replace(/\x0b/g, ' ')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/([A-Za-z0-9])(PADA\s+PENGADILAN\s+AGAMA\b|DI\s+LINGKUNGAN\s+PENGADILAN\s+AGAMA\b|DI\s+PENGADILAN\s+AGAMA\b)/gi, '$1 $2')
+    .split('\n')
+    .map(function (line) { return line.replace(/\s+/g, ' ').trim(); })
+    .filter(Boolean)
+    .join('\n');
+}
+
+function formatSkJudulHtmlPdf_(val) {
+  const clean = sanitizeSkJudulPdf_(val || '');
+  if (!clean) return escapeHtmlSkPdf_('[JUDUL KEPUTUSAN]');
+  let lines;
+  if (clean.indexOf('\n') !== -1) {
+    lines = clean.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+  } else {
+    const m = clean.match(/^(.*\S)\s+((?:PADA|DI\s+LINGKUNGAN|DI)\s+PENGADILAN\s+AGAMA.*)$/i);
+    lines = (m && m[1] && m[2]) ? [m[1].trim(), m[2].trim()] : [clean];
+  }
+  return lines.map(escapeHtmlSkPdf_).join('<br>');
+}
+
 function renderSkLampiranBaganPdf_(data) {
   const b = (data && typeof data === 'object') ? data : {};
   const pengarahList = Array.isArray(b.pengarah_list) ? b.pengarah_list.filter(function (p) { return p && (p.nama || p.role); }) : [];
@@ -214,7 +240,8 @@ function buildSkLegalHtml_(skDoc, opts) {
   const issuer = resolveSkIssuerInfoPdf_(nu.pejabat_pembuat, doc.no_sk, nu.pejabat_penerbit_kode);
   const pejabatPembuatUpper = String(nu.pejabat_pembuat || issuer.upper || 'KETUA PENGADILAN AGAMA INDRAMAYU').trim();
   const noSkStr = String(doc.no_sk || '').trim() || buildSkNomorPreviewPdf_(nu.kode_klasifikasi, issuer.kode, doc.tgl_sk, pejabatPembuatUpper);
-  const judulClean = String(doc.judul_sk || '[JUDUL KEPUTUSAN]').replace(/\.(pdf|docx?)$/i, '').trim();
+  const judulClean = sanitizeSkJudulPdf_(doc.judul_sk || '[JUDUL KEPUTUSAN]').replace(/\n+/g, ' ').trim() || '[JUDUL KEPUTUSAN]';
+  const judulHtml = formatSkJudulHtmlPdf_(doc.judul_sk || '[JUDUL KEPUTUSAN]');
   const tempatSk = String(nu.tempat_sk || 'Indramayu').trim() || 'Indramayu';
   const tglIndo = sanitizeSkFieldPdf_(nu.tgl_sk_teks, 'tgl_teks', formatTanggalSkPdf_(doc.tgl_sk)) || formatTanggalSkPdf_(doc.tgl_sk);
 
@@ -373,14 +400,14 @@ function buildSkLegalHtml_(skDoc, opts) {
     '</table>';
 
     lampiranHtml += '<div class="' + wrapClass + '" style="page-break-before: always;">' +
-      '<table style="width: 100%; border-collapse: collapse; font-size: 10.5pt; margin-bottom: 0;">' +
+      '<table style="width: 100%; border-collapse: collapse; margin-bottom: 0;">' +
         '<tr>' +
           '<td></td>' +
-          '<td style="width: 340px; vertical-align: top;">' +
-            '<div style="font-weight: bold;">Lampiran ' + romanIdx + '</div>' +
-            '<div>Keputusan ' + escapeHtmlSkPdf_(issuer.title) + '</div>' +
-            '<table style="width: 100%; border-collapse: collapse; margin-top: 1px;">' +
-              '<tr><td style="width: 68px; white-space: nowrap; vertical-align: top;">Nomor</td><td style="width: 12px; text-align: center; vertical-align: top;">:</td><td style="vertical-align: top;">' + escapeHtmlSkPdf_(noSkStr) + '</td></tr>' +
+          '<td style="width: 320px; vertical-align: top;">' +
+            '<div style="font-size: 11pt; font-weight: bold; line-height: 1.3;">Lampiran ' + romanIdx + '</div>' +
+            '<div style="font-size: 9pt; line-height: 1.35;">Keputusan ' + escapeHtmlSkPdf_(issuer.title) + '</div>' +
+            '<table style="width: 100%; border-collapse: collapse; margin-top: 1px; font-size: 9pt; line-height: 1.35;">' +
+              '<tr><td style="width: 56px; white-space: nowrap; vertical-align: top;">Nomor</td><td style="width: 10px; text-align: center; vertical-align: top;">:</td><td style="vertical-align: top;">' + escapeHtmlSkPdf_(noSkStr) + '</td></tr>' +
               '<tr><td style="white-space: nowrap; vertical-align: top;">Tanggal</td><td style="text-align: center; vertical-align: top;">:</td><td style="vertical-align: top;">' + escapeHtmlSkPdf_(tglIndo) + '</td></tr>' +
             '</table>' +
           '</td>' +
@@ -393,8 +420,8 @@ function buildSkLegalHtml_(skDoc, opts) {
   });
 
   const css =
-    '@page { size: ' + portraitDim + '; margin: 15mm 18mm 18mm 22mm; }\n' +
-    '@page sk_landscape { size: ' + landscapeDim + '; margin: 14mm 16mm 15mm 18mm; }\n' +
+    '@page { size: ' + portraitDim + '; margin: 10mm 16mm 10mm 20mm; }\n' +
+    '@page sk_landscape { size: ' + landscapeDim + '; margin: 10mm 14mm 10mm 16mm; }\n' +
     '.sk-page-landscape { page: sk_landscape; }\n' +
     'body { font-family: "Bookman Old Style", "Times New Roman", Times, serif; font-size: 11pt; color: #000; line-height: 1.4; margin: 0; padding: 0; }\n' +
     '.sk-table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-top: 6px; }\n' +
@@ -409,7 +436,7 @@ function buildSkLegalHtml_(skDoc, opts) {
         '<div style="font-weight: bold; text-transform: uppercase; font-size: 11.5pt; margin-top: 45pt;">KEPUTUSAN ' + escapeHtmlSkPdf_(pejabatPembuatUpper) + '</div>' +
         '<div style="font-weight: bold; font-size: 11pt; margin-top: 15pt;">Nomor : ' + escapeHtmlSkPdf_(noSkStr) + '</div>' +
         '<div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; margin-top: 28pt;">TENTANG</div>' +
-        '<div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; max-width: 92%; margin: 15pt auto 0 auto; line-height: 1.35;">' + escapeHtmlSkPdf_(judulClean) + '</div>' +
+        '<div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; max-width: 92%; margin: 15pt auto 0 auto; line-height: 1.35;">' + judulHtml + '</div>' +
         '<div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; margin-top: 28pt;">' + escapeHtmlSkPdf_(pejabatPembuatUpper) + '</div>' +
       '</div>' +
       konsideransHtml +

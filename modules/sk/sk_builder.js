@@ -111,13 +111,17 @@ window.SkBuilderMixin = {
       if (!this.skBuilderDoc || !Array.isArray(this.skBuilderDoc.lampiran)) return [];
       return this.skBuilderDoc.lampiran.filter(l => l && l.aktif !== false);
     },
+    computedJudulSkLines() {
+      const raw = (this.skBuilderDoc && this.skBuilderDoc.judul_sk) ? this.skBuilderDoc.judul_sk : '[JUDUL KEPUTUSAN]';
+      return this.splitSkJudulLines(raw);
+    },
     computedMenetapkanText() {
       if (!this.skBuilderDoc || !this.skBuilderDoc.naskah_utama) return '';
       if (this.skBuilderDoc.naskah_utama.menetapkan && this.skBuilderDoc.naskah_utama.menetapkan.trim()) {
-        return this.skBuilderDoc.naskah_utama.menetapkan.trim();
+        return this.sanitizeSkJudulText(this.skBuilderDoc.naskah_utama.menetapkan).replace(/\n+/g, ' ');
       }
       const pjb = this.skBuilderDoc.naskah_utama.pejabat_pembuat || 'KETUA PENGADILAN AGAMA INDRAMAYU';
-      const jdl = (this.skBuilderDoc.judul_sk || '[JUDUL KEPUTUSAN]').replace(/\.(pdf|docx?)$/i, '').trim();
+      const jdl = this.sanitizeSkJudulText(this.skBuilderDoc.judul_sk || '[JUDUL KEPUTUSAN]').replace(/\n+/g, ' ');
       return `KEPUTUSAN ${pjb} TENTANG ${jdl}.`.toUpperCase();
     },
     computedTglSkIndo() {
@@ -185,6 +189,32 @@ window.SkBuilderMixin = {
         return `${day} ${mon} ${mIso[1]}`;
       }
       return String(isoStr);
+    },
+
+    sanitizeSkJudulText(val) {
+      return String(val || '')
+        .replace(/\.(pdf|docx?)$/i, '')
+        .replace(/\x0b/g, ' ')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .replace(/([A-Za-z0-9])(PADA\s+PENGADILAN\s+AGAMA\b|DI\s+LINGKUNGAN\s+PENGADILAN\s+AGAMA\b|DI\s+PENGADILAN\s+AGAMA\b)/gi, '$1 $2')
+        .split('\n')
+        .map(line => line.replace(/\s+/g, ' ').trim())
+        .filter(Boolean)
+        .join('\n');
+    },
+
+    splitSkJudulLines(val) {
+      const clean = this.sanitizeSkJudulText(val || '');
+      if (!clean) return ['[JUDUL KEPUTUSAN]'];
+      if (clean.includes('\n')) {
+        return clean.split('\n').map(l => l.trim()).filter(Boolean);
+      }
+      const m = clean.match(/^(.*\S)\s+((?:PADA|DI\s+LINGKUNGAN|DI)\s+PENGADILAN\s+AGAMA.*)$/i);
+      if (m && m[1] && m[2]) {
+        return [m[1].trim(), m[2].trim()];
+      }
+      return [clean];
     },
 
     sanitizeSkPrintField(val, type, fallback = '') {
@@ -372,7 +402,7 @@ window.SkBuilderMixin = {
 
     normalizeSkBuilderDoc(rawDoc) {
       const d = rawDoc ? JSON.parse(JSON.stringify(rawDoc)) : {};
-      const cleanJudul = String(d.judul_sk || '').replace(/\.(pdf|docx?)$/i, '').trim();
+      const cleanJudul = this.sanitizeSkJudulText(d.judul_sk || '').replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
 
       const nu = d.naskah_utama || {};
       const issuerMeta = this.resolveIssuerMeta(nu.pejabat_pembuat, d.no_sk, nu.pejabat_penerbit_kode);
@@ -412,7 +442,7 @@ window.SkBuilderMixin = {
           'Undang-Undang Nomor 5 Tahun 2014 tentang Aparatur Sipil Negara;'
         ],
         memperhatikan: Array.isArray(nu.memperhatikan) && nu.memperhatikan.length > 0 ? nu.memperhatikan : ['-'],
-        menetapkan: nu.menetapkan || (cleanJudul ? `KEPUTUSAN ${nu.pejabat_pembuat || issuerMeta.upper} TENTANG ${cleanJudul.toUpperCase()}.` : ''),
+        menetapkan: nu.menetapkan ? this.sanitizeSkJudulText(nu.menetapkan).replace(/\n+/g, ' ') : (cleanJudul ? `KEPUTUSAN ${nu.pejabat_pembuat || issuerMeta.upper} TENTANG ${cleanJudul.toUpperCase()}.` : ''),
         diktum: Array.isArray(nu.diktum) && nu.diktum.length > 0 ? nu.diktum : [
           { label: 'KESATU', isi: `Menetapkan Keputusan ${issuerMeta.title} tentang ${cleanJudul || 'Tim Kerja Pengadilan Agama Indramayu'};` },
           { label: 'KEDUA', isi: 'Menetapkan dan menunjuk nama-nama yang tercantum dalam lampiran Keputusan ini sebagai Tim Kerja pada Pengadilan Agama Indramayu Kelas I.A;' },
@@ -1464,7 +1494,9 @@ window.SkBuilderMixin = {
       const esc = (v) => this.escapeHtmlSkClient(v);
       const pejabatUpper = String(nu.pejabat_pembuat || issuer.upper).trim();
       const noSkStr = String(doc.no_sk || '').trim() || this.computedNomorSkPreview || '....................';
-      const judulClean = String(doc.judul_sk || '[JUDUL KEPUTUSAN]').replace(/\.(pdf|docx?)$/i, '').trim();
+      const judulClean = this.sanitizeSkJudulText(doc.judul_sk || '[JUDUL KEPUTUSAN]').replace(/\n+/g, ' ').trim() || '[JUDUL KEPUTUSAN]';
+      const judulLines = this.splitSkJudulLines(doc.judul_sk || '[JUDUL KEPUTUSAN]');
+      const judulHtml = judulLines.map(line => esc(line)).join('<br>');
       const tempatSk = String(nu.tempat_sk || 'Indramayu').trim();
       const tglIndo = this.sanitizeSkPrintField(this.computedTglSkIndo, 'tgl_teks', this.formatIsoToIndoDate(doc.tgl_sk)) || '....................';
       const pjTtd = nu.pejabat || {};
@@ -1565,30 +1597,35 @@ window.SkBuilderMixin = {
 
         const lampTtd = `<table style="width:100%;border-collapse:collapse;margin-top:38pt;page-break-inside:avoid;"><tr><td></td><td style="width:245px;"><div style="font-weight:bold;">${esc(jabTtd)}</div><div style="height:60pt;"></div><div style="font-weight:bold;">${esc(namaTtd)}</div>${nipTtd ? `<div style="font-size:10pt;">NIP. ${esc(nipTtd)}</div>` : ''}</td></tr></table>`;
         const lampInner =
-          `<table style="width:100%;border-collapse:collapse;font-size:10.5pt;margin-bottom:0;"><tr><td></td><td style="width:340px;vertical-align:top;"><div style="font-weight:bold;">Lampiran ${this.toRoman(idx + 1)}</div><div>Keputusan ${esc(issuer.title)}</div><table style="width:100%;border-collapse:collapse;margin-top:1px;"><tr><td style="width:68px;white-space:nowrap;vertical-align:top;">Nomor</td><td style="width:12px;text-align:center;vertical-align:top;">:</td><td style="vertical-align:top;">${esc(noSkStr)}</td></tr><tr><td style="white-space:nowrap;vertical-align:top;">Tanggal</td><td style="text-align:center;vertical-align:top;">:</td><td style="vertical-align:top;">${esc(tglIndo)}</td></tr></table></td></tr></table>` +
+          `<table style="width:100%;border-collapse:collapse;margin-bottom:0;"><tr><td></td><td style="width:320px;vertical-align:top;"><div style="font-size:11pt;font-weight:bold;line-height:1.3;">Lampiran ${this.toRoman(idx + 1)}</div><div style="font-size:9pt;line-height:1.35;">Keputusan ${esc(issuer.title)}</div><table style="width:100%;border-collapse:collapse;margin-top:1px;font-size:9pt;line-height:1.35;"><tr><td style="width:56px;white-space:nowrap;vertical-align:top;">Nomor</td><td style="width:10px;text-align:center;vertical-align:top;">:</td><td style="vertical-align:top;">${esc(noSkStr)}</td></tr><tr><td style="white-space:nowrap;vertical-align:top;">Tanggal</td><td style="text-align:center;vertical-align:top;">:</td><td style="vertical-align:top;">${esc(tglIndo)}</td></tr></table></td></tr></table>` +
           `<div style="text-align:center;font-weight:bold;text-transform:uppercase;font-size:11pt;margin:28pt auto 15pt auto;">${esc(lamp.judul || '')}</div>` +
           inner + lampTtd;
         lampHtml += brk + wrapSheet(lampInner, isLs ? 'sk-page-landscape' : 'sk-page-portrait', 'page-break-before:always;');
       });
 
+      const hasLandscapeLampiran = activeLamps.some(l => String((l && l.orientasi) || 'portrait').toLowerCase() === 'landscape');
       const nsAttr = mode === 'word'
         ? 'xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"'
         : '';
+      const marginBoxReset = '@top-left { content: none !important; } @top-center { content: none !important; } @top-right { content: none !important; } @bottom-left { content: none !important; } @bottom-center { content: none !important; } @bottom-right { content: none !important; }';
       const pageRules = mode === 'print'
-        ? `@page { size: ${pagePortrait}; margin: 0; }
-        @page sk_landscape { size: ${pageLandscape}; margin: 0; }
+        ? `@media print {
+          @page { size: ${pagePortrait}; margin: 0mm !important; ${marginBoxReset} }
+          ${hasLandscapeLampiran ? `@page sk_landscape { size: ${pageLandscape}; margin: 0mm !important; ${marginBoxReset} }` : ''}
+          html, body { margin: 0 !important; padding: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
         html, body { margin: 0; padding: 0; }
         .sk-sheet-wrap { width: 100%; border-collapse: collapse; }
         .sk-sheet-wrap thead { display: table-header-group; }
         .sk-sheet-wrap tfoot { display: table-footer-group; }
-        .sk-sheet-top { height: 15mm; }
-        .sk-sheet-bottom { height: 18mm; }
-        .sk-sheet-body { padding: 0 18mm 0 22mm; vertical-align: top; }
-        .sk-page-landscape .sk-sheet-top { height: 14mm; }
-        .sk-page-landscape .sk-sheet-bottom { height: 15mm; }
-        .sk-page-landscape .sk-sheet-body { padding: 0 16mm 0 18mm; }`
-        : `@page { size: ${pagePortrait}; margin: 15mm 18mm 18mm 22mm; }
-        @page sk_landscape { size: ${pageLandscape}; margin: 14mm 16mm 15mm 18mm; }`;
+        .sk-sheet-top { height: 10mm; }
+        .sk-sheet-bottom { height: 10mm; }
+        .sk-sheet-body { padding: 0 16mm 0 20mm; vertical-align: top; }
+        .sk-page-landscape .sk-sheet-top { height: 10mm; }
+        .sk-page-landscape .sk-sheet-bottom { height: 10mm; }
+        .sk-page-landscape .sk-sheet-body { padding: 0 14mm 0 16mm; }`
+        : `@page { size: ${pagePortrait}; margin: 10mm 16mm 10mm 20mm; }
+        @page sk_landscape { size: ${pageLandscape}; margin: 10mm 14mm 10mm 16mm; }`;
       const styleBlock = `<style>
         ${pageRules}
         .sk-page-landscape { page: sk_landscape; }
@@ -1597,10 +1634,10 @@ window.SkBuilderMixin = {
         .sk-table th, .sk-table td { border: 1px solid #000; padding: 5px 7px; vertical-align: top; }
         .sk-table th { background: #f2f2f2; font-weight: bold; text-align: center; }
       </style>`;
-      const docTitle = mode === 'print' ? '' : esc(judulClean);
+      const docTitle = mode === 'print' ? '&#8203;' : esc(judulClean);
 
       const mainInner =
-        `<div style="text-align:center;">${logoHtml}<div style="font-weight:bold;text-transform:uppercase;font-size:12pt;margin-top:15pt;">${esc(pejabatUpper)}</div><div style="font-weight:bold;text-transform:uppercase;font-size:11.5pt;margin-top:45pt;">KEPUTUSAN ${esc(pejabatUpper)}</div><div style="font-weight:bold;font-size:11pt;margin-top:15pt;">Nomor : ${esc(noSkStr)}</div><div style="font-weight:bold;text-transform:uppercase;font-size:11pt;margin-top:28pt;">TENTANG</div><div style="font-weight:bold;text-transform:uppercase;font-size:11pt;max-width:92%;margin:15pt auto 0 auto;line-height:1.35;">${esc(judulClean)}</div><div style="font-weight:bold;text-transform:uppercase;font-size:11pt;margin-top:28pt;">${esc(pejabatUpper)}</div></div>` +
+        `<div style="text-align:center;">${logoHtml}<div style="font-weight:bold;text-transform:uppercase;font-size:12pt;margin-top:15pt;">${esc(pejabatUpper)}</div><div style="font-weight:bold;text-transform:uppercase;font-size:11.5pt;margin-top:45pt;">KEPUTUSAN ${esc(pejabatUpper)}</div><div style="font-weight:bold;font-size:11pt;margin-top:15pt;">Nomor : ${esc(noSkStr)}</div><div style="font-weight:bold;text-transform:uppercase;font-size:11pt;margin-top:28pt;">TENTANG</div><div style="font-weight:bold;text-transform:uppercase;font-size:11pt;max-width:92%;margin:15pt auto 0 auto;line-height:1.35;">${judulHtml}</div><div style="font-weight:bold;text-transform:uppercase;font-size:11pt;margin-top:28pt;">${esc(pejabatUpper)}</div></div>` +
         `<table style="width:100%;border-collapse:collapse;margin-top:28pt;font-size:11pt;line-height:1.4;">${rowsHtml}</table>` +
         ttdMainHtml + tembusanHtml;
 
