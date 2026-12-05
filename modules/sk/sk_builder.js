@@ -212,14 +212,17 @@ window.SkBuilderMixin = {
     splitSkJudulLines(val) {
       const clean = this.sanitizeSkJudulText(val || '');
       if (!clean) return ['[JUDUL KEPUTUSAN]'];
-      if (clean.includes('\n')) {
-        return clean.split('\n').map(l => l.trim()).filter(Boolean);
-      }
-      const m = clean.match(/^(.*\S)\s+((?:PADA|DI\s+LINGKUNGAN|DI)\s+PENGADILAN\s+AGAMA.*)$/i);
-      if (m && m[1] && m[2]) {
-        return [m[1].trim(), m[2].trim()];
-      }
-      return [clean];
+      const rawLines = clean.includes('\n') ? clean.split('\n').map(l => l.trim()).filter(Boolean) : [clean];
+      const out = [];
+      rawLines.forEach((ln) => {
+        const m = ln.match(/^(.*\S)\s+((?:PADA|DI\s+LINGKUNGAN|DI)\s+PENGADILAN\s+AGAMA.*)$/i);
+        if (m && m[1] && m[2]) {
+          out.push(m[1].trim(), m[2].trim());
+        } else {
+          out.push(ln);
+        }
+      });
+      return out.length > 0 ? out : [clean];
     },
 
     sanitizeSkPrintField(val, type, fallback = '') {
@@ -1042,19 +1045,44 @@ window.SkBuilderMixin = {
       const lampTeks = this.skBuilderDoc.lampiran.find(l => l.tipe === 'teks') || this.skBuilderDoc.lampiran[1];
       const lampBagan = this.skBuilderDoc.lampiran.find(l => l.tipe === 'bagan_struktur') || this.skBuilderDoc.lampiran[2];
 
-      // 6A. Ekstrak Tabel Lampiran I (dari HTML .docx atau dari Bell Stream .doc)
+      // 6A. Ekstrak Tabel Lampiran I & Deteksi Lampiran II / III
+      const lamp2PlainIdx = lampiranPartPlain.search(/(?:^|\n)\s*Lampiran\s+(?:II|2)\b/i);
+      const lamp3PlainIdx = lampiranPartPlain.search(/(?:^|\n)\s*Lampiran\s+(?:III|3)\b/i);
+      const hasLampiran3InWord = lamp3PlainIdx !== -1;
+      const lamp2Plain = lamp2PlainIdx !== -1
+        ? (lamp3PlainIdx !== -1 && lamp3PlainIdx > lamp2PlainIdx
+          ? lampiranPartPlain.slice(lamp2PlainIdx, lamp3PlainIdx)
+          : lampiranPartPlain.slice(lamp2PlainIdx))
+        : '';
+      const lamp3Plain = hasLampiran3InWord ? lampiranPartPlain.slice(lamp3PlainIdx) : '';
+
+      const isBaganSection = (txt) => {
+        if (!txt) return false;
+        const head = txt.slice(0, 600);
+        const hasProseMarkers = /\b(?:URAIAN\s+TUGAS|TATA\s+KELOLA|PENERIMA\s+MANFAAT|SUMBER\s+DANA|ATURAN\s+PENDISTRIBUSIAN)\b/i.test(txt) || /(?:^|\n)\s*[A-Z]\.\s+\S/.test(txt);
+        if (hasProseMarkers) return false;
+        if (/\bSTRUKTUR\b/i.test(head)) return true;
+        return /\x07/.test(txt) && /\b(?:Pengarah|Ketua\s+Tim|Sekretaris)\b/i.test(txt);
+      };
+
       let parsedTable = this.parseHtmlTablesForLampiran(htmlText);
       if (!parsedTable && hasCellMarkers && lampiranPartBell) {
-        const lamp2BellIdx = lampiranPartBell.search(/\n\s*Lampiran\s+(?:II|2)\b/i);
+        const lamp2BellIdx = lampiranPartBell.search(/(?:^|\n)\s*Lampiran\s+(?:II|2)\b/i);
+        const lamp3BellIdx = lampiranPartBell.search(/(?:^|\n)\s*Lampiran\s+(?:III|3)\b/i);
         const lamp1Bell = lamp2BellIdx !== -1 ? lampiranPartBell.slice(0, lamp2BellIdx) : lampiranPartBell;
-        const lamp2Bell = lamp2BellIdx !== -1 ? lampiranPartBell.slice(lamp2BellIdx) : '';
+        const lamp2Bell = lamp2BellIdx !== -1
+          ? (lamp3BellIdx !== -1 && lamp3BellIdx > lamp2BellIdx
+            ? lampiranPartBell.slice(lamp2BellIdx, lamp3BellIdx)
+            : lampiranPartBell.slice(lamp2BellIdx))
+          : '';
+        const lamp3Bell = lamp3BellIdx !== -1 ? lampiranPartBell.slice(lamp3BellIdx) : '';
 
-        const l1TitleMatch = lamp1Bell.match(/Tanggal\s*[:\t]*[^\n]+\n+([\s\S]*?)(?=\n\s*No\x07)/i);
+        const l1TitleMatch = lamp1Bell.match(/Tanggal\s*[:\t]*[^\n]+\n+([\s\S]*?)(?=\n\s*No\b)/i);
         if (l1TitleMatch && l1TitleMatch[1].trim()) {
-          lampTabel.judul = l1TitleMatch[1].split(/\n+/).map(s => s.trim()).filter(Boolean).join(' ').toUpperCase();
+          lampTabel.judul = this.sanitizeSkJudulText(l1TitleMatch[1]).toUpperCase();
         }
 
-        const tableStartIdx = lamp1Bell.search(/No\x07/i);
+        const tableStartIdx = lamp1Bell.search(/No\.?\x07/i);
         if (tableStartIdx !== -1) {
           const tableStr = lamp1Bell.slice(tableStartIdx);
           const rawRows = tableStr.split(/\x07\x07/);
@@ -1064,8 +1092,9 @@ window.SkBuilderMixin = {
             if (!rStr.includes('\x07')) return;
             const cells = rStr.split('\x07').map(c => c.replace(/^\s+|\s+$/g, ''));
             if (idx === 0) return;
+            if (cells[0] === '1' && cells[1] === '2' && cells[2] === '3') return;
             if (cells.length >= 3) {
-              const isNumCol = /^\d+$/.test(cells[0]);
+              const isNumCol = /^\d+\.?$/.test(cells[0]);
               const nama = isNumCol ? (cells[1] || '') : (cells[0] || '');
               const jabDinas = isNumCol ? (cells[2] || '') : (cells[1] || '');
               let jabTim = isNumCol ? (cells[3] || '') : (cells[2] || '');
@@ -1090,8 +1119,9 @@ window.SkBuilderMixin = {
           }
         }
 
-        if (lamp2Bell) {
-          const linesAfterTgl = lamp2Bell.split(/Tanggal\s*[:\t]*[^\n]+\n+/i)[1] || '';
+        const baganBellCandidate = isBaganSection(lamp3Bell) ? lamp3Bell : (isBaganSection(lamp2Bell) ? lamp2Bell : '');
+        if (baganBellCandidate && lampBagan) {
+          const linesAfterTgl = baganBellCandidate.split(/Tanggal\s*[:\t]*[^\n]+\n+/i)[1] || '';
           const cleanLines = linesAfterTgl.split(/\n+/).map(s => s.replace(/[\x00-\x1F]+/g, '').trim()).filter(Boolean);
           const titleLines = [];
           for (const ln of cleanLines) {
@@ -1099,7 +1129,7 @@ window.SkBuilderMixin = {
             titleLines.push(ln);
           }
           if (titleLines.length > 0) {
-            lampBagan.judul = titleLines.join(' ').toUpperCase();
+            lampBagan.judul = this.sanitizeSkJudulText(titleLines.join('\n')).toUpperCase();
           }
         }
       } else if (parsedTable) {
@@ -1110,27 +1140,45 @@ window.SkBuilderMixin = {
         if (lampiranPartPlain) {
           const l1TitleMatch = lampiranPartPlain.match(/Tanggal\s*[:\t]*[^\n]+\n+([\s\S]*?)(?=\n\s*No\b)/i);
           if (l1TitleMatch && l1TitleMatch[1].trim()) {
-            lampTabel.judul = l1TitleMatch[1].split(/\n+/).map(s => s.trim()).filter(Boolean).join(' ').toUpperCase();
+            lampTabel.judul = this.sanitizeSkJudulText(l1TitleMatch[1]).toUpperCase();
           }
         }
       }
 
-      // 6B. Siapkan Lampiran II (Uraian Tugas Tim) dari Diktum Tugas sebagai draft siap pakai
-      const diktumTugas = nu.diktum.find(d => /mempunyai\s+tugas|bertugas|uraian\s+tugas/i.test(d.isi || ''));
-      if (diktumTugas && lampTeks) {
-        lampTeks.data = diktumTugas.isi;
-        lampTeks.judul = 'URAIAN TUGAS ' + (this.skBuilderDoc.judul_sk || 'TIM KERJA');
-        // Jika di dokumen Word hanya ada 2 Lampiran (karena tugas sudah di dalam Diktum), biarkan aktif=false secara default agar penomoran sama persis dengan Word (Lampiran I & Lampiran II)
-        const hasLampiran3InWord = /Lampiran\s+(?:III|3)\b/i.test(lampiranPartPlain);
-        lampTeks.aktif = hasLampiran3InWord;
+      // 6B. Ekstrak Lampiran II (Teks Uraian Tugas / Tata Kelola) dari Word atau fallback dari Diktum Tugas
+      const lamp2IsBagan = isBaganSection(lamp2Plain);
+      const extractedLamp2Teks = (lamp2Plain && !lamp2IsBagan)
+        ? this.extractLampiranTeksFromWordSection(lamp2Plain, htmlText)
+        : null;
+
+      if (extractedLamp2Teks && extractedLamp2Teks.teks && lampTeks) {
+        lampTeks.aktif = true;
+        if (extractedLamp2Teks.judul) {
+          lampTeks.judul = extractedLamp2Teks.judul;
+        } else if (!lampTeks.judul) {
+          lampTeks.judul = 'URAIAN TUGAS ' + (this.skBuilderDoc.judul_sk || 'TIM KERJA');
+        }
+        lampTeks.data = extractedLamp2Teks.teks;
+      } else {
+        const diktumTugas = nu.diktum.find(d => /mempunyai\s+tugas|bertugas|uraian\s+tugas/i.test(d.isi || ''));
+        if (diktumTugas && lampTeks) {
+          lampTeks.data = diktumTugas.isi;
+          lampTeks.judul = 'URAIAN TUGAS ' + (this.skBuilderDoc.judul_sk || 'TIM KERJA');
+          lampTeks.aktif = hasLampiran3InWord;
+        }
       }
 
-      // 6C. Sinkronkan Otomatis Lampiran III (Bagan Struktur Tim) dari Tabel Lampiran I
+      // 6C. Sinkronkan Lampiran III (Bagan Struktur Tim) — nonaktifkan bila Word hanya punya Lampiran I (Tabel) & Lampiran II (Teks)
       if (lampBagan) {
-        if (!lampBagan.judul || lampBagan.judul.startsWith('STRUKTUR TIM KERJA')) {
-          lampBagan.judul = 'STRUKTUR ' + (lampTabel.judul || this.skBuilderDoc.judul_sk || 'TIM KERJA');
+        const hasBaganInWord = hasLampiran3InWord ? isBaganSection(lamp3Plain) || /Lampiran\s+(?:III|3)/i.test(lamp3Plain) : lamp2IsBagan;
+        if (extractedLamp2Teks && extractedLamp2Teks.teks && !hasLampiran3InWord && !lamp2IsBagan) {
+          lampBagan.aktif = false;
+        } else {
+          if (!lampBagan.judul || lampBagan.judul.startsWith('STRUKTUR TIM KERJA')) {
+            lampBagan.judul = 'STRUKTUR ' + (lampTabel.judul || this.skBuilderDoc.judul_sk || 'TIM KERJA');
+          }
+          lampBagan.aktif = true;
         }
-        lampBagan.aktif = true;
         this.syncBaganFromLampiranTabel(true);
       }
 
@@ -1458,6 +1506,370 @@ window.SkBuilderMixin = {
       }
     },
 
+    // Ekstraksi Lampiran Teks (Lampiran II) dari potongan Word .doc/.docx
+    extractLampiranTeksFromWordSection(lampRaw, htmlText = '') {
+      let sourceLines = [];
+      let rawStr = String(lampRaw || '')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .replace(/\x0b/g, '\n')
+        .replace(/\x07+/g, '\t')
+        .replace(/[\x00-\x08\x0c-\x1f]/g, '');
+
+      // Bila tersedia HTML hasil Mammoth (.docx) yang memuat Lampiran II, ekstrak tag <p>/<li>/<strong>
+      if (htmlText && /Lampiran\s+(?:II|2)\b/i.test(htmlText) && typeof DOMParser !== 'undefined') {
+        try {
+          const dom = new DOMParser().parseFromString(htmlText, 'text/html');
+          const nodes = Array.from(dom.body ? dom.body.querySelectorAll('p, h1, h2, h3, h4, li, tr') : []);
+          let inLamp2 = false;
+          const htmlLines = [];
+          for (const el of nodes) {
+            const tag = el.tagName;
+            if (tag === 'P' && el.closest('li')) continue;
+            const textRaw = (el.textContent || '').replace(/\s+/g, ' ').trim();
+            if (!textRaw) continue;
+            if (!inLamp2) {
+              if (/^Lampiran\s+(?:II|2)\b/i.test(textRaw)) inLamp2 = true;
+              continue;
+            }
+            if (/^Lampiran\s+(?:III|3)\b/i.test(textRaw)) break;
+            if (tag === 'LI') {
+              const parentOl = el.parentElement && el.parentElement.tagName === 'OL';
+              const idxInList = el.parentElement ? Array.from(el.parentElement.children).indexOf(el) + 1 : 1;
+              const prefix = parentOl ? `${idxInList}. ` : '• ';
+              htmlLines.push(prefix + textRaw);
+            } else {
+              htmlLines.push(textRaw);
+            }
+          }
+          if (htmlLines.length > 3) {
+            sourceLines = htmlLines;
+          }
+        } catch (eDom) {}
+      }
+
+      if (sourceLines.length === 0) {
+        const afterTgl = rawStr.split(/Tanggal\s*[:\t]*[^\n]+/i)[1] || rawStr.replace(/^\s*Lampiran\s+(?:II|2)[^\n]*\n*/i, '');
+        sourceLines = afterTgl.split('\n');
+      }
+
+      // Hilangkan blok tanda tangan & tembusan di ekor dokumen
+      const cleaned = [];
+      for (const rawLine of sourceLines) {
+        const ln = String(rawLine || '').replace(/\[SHAPE\]/gi, '').replace(/\s+$/g, '');
+        const trimmed = ln.trim();
+        if (!trimmed) {
+          cleaned.push('');
+          continue;
+        }
+        if (/^(?:Salinan\s+Keputusan\s+ini|Tembusan)\b/i.test(trimmed)) break;
+        if (/^(?:Ketua|Sekretaris)\s*,?\s*$/i.test(trimmed)) break;
+        if (/^Ditetapkan\s+di\b/i.test(trimmed)) break;
+        cleaned.push(ln);
+      }
+
+      // Hapus baris kosong di awal & akhir
+      while (cleaned.length && !cleaned[0].trim()) cleaned.shift();
+      while (cleaned.length && !cleaned[cleaned.length - 1].trim()) cleaned.pop();
+      if (cleaned.length === 0) return null;
+
+      // Pisahkan judul Lampiran (baris ALL-CAPS di awal sebelum sub-bagian / kalimat isi)
+      const titleLines = [];
+      let bodyStartIdx = 0;
+      for (let i = 0; i < cleaned.length; i++) {
+        const t = cleaned[i].trim();
+        if (!t) {
+          if (titleLines.length > 0) {
+            bodyStartIdx = i + 1;
+            break;
+          }
+          continue;
+        }
+        const isAllCaps = /[A-Z]/.test(t) && !/[a-z]/.test(t) && t.length < 90 && !/\t/.test(t) && !/^[A-Z]\.\s+/.test(t);
+        if (isAllCaps && titleLines.length < 4) {
+          titleLines.push(t);
+          bodyStartIdx = i + 1;
+        } else {
+          if (titleLines.length === 0) bodyStartIdx = i;
+          break;
+        }
+      }
+
+      const bodyLines = cleaned.slice(bodyStartIdx);
+      while (bodyLines.length && !bodyLines[0].trim()) bodyLines.shift();
+      while (bodyLines.length && !bodyLines[bodyLines.length - 1].trim()) bodyLines.pop();
+      if (bodyLines.length === 0) return null;
+
+      const hasExplicitSections = bodyLines.some(l => /^\s*[A-Z]\.\s+\S/.test(l));
+      let normalizedBodyLines;
+      if (hasExplicitSections) {
+        normalizedBodyLines = bodyLines.map(l => l.trim() ? l.replace(/^\s+/, '') : '');
+      } else {
+        // Rekonstruksi struktur A./B./C., 1./2., dan • pada .doc yang kehilangan auto-numbering PAPX
+        normalizedBodyLines = [];
+        let secIdx = 0;
+        let inListMode = false;
+        let lastWasKv = false;
+        let listNum = 0;
+        const nextNonEmpty = (fromIdx) => {
+          for (let j = fromIdx + 1; j < bodyLines.length; j++) {
+            const nt = bodyLines[j].trim();
+            if (nt) return nt;
+          }
+          return '';
+        };
+        const isKvLine = (s) => /\t+\s*:\s*\S/.test(s) || /:\s*Rp\.?\s*\d/i.test(s);
+        const isColonIntroLine = (s) => /(?::|sebagai\s+berikut\.?|yang\s+perlu\s+diperhatikan\.?)\s*$/i.test(s) && !isKvLine(s);
+        const isShortHeading = (s) => s.length < 68 && !/[.,;:]$/.test(s) && !/\t/.test(s) && !/^(?:\d+\.|[a-z]\.|[•●\-])\s+/i.test(s);
+
+        for (let i = 0; i < bodyLines.length; i++) {
+          const line = bodyLines[i];
+          const t = line.trim();
+          if (!t) {
+            inListMode = false;
+            lastWasKv = false;
+            if (normalizedBodyLines.length && normalizedBodyLines[normalizedBodyLines.length - 1] !== '') {
+              normalizedBodyLines.push('');
+            }
+            continue;
+          }
+          const nxt = nextNonEmpty(i);
+          const alreadyMarked = /^(?:\d+\.|[a-z]\.|[•●\-])\s+/i.test(t);
+
+          if (!alreadyMarked && isShortHeading(t) && !isKvLine(t)) {
+            if (nxt && isKvLine(nxt)) {
+              normalizedBodyLines.push(`• **${t}**`);
+              inListMode = true;
+              lastWasKv = false;
+              listNum = 0;
+              continue;
+            }
+            if (!inListMode && nxt && !/^[A-Z][^:\t]{2,35}:\s+\S/.test(t)) {
+              const secChar = String.fromCharCode(65 + secIdx);
+              secIdx++;
+              if (normalizedBodyLines.length && normalizedBodyLines[normalizedBodyLines.length - 1] !== '') {
+                normalizedBodyLines.push('');
+              }
+              normalizedBodyLines.push(`${secChar}. ${t}`);
+              inListMode = false;
+              lastWasKv = false;
+              listNum = 0;
+              continue;
+            }
+          }
+
+          if (isKvLine(t)) {
+            listNum++;
+            const kvNorm = t.replace(/\s*\t+\s*:\s*/, '\t: ');
+            normalizedBodyLines.push(alreadyMarked ? kvNorm : `${listNum}. ${kvNorm}`);
+            inListMode = true;
+            lastWasKv = true;
+            continue;
+          }
+
+          if (/^[A-Z][^:\t]{1,35}:\s+\S/.test(t) && !isColonIntroLine(t)) {
+            listNum++;
+            normalizedBodyLines.push(alreadyMarked ? t : `${listNum}. ${t}`);
+            inListMode = true;
+            lastWasKv = false;
+            continue;
+          }
+
+          if (isColonIntroLine(t)) {
+            normalizedBodyLines.push(t);
+            inListMode = true;
+            lastWasKv = false;
+            listNum = 0;
+            continue;
+          }
+
+          if (inListMode && !lastWasKv && !alreadyMarked && t.length < 480 && !/^Dana\s+Sosial\s+tersebut\b/i.test(t)) {
+            listNum++;
+            normalizedBodyLines.push(`${listNum}. ${t}`);
+          } else {
+            inListMode = false;
+            lastWasKv = false;
+            listNum = 0;
+            normalizedBodyLines.push(t);
+          }
+        }
+      }
+
+      const judulFormatted = titleLines.length > 0 ? this.sanitizeSkJudulText(titleLines.join('\n')).toUpperCase() : '';
+      return {
+        judul: judulFormatted,
+        teks: normalizedBodyLines.join('\n').replace(/\n{3,}/g, '\n\n').trim()
+      };
+    },
+
+    parseInlineBoldSegments(text) {
+      const str = String(text === null || text === undefined ? '' : text);
+      if (!str) return [];
+      const parts = str.split(/(\*\*[^*\r\n]+?\*\*)/g);
+      const out = [];
+      parts.forEach((p) => {
+        if (!p) return;
+        if (p.startsWith('**') && p.endsWith('**') && p.length > 4) {
+          out.push({ text: p.slice(2, -2), bold: true });
+        } else {
+          out.push({ text: p, bold: false });
+        }
+      });
+      return out.length > 0 ? out : [{ text: str, bold: false }];
+    },
+
+    parseLampiranTeksBlocks(rawText) {
+      const lines = String(rawText || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+      const blocks = [];
+      let inSection = false;
+      let underBullet = false;
+
+      const stripOuterBold = (s) => {
+        const t = String(s || '').trim();
+        return (t.startsWith('**') && t.endsWith('**') && t.length > 4 && t.indexOf('**', 2) === t.length - 2)
+          ? t.slice(2, -2).trim()
+          : t;
+      };
+
+      const matchKvRow = (line) => {
+        const mTab = line.match(/^(\s*)((?:\d+\.|[a-z]\.|[•●\-])\s+)?(.+?)(?:\t+| {2,}):\s*(.*)$/);
+        if (mTab) return { indentLen: (mTab[1] || '').length, marker: (mTab[2] || '').trim(), label: mTab[3].trim(), value: mTab[4].trim() };
+        const mRp = line.match(/^(\s*)((?:\d+\.|[a-z]\.|[•●\-])\s+)?(.+?)\s*:\s*(Rp\.?\s*[\d.,-]+.*)$/i);
+        if (mRp) return { indentLen: (mRp[1] || '').length, marker: (mRp[2] || '').trim(), label: mRp[3].trim(), value: mRp[4].trim() };
+        return null;
+      };
+
+      const flushKvIfAny = () => {};
+      let activeKvBlock = null;
+
+      lines.forEach((rawLine, idx) => {
+        const trimmed = rawLine.trim();
+        if (!trimmed) {
+          activeKvBlock = null;
+          if (blocks.length > 0 && blocks[blocks.length - 1].type !== 'spacer' && blocks[blocks.length - 1].type !== 'section') {
+            blocks.push({ type: 'spacer' });
+          }
+          return;
+        }
+
+        // 1. Sub-Bab Utama: A. Uraian Jabatan Tim
+        const mSec = trimmed.match(/^(?:\*\*)?([A-Z])\.\s+(.+?)(?:\*\*)?$/);
+        if (mSec) {
+          activeKvBlock = null;
+          inSection = true;
+          underBullet = false;
+          blocks.push({
+            type: 'section',
+            marker: mSec[1] + '.',
+            title: stripOuterBold(mSec[2])
+          });
+          return;
+        }
+
+        // 2. Baris Tabel Nilai / Titik Dua sejajar (: Rp. 100.000,-)
+        const kv = matchKvRow(rawLine);
+        if (kv) {
+          const indentLevel = underBullet ? 2 : (inSection ? 1 : 0);
+          if (!activeKvBlock || activeKvBlock.indent !== indentLevel) {
+            activeKvBlock = { type: 'kv_table', indent: indentLevel, rows: [] };
+            blocks.push(activeKvBlock);
+          }
+          activeKvBlock.rows.push({
+            marker: kv.marker,
+            labelSegments: this.parseInlineBoldSegments(kv.label),
+            valueSegments: this.parseInlineBoldSegments(kv.value)
+          });
+          return;
+        }
+
+        activeKvBlock = null;
+
+        // 3. Bullet Sub-Judul: • Hakim/Pegawai/...
+        const mBullet = rawLine.match(/^(\s*)[•●]\s+(.+)$/);
+        if (mBullet) {
+          underBullet = true;
+          const rawContent = mBullet[2].trim();
+          const hasExplicitBold = /\*\*[^*]+\*\*/.test(rawContent);
+          const nextNonEmpty = lines.slice(idx + 1).find(l => l.trim() !== '') || '';
+          const nextIsSubList = /^\s*(?:\d+\.|[a-z]\.)\s+/.test(nextNonEmpty) || Boolean(matchKvRow(nextNonEmpty));
+          const normalizedContent = (!hasExplicitBold && nextIsSubList) ? `**${rawContent}**` : rawContent;
+          blocks.push({
+            type: 'bullet',
+            indent: inSection ? 1 : 0,
+            segments: this.parseInlineBoldSegments(normalizedContent)
+          });
+          return;
+        }
+
+        // 4. Item Bernomor / Abjad: 1. ... atau a. ...
+        const mList = rawLine.match(/^(\s*)(\d+\.|[a-z]\.)\s+(.+)$/);
+        if (mList) {
+          const isAlpha = /^[a-z]\.$/.test(mList[2]);
+          const hasLeadingSpace = (mList[1] || '').length >= 2;
+          const indentLevel = (underBullet || isAlpha || hasLeadingSpace) ? 2 : (inSection ? 1 : 0);
+          blocks.push({
+            type: 'list',
+            marker: mList[2],
+            indent: indentLevel,
+            segments: this.parseInlineBoldSegments(mList[3].trim())
+          });
+          return;
+        }
+
+        // 5. Paragraf Narasi Biasa
+        underBullet = false;
+        blocks.push({
+          type: 'paragraph',
+          indent: inSection ? 1 : 0,
+          segments: this.parseInlineBoldSegments(trimmed)
+        });
+      });
+
+      while (blocks.length && blocks[blocks.length - 1].type === 'spacer') blocks.pop();
+      flushKvIfAny();
+      return blocks;
+    },
+
+    renderLampiranTeksHtml(rawText) {
+      const blocks = this.parseLampiranTeksBlocks(rawText);
+      const esc = (v) => this.escapeHtmlSkClient(v);
+      const renderSegs = (segs) => (segs || []).map(s => s.bold ? `<strong>${esc(s.text)}</strong>` : esc(s.text)).join('');
+
+      if (!blocks.length) {
+        return `<div style="font-size:10.5pt;line-height:1.5;">${esc(rawText || 'Belum ada uraian tugas tertulis.')}</div>`;
+      }
+
+      const indentMargin = (lvl) => (lvl === 2 ? '32pt' : (lvl === 1 ? '16pt' : '0'));
+      let html = '<div style="font-size:10.5pt;line-height:1.45;">';
+      blocks.forEach((b) => {
+        if (b.type === 'spacer') {
+          html += '<div style="height:6pt;"></div>';
+        } else if (b.type === 'section') {
+          html += `<table style="width:100%;border-collapse:collapse;margin-top:8pt;margin-bottom:2pt;page-break-inside:avoid;"><tr><td style="width:16pt;font-weight:bold;vertical-align:top;">${esc(b.marker)}</td><td style="font-weight:bold;vertical-align:top;">${esc(b.title)}</td></tr></table>`;
+        } else if (b.type === 'bullet') {
+          html += `<table style="width:100%;border-collapse:collapse;margin-top:4pt;margin-bottom:2pt;margin-left:${indentMargin(b.indent)};width:calc(100% - ${indentMargin(b.indent)});"><tr><td style="width:13pt;vertical-align:top;font-weight:bold;">&bull;</td><td style="vertical-align:top;text-align:justify;">${renderSegs(b.segments)}</td></tr></table>`;
+        } else if (b.type === 'list') {
+          html += `<table style="width:100%;border-collapse:collapse;margin-bottom:1.5pt;margin-left:${indentMargin(b.indent)};width:calc(100% - ${indentMargin(b.indent)});"><tr><td style="width:16pt;vertical-align:top;">${esc(b.marker)}</td><td style="vertical-align:top;text-align:justify;">${renderSegs(b.segments)}</td></tr></table>`;
+        } else if (b.type === 'kv_table') {
+          const ml = indentMargin(b.indent);
+          html += `<table style="width:calc(100% - ${ml});margin-left:${ml};border-collapse:collapse;margin-top:2pt;margin-bottom:3pt;">`;
+          b.rows.forEach((r) => {
+            html += `<tr style="page-break-inside:avoid;">` +
+              (r.marker ? `<td style="width:16pt;vertical-align:top;">${esc(r.marker)}</td>` : '') +
+              `<td style="width:52%;vertical-align:top;padding-right:6pt;">${renderSegs(r.labelSegments)}</td>` +
+              `<td style="width:10pt;vertical-align:top;text-align:center;">:</td>` +
+              `<td style="vertical-align:top;white-space:nowrap;">${renderSegs(r.valueSegments)}</td>` +
+            `</tr>`;
+          });
+          html += '</table>';
+        } else if (b.type === 'paragraph') {
+          html += `<div style="margin-left:${indentMargin(b.indent)};margin-bottom:3pt;text-align:justify;">${renderSegs(b.segments)}</div>`;
+        }
+      });
+      html += '</div>';
+      return html;
+    },
+
     // Format Cepat Editor Teks (Lampiran II)
     insertJobdescTemplate() {
       if (!this.currentLampiran || this.currentLampiran.tipe !== 'teks') return;
@@ -1467,10 +1879,26 @@ window.SkBuilderMixin = {
 
     insertTextBullet(type) {
       if (!this.currentLampiran || this.currentLampiran.tipe !== 'teks') return;
-      let bullet = "• ";
+      const cur = String(this.currentLampiran.data || '');
+      if (type === 'section') {
+        const matches = cur.match(/(?:^|\n)\s*([A-Z])\.\s+/g) || [];
+        const nextChar = String.fromCharCode(65 + Math.min(matches.length, 25));
+        this.currentLampiran.data = cur ? `${cur.replace(/\s+$/, '')}\n\n${nextChar}. Judul Bagian` : `${nextChar}. Judul Bagian`;
+        return;
+      }
+      if (type === 'kv') {
+        this.currentLampiran.data = cur ? `${cur.replace(/\s+$/, '')}\n1. Uraian\t: Rp. 0,-` : `1. Uraian\t: Rp. 0,-`;
+        return;
+      }
+      if (type === 'bold') {
+        this.currentLampiran.data = cur ? `${cur} **teks tebal**` : `**teks tebal**`;
+        return;
+      }
+      let bullet = "• **Sub Judul**";
       if (type === 'number') bullet = "1. ";
       if (type === 'alpha') bullet = "a. ";
-      this.currentLampiran.data = (this.currentLampiran.data || '') + "\n" + bullet;
+      if (type === 'bullet') bullet = "• **Sub Judul**";
+      this.currentLampiran.data = cur ? (cur.replace(/\s+$/, '') + "\n" + bullet) : bullet;
     },
 
     toRoman(num) {
@@ -1597,15 +2025,16 @@ window.SkBuilderMixin = {
             : `<tr><td colspan="${lamp.show_extra_col ? 5 : 4}" style="text-align:center;font-style:italic;">Belum ada anggota tim terdaftar.</td></tr>`;
           inner += '</tbody></table>';
         } else if (lamp.tipe === 'teks') {
-          inner = `<div style="font-size:10.5pt;line-height:1.5;text-align:justify;">${esc(lamp.data || '').replace(/\n/g, '<br>')}</div>`;
+          inner = this.renderLampiranTeksHtml(lamp.data || 'Belum ada uraian tugas tertulis.');
         } else if (lamp.tipe === 'bagan_struktur') {
           inner = renderBaganHtml(lamp.data);
         }
 
+        const lampJudulHtml = this.splitSkJudulLines(lamp.judul || '').map(line => esc(line)).join('<br>');
         const lampTtd = `<table style="width:100%;border-collapse:collapse;margin-top:38pt;page-break-inside:avoid;"><tr><td></td><td style="width:245px;"><div style="font-weight:bold;">${esc(jabTtd)}</div><div style="height:60pt;"></div><div style="font-weight:bold;">${esc(namaTtd)}</div>${ttdNipHtml}</td></tr></table>`;
         const lampInner =
           `<table style="width:100%;border-collapse:collapse;margin-bottom:0;"><tr><td></td><td style="width:320px;vertical-align:top;"><div style="font-size:11pt;font-weight:bold;line-height:1.3;">Lampiran ${this.toRoman(idx + 1)}</div><div style="font-size:9pt;line-height:1.35;">Keputusan ${esc(issuer.title)}</div><table style="width:100%;border-collapse:collapse;margin-top:1px;font-size:9pt;line-height:1.35;"><tr><td style="width:56px;white-space:nowrap;vertical-align:top;">Nomor</td><td style="width:10px;text-align:center;vertical-align:top;">:</td><td style="vertical-align:top;">${esc(noSkStr)}</td></tr><tr><td style="white-space:nowrap;vertical-align:top;">Tanggal</td><td style="text-align:center;vertical-align:top;">:</td><td style="vertical-align:top;">${esc(tglIndo)}</td></tr></table></td></tr></table>` +
-          `<div style="text-align:center;font-weight:bold;text-transform:uppercase;font-size:11pt;margin:28pt auto 15pt auto;">${esc(lamp.judul || '')}</div>` +
+          `<div style="text-align:center;font-weight:bold;text-transform:uppercase;font-size:11pt;margin:28pt auto 15pt auto;line-height:1.35;">${lampJudulHtml}</div>` +
           inner + lampTtd;
         lampHtml += brk + wrapSheet(lampInner, isLs ? 'sk-page-landscape' : 'sk-page-portrait', 'page-break-before:always;');
       });

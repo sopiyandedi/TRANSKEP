@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.40'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.40'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.41'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.41'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5237,6 +5237,126 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'Pratinjau Smart SK Studio wajib menampilkan label Menetapkan/Diktum non-bold, isi Menetapkan tetap font-bold uppercase, & inline-block border-b pada titi mangsa'
     );
     console.log('[PASS] Tahap 192 & 193 Non-bold label Menetapkan/Diktum, bold isi Menetapkan & garis bawah tanggal presisi fit huruf verified.');
+
+    // =========================================================================
+    // TAHAP 194: SMART IMPORT & FORMAT PRESISI LAMPIRAN II TEKS URAIAN TUGAS
+    // =========================================================================
+    const rawDansosDoc = [
+      'KETUA PENGADILAN AGAMA INDRAMAYU',
+      'KEPUTUSAN KETUA PENGADILAN AGAMA INDRAMAYU',
+      'Nomor : 901/KPA.W10-A2/SK.KP5.8/IX/2026',
+      'TENTANG',
+      'TIM PENGELOLA DANA SOSIAL PEGAWAI PADA PENGADILAN AGAMA INDRAMAYU',
+      'KETUA PENGADILAN AGAMA INDRAMAYU',
+      'Menimbang : a. bahwa untuk kebersamaan;',
+      'Mengingat : 1. UU No. 7 Tahun 1989;',
+      'MEMUTUSKAN :',
+      'Menetapkan : KEPUTUSAN KETUA PENGADILAN AGAMA INDRAMAYU.',
+      'KESATU : Membentuk Tim Pengelola Dana Sosial sebagaimana tercantum dalam Lampiran I;',
+      'KEDUA : Rincian tugas sebagaimana tercantum dalam Lampiran II keputusan ini;',
+      'Ditetapkan di : Indramayu',
+      'Pada Tanggal : 8 September 2026',
+      'Ketua,',
+      'Zulkifli',
+      '',
+      'Lampiran I',
+      'Keputusan Ketua Pengadilan Agama Indramayu',
+      'Nomor : 901/KPA.W10-A2/SK.KP5.8/IX/2026',
+      'Tanggal : 8 September 2026',
+      'SUSUNAN TIM PENGELOLA DANA SOSIAL\x0bPADA PENGADILAN AGAMA INDRAMAYU',
+      'No.\x07Nama\x07Jabatan\x07Kedudukan dalam TIM\x07\x071.\x07H. Zulkifli, S.Ag., S.H., M.H.\x07Ketua\x07Penanggung Jawab\x07\x07',
+      '',
+      'Lampiran II',
+      'Keputusan Ketua Pengadilan Agama Indramayu',
+      'Nomor : 901/KPA.W10-A2/SK.KP5.8/IX/2026',
+      'Tanggal : 8 September 2026',
+      'URAIAN TUGAS DAN TATA KELOLA',
+      'TIM PENGELOLA DANA SOSIAL PEGAWAIPADA PENGADILAN AGAMA INDRAMAYU',
+      '',
+      'Uraian Jabatan Tim',
+      'Pembina / Penasihat: Memberikan arahan dan pengawasan makro;',
+      'Ketua Tim Pengelola: Memimpin pelaksanaan program kerja tim;',
+      '',
+      'Sumber Dana',
+      'Dana Sosial digalang dengan besaran sebagai berikut.',
+      'Ketua dan Wakil Ketua\t: Rp.100.000,-',
+      'Hakim, Panitera dan Sekretaris\t: Rp.  75.000,-',
+      'Dana Sosial tersebut dipungut setiap bulan melalui system payroll.',
+      '',
+      'Aturan Pendistribusian',
+      'Pendistribusian diatur sebagai berikut.',
+      'Hakim/Pegawai/Isteri/Suami dan Anak Hakim/Anak Pegawai',
+      'Pegawai meninggal dunia\t: Rp1.000.000,-',
+      'Sakit dirawat di Rumah Sakit\t: Rp750.000,-',
+      'Ketua,',
+      'Zulkifli'
+    ].join('\n');
+
+    ctxB180.resetSkBuilderDoc();
+    ctxB180.parseAndApplySkWordData(rawDansosDoc, '', 'SK-Pengelolaan-Dansos.doc');
+    const lTabel194 = ctxB180.skBuilderDoc.lampiran.find(l => l.tipe === 'tabel');
+    const lTeks194 = ctxB180.skBuilderDoc.lampiran.find(l => l.tipe === 'teks');
+    const lBagan194 = ctxB180.skBuilderDoc.lampiran.find(l => l.tipe === 'bagan_struktur');
+    assert.ok(lTabel194 && lTabel194.data.length === 1 && lTabel194.judul.includes('PADA PENGADILAN AGAMA INDRAMAYU'), 'Import Word wajib mengekstrak tabel Lampiran I dengan benar');
+    assert.ok(lTeks194 && lTeks194.aktif === true, 'Import Word dengan Lampiran II bertipe teks wajib mengaktifkan Lampiran II (aktif=true)');
+    assert.ok(lBagan194 && lBagan194.aktif === false, 'Import Word tanpa Lampiran III/Bagan wajib menonaktifkan Lampiran Bagan agar penomoran tepat Lampiran I & II');
+    assert.ok(lTeks194.judul.includes('URAIAN TUGAS DAN TATA KELOLA') && lTeks194.judul.includes('PEGAWAI PADA PENGADILAN AGAMA INDRAMAYU'), 'Judul Lampiran II teks wajib terekstrak rapi dan memisahkan PEGAWAIPADA');
+    assert.deepStrictEqual(
+      Array.from(ctxB180.splitSkJudulLines(lTeks194.judul)),
+      ['URAIAN TUGAS DAN TATA KELOLA', 'TIM PENGELOLA DANA SOSIAL PEGAWAI', 'PADA PENGADILAN AGAMA INDRAMAYU'],
+      'splitSkJudulLines wajib memecah judul Lampiran II menjadi 3 baris presisi'
+    );
+    assert.ok(
+      lTeks194.data.includes('A. Uraian Jabatan Tim') &&
+      lTeks194.data.includes('B. Sumber Dana') &&
+      lTeks194.data.includes('C. Aturan Pendistribusian') &&
+      lTeks194.data.includes('• **Hakim/Pegawai/Isteri/Suami dan Anak Hakim/Anak Pegawai**') &&
+      lTeks194.data.includes('Rp.100.000,-'),
+      'Ekstraksi Lampiran II teks wajib merekonstruksi A./B./C., sub-poin bullet bold, dan daftar nominal Rp'
+    );
+
+    const blocks194 = ctxB180.parseLampiranTeksBlocks(lTeks194.data + '\n1. Uji XSS <script>alert(1)</script>\t: **Rp50.000,-**');
+    assert.ok(blocks194.some(b => b.type === 'section' && b.marker === 'A.'), 'parseLampiranTeksBlocks wajib mengenali blok section');
+    assert.ok(blocks194.some(b => b.type === 'bullet'), 'parseLampiranTeksBlocks wajib mengenali blok bullet');
+    assert.ok(blocks194.some(b => b.type === 'kv_table' && b.rows.some(r => r.valueSegments.some(s => s.bold && s.text.includes('Rp50.000')))), 'parseLampiranTeksBlocks wajib mengenali kv_table sejajar dan inline bold');
+
+    const printHtml194 = ctxB180.buildSkPrintableHtml({ mode: 'print' });
+    assert.ok(
+      printHtml194.includes('Lampiran II') &&
+      printHtml194.includes('<td style="width:16pt;font-weight:bold;vertical-align:top;">A.</td>') &&
+      printHtml194.includes('<td style="width:10pt;vertical-align:top;text-align:center;">:</td>') &&
+      printHtml194.includes('Rp.100.000,-') &&
+      !printHtml194.includes('Lampiran III'),
+      'Cetak SK wajib merender Lampiran II terstruktur dengan titik dua sejajar dan tanpa Lampiran III saat bagan nonaktif'
+    );
+
+    const htmlXssCheck194 = ctxB180.renderLampiranTeksHtml('A. Bagian <img src=x onerror=alert(1)>\n1. Item\t: **Rp10.000,-** <script>bad()</script>');
+    assert.ok(!htmlXssCheck194.includes('<script>') && !htmlXssCheck194.includes('<img src=x') && htmlXssCheck194.includes('<strong>Rp10.000,-</strong>'),
+      'renderLampiranTeksHtml wajib melakukan HTML escaping anti-XSS serta merender **bold** sebagai <strong>');
+
+    const pdfDoc194 = JSON.parse(JSON.stringify(ctxB180.skBuilderDoc));
+    const serverPdfHtml194 = skPdfCompSb180.buildSkLegalHtml_(pdfDoc194, { logoSrc: '' });
+    assert.ok(
+      serverPdfHtml194.includes('Lampiran II') &&
+      serverPdfHtml194.includes('<td style="width: 16pt; font-weight: bold; vertical-align: top;">A.</td>') &&
+      serverPdfHtml194.includes('<td style="width: 10pt; vertical-align: top; text-align: center;">:</td>') &&
+      serverPdfHtml194.includes('URAIAN TUGAS DAN TATA KELOLA<br>TIM PENGELOLA DANA SOSIAL PEGAWAI<br>PADA PENGADILAN AGAMA INDRAMAYU') &&
+      !serverPdfHtml194.includes('Lampiran III'),
+      'Compiler PDF server wajib merender Lampiran II terstruktur, judul Lampiran multi-baris, dan menyembunyikan Lampiran III bila nonaktif'
+    );
+
+    const skBuilderHtml194 = fs.readFileSync(path.join(repoRoot158, 'modules/sk/view_sk_builder.html'), 'utf8');
+    assert.ok(
+      !skBuilderHtml194.includes('v-html') &&
+      skBuilderHtml194.includes("insertTextBullet('section')") &&
+      skBuilderHtml194.includes("insertTextBullet('bullet')") &&
+      skBuilderHtml194.includes("insertTextBullet('kv')") &&
+      skBuilderHtml194.includes("insertTextBullet('bold')") &&
+      skBuilderHtml194.includes('parseLampiranTeksBlocks(') &&
+      skBuilderHtml194.includes('splitSkJudulLines(lamp.judul'),
+      'view_sk_builder.html wajib bebas v-html, memiliki tombol cepat A./•/:/B, dan merender Pratinjau Lampiran II via parseLampiranTeksBlocks'
+    );
+    console.log('[PASS] Tahap 194 Smart Import & Format Presisi Lampiran II Teks Uraian Tugas verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

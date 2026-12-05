@@ -150,14 +150,190 @@ function sanitizeSkJudulPdf_(val) {
 function formatSkJudulHtmlPdf_(val) {
   const clean = sanitizeSkJudulPdf_(val || '');
   if (!clean) return escapeHtmlSkPdf_('[JUDUL KEPUTUSAN]');
-  let lines;
-  if (clean.indexOf('\n') !== -1) {
-    lines = clean.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
-  } else {
-    const m = clean.match(/^(.*\S)\s+((?:PADA|DI\s+LINGKUNGAN|DI)\s+PENGADILAN\s+AGAMA.*)$/i);
-    lines = (m && m[1] && m[2]) ? [m[1].trim(), m[2].trim()] : [clean];
-  }
+  const rawLines = (clean.indexOf('\n') !== -1)
+    ? clean.split('\n').map(function (l) { return l.trim(); }).filter(Boolean)
+    : [clean];
+  const lines = [];
+  rawLines.forEach(function (ln) {
+    const m = ln.match(/^(.*\S)\s+((?:PADA|DI\s+LINGKUNGAN|DI)\s+PENGADILAN\s+AGAMA.*)$/i);
+    if (m && m[1] && m[2]) {
+      lines.push(m[1].trim(), m[2].trim());
+    } else {
+      lines.push(ln);
+    }
+  });
   return lines.map(escapeHtmlSkPdf_).join('<br>');
+}
+
+function parseInlineBoldSegsPdf_(text) {
+  const str = String(text === null || text === undefined ? '' : text);
+  if (!str) return [];
+  const parts = str.split(/(\*\*[^*\r\n]+?\*\*)/g);
+  const out = [];
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i];
+    if (!p) continue;
+    if (p.indexOf('**') === 0 && p.lastIndexOf('**') === p.length - 2 && p.length > 4) {
+      out.push({ text: p.slice(2, -2), bold: true });
+    } else {
+      out.push({ text: p, bold: false });
+    }
+  }
+  return out.length > 0 ? out : [{ text: str, bold: false }];
+}
+
+function renderSkLampiranTeksPdf_(rawText) {
+  const lines = String(rawText || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  const blocks = [];
+  let inSection = false;
+  let underBullet = false;
+  let activeKvBlock = null;
+
+  const stripOuterBold = function (s) {
+    const t = String(s || '').trim();
+    return (t.indexOf('**') === 0 && t.lastIndexOf('**') === t.length - 2 && t.length > 4 && t.indexOf('**', 2) === t.length - 2)
+      ? t.slice(2, -2).trim()
+      : t;
+  };
+
+  const matchKvRow = function (line) {
+    const mTab = line.match(/^(\s*)((?:\d+\.|[a-z]\.|[•●\-])\s+)?(.+?)(?:\t+| {2,}):\s*(.*)$/);
+    if (mTab) return { marker: (mTab[2] || '').trim(), label: mTab[3].trim(), value: mTab[4].trim() };
+    const mRp = line.match(/^(\s*)((?:\d+\.|[a-z]\.|[•●\-])\s+)?(.+?)\s*:\s*(Rp\.?\s*[\d.,-]+.*)$/i);
+    if (mRp) return { marker: (mRp[2] || '').trim(), label: mRp[3].trim(), value: mRp[4].trim() };
+    return null;
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i];
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      activeKvBlock = null;
+      if (blocks.length > 0 && blocks[blocks.length - 1].type !== 'spacer' && blocks[blocks.length - 1].type !== 'section') {
+        blocks.push({ type: 'spacer' });
+      }
+      continue;
+    }
+
+    const mSec = trimmed.match(/^(?:\*\*)?([A-Z])\.\s+(.+?)(?:\*\*)?$/);
+    if (mSec) {
+      activeKvBlock = null;
+      inSection = true;
+      underBullet = false;
+      blocks.push({ type: 'section', marker: mSec[1] + '.', title: stripOuterBold(mSec[2]) });
+      continue;
+    }
+
+    const kv = matchKvRow(rawLine);
+    if (kv) {
+      const indentLevel = underBullet ? 2 : (inSection ? 1 : 0);
+      if (!activeKvBlock || activeKvBlock.indent !== indentLevel) {
+        activeKvBlock = { type: 'kv_table', indent: indentLevel, rows: [] };
+        blocks.push(activeKvBlock);
+      }
+      activeKvBlock.rows.push({
+        marker: kv.marker,
+        labelSegments: parseInlineBoldSegsPdf_(kv.label),
+        valueSegments: parseInlineBoldSegsPdf_(kv.value)
+      });
+      continue;
+    }
+
+    activeKvBlock = null;
+
+    const mBullet = rawLine.match(/^(\s*)[•●]\s+(.+)$/);
+    if (mBullet) {
+      underBullet = true;
+      const rawContent = mBullet[2].trim();
+      const hasExplicitBold = /\*\*[^*]+\*\*/.test(rawContent);
+      let nextNonEmpty = '';
+      for (let j = i + 1; j < lines.length; j++) {
+        if (lines[j].trim() !== '') { nextNonEmpty = lines[j]; break; }
+      }
+      const nextIsSubList = /^\s*(?:\d+\.|[a-z]\.)\s+/.test(nextNonEmpty) || Boolean(matchKvRow(nextNonEmpty));
+      const normalizedContent = (!hasExplicitBold && nextIsSubList) ? ('**' + rawContent + '**') : rawContent;
+      blocks.push({
+        type: 'bullet',
+        indent: inSection ? 1 : 0,
+        segments: parseInlineBoldSegsPdf_(normalizedContent)
+      });
+      continue;
+    }
+
+    const mList = rawLine.match(/^(\s*)(\d+\.|[a-z]\.)\s+(.+)$/);
+    if (mList) {
+      const isAlpha = /^[a-z]\.$/.test(mList[2]);
+      const hasLeadingSpace = (mList[1] || '').length >= 2;
+      const indentLevel = (underBullet || isAlpha || hasLeadingSpace) ? 2 : (inSection ? 1 : 0);
+      blocks.push({
+        type: 'list',
+        marker: mList[2],
+        indent: indentLevel,
+        segments: parseInlineBoldSegsPdf_(mList[3].trim())
+      });
+      continue;
+    }
+
+    underBullet = false;
+    blocks.push({
+      type: 'paragraph',
+      indent: inSection ? 1 : 0,
+      segments: parseInlineBoldSegsPdf_(trimmed)
+    });
+  }
+
+  while (blocks.length && blocks[blocks.length - 1].type === 'spacer') blocks.pop();
+
+  const renderSegs = function (segs) {
+    return (segs || []).map(function (s) {
+      return s.bold ? ('<strong>' + escapeHtmlSkPdf_(s.text) + '</strong>') : escapeHtmlSkPdf_(s.text);
+    }).join('');
+  };
+
+  if (!blocks.length) {
+    return '<div style="font-size: 10.5pt; line-height: 1.5; text-align: justify; margin-top: 8px;">' + escapeHtmlSkPdf_(rawText || 'Belum ada uraian tugas tertulis.') + '</div>';
+  }
+
+  const indentMargin = function (lvl) { return lvl === 2 ? '32pt' : (lvl === 1 ? '16pt' : '0'); };
+  let html = '<div style="font-size: 10.5pt; line-height: 1.45; margin-top: 8px;">';
+  blocks.forEach(function (b) {
+    if (b.type === 'spacer') {
+      html += '<div style="height: 6pt;"></div>';
+    } else if (b.type === 'section') {
+      html += '<table style="width: 100%; border-collapse: collapse; margin-top: 8pt; margin-bottom: 2pt; page-break-inside: avoid;"><tr>' +
+        '<td style="width: 16pt; font-weight: bold; vertical-align: top;">' + escapeHtmlSkPdf_(b.marker) + '</td>' +
+        '<td style="font-weight: bold; vertical-align: top;">' + escapeHtmlSkPdf_(b.title) + '</td>' +
+      '</tr></table>';
+    } else if (b.type === 'bullet') {
+      const ml = indentMargin(b.indent);
+      html += '<table style="width: calc(100% - ' + ml + '); margin-left: ' + ml + '; border-collapse: collapse; margin-top: 4pt; margin-bottom: 2pt;"><tr>' +
+        '<td style="width: 13pt; font-weight: bold; vertical-align: top;">&bull;</td>' +
+        '<td style="vertical-align: top; text-align: justify;">' + renderSegs(b.segments) + '</td>' +
+      '</tr></table>';
+    } else if (b.type === 'list') {
+      const ml = indentMargin(b.indent);
+      html += '<table style="width: calc(100% - ' + ml + '); margin-left: ' + ml + '; border-collapse: collapse; margin-bottom: 1.5pt;"><tr>' +
+        '<td style="width: 16pt; vertical-align: top;">' + escapeHtmlSkPdf_(b.marker) + '</td>' +
+        '<td style="vertical-align: top; text-align: justify;">' + renderSegs(b.segments) + '</td>' +
+      '</tr></table>';
+    } else if (b.type === 'kv_table') {
+      const ml = indentMargin(b.indent);
+      html += '<table style="width: calc(100% - ' + ml + '); margin-left: ' + ml + '; border-collapse: collapse; margin-top: 2pt; margin-bottom: 3pt;">';
+      b.rows.forEach(function (r) {
+        html += '<tr style="page-break-inside: avoid;">' +
+          (r.marker ? ('<td style="width: 16pt; vertical-align: top;">' + escapeHtmlSkPdf_(r.marker) + '</td>') : '') +
+          '<td style="width: 52%; vertical-align: top; padding-right: 6pt;">' + renderSegs(r.labelSegments) + '</td>' +
+          '<td style="width: 10pt; vertical-align: top; text-align: center;">:</td>' +
+          '<td style="vertical-align: top; white-space: nowrap;">' + renderSegs(r.valueSegments) + '</td>' +
+        '</tr>';
+      });
+      html += '</table>';
+    } else if (b.type === 'paragraph') {
+      html += '<div style="margin-left: ' + indentMargin(b.indent) + '; margin-bottom: 3pt; text-align: justify;">' + renderSegs(b.segments) + '</div>';
+    }
+  });
+  html += '</div>';
+  return html;
 }
 
 function renderSkLampiranBaganPdf_(data) {
@@ -385,8 +561,7 @@ function buildSkLegalHtml_(skDoc, opts) {
       }
       bodyHtml += '</tbody></table>';
     } else if (lamp.tipe === 'teks') {
-      const textHtml = escapeHtmlSkPdf_(lamp.data || 'Belum ada uraian tugas tertulis.').replace(/\n/g, '<br>');
-      bodyHtml += '<div style="font-size: 10.5pt; line-height: 1.5; text-align: justify; margin-top: 8px;">' + textHtml + '</div>';
+      bodyHtml += renderSkLampiranTeksPdf_(lamp.data || 'Belum ada uraian tugas tertulis.');
     } else if (lamp.tipe === 'bagan_struktur') {
       bodyHtml += renderSkLampiranBaganPdf_(lamp.data);
     }
@@ -417,7 +592,7 @@ function buildSkLegalHtml_(skDoc, opts) {
           '</td>' +
         '</tr>' +
       '</table>' +
-      '<div style="text-align: center; font-weight: bold; text-transform: uppercase; font-size: 11pt; margin: 28pt auto 15pt auto; max-width: 92%; line-height: 1.35;">' + escapeHtmlSkPdf_(lamp.judul || '') + '</div>' +
+      '<div style="text-align: center; font-weight: bold; text-transform: uppercase; font-size: 11pt; margin: 28pt auto 15pt auto; max-width: 92%; line-height: 1.35;">' + formatSkJudulHtmlPdf_(lamp.judul || '') + '</div>' +
       bodyHtml +
       lampTtd +
     '</div>';
