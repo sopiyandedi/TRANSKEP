@@ -7599,3 +7599,18 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   - **Judul Rapi 2 Baris & Perbaikan `PEGAWAIPADA`:** Menambahkan `sanitizeSkJudulText`, `splitSkJudulLines`, & `computedJudulSkLines` (serta padanannya di server `sanitizeSkJudulPdf_` & `formatSkJudulHtmlPdf_`) untuk memisahkan kata `PADA` yang menempel dan memecah baris secara otomatis tepat sebelum frasa `PADA PENGADILAN AGAMA ...`.
   - **Ukuran Font Header Lampiran:** Menetapkan `Lampiran I` ukuran **`11pt` bold** dan baris `Keputusan ...`, `Nomor`, serta `Tanggal` ukuran **`9pt`** di pratinjau, cetak Chrome/Word, dan compiler PDF server.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah verifikasi Tahap 188 & bump versi 3-titik PWA ke **`v3.9.35`**.
+
+
+---
+
+## REVISI TAHAP 189: CLEAN `@page` MARGIN BOX, LOGO 25x30.5MM, MARGIN 6MM/7MM, 1 ENTER TENTANG, GARIS TITI MANGSA & HAPUS NIP KETUA (`v3.9.36`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js), [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html), [`css/sk_builder.css`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/css/sk_builder.css), & [`sk/sk_pdf_compiler.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sk/sk_pdf_compiler.js):
+  - **Clean `@page` Suppression Tag Chrome:** Menghapus `!important` pada `@page margin` (pakai `margin: 0;` standar CSS Paged Media) serta mengganti margin boxes menjadi `content: "";` agar Chrome tidak menolak deskriptor `@page` maupun memunculkan header/footer bawaan.
+  - **Logo Diperbesar:** Memperbesar logo hitam putih cetak & PDF server dari `21mm × 25.5mm` menjadi **`25mm × 30.5mm`** (pratinjau `96px × 116px`).
+  - **Margin Atas/Bawah Lebih Rapat:** Mengurangi `.sk-sheet-top` / `.sk-sheet-bottom` cetak menjadi **`6mm`** (Word & compiler PDF server **`7mm`** atas/bawah, padding pratinjau `1rem 2.25rem`).
+  - **1 Enter Nomor SK → `TENTANG`:** Mengurangi `margin-top` pada kata `TENTANG` dari `28pt` menjadi **`15pt`**.
+  - **Titi Mangsa & Hapus NIP Ketua:** Menambahkan garis bawah solid (`border-bottom: 1px solid #000`) tepat di bawah baris `Pada tanggal`, mendekatkan baris jabatan `Ketua,` ke garis atas (`margin-top: 4pt`), serta menyembunyikan baris `NIP.` ketika penandatangan adalah **Ketua** (`computedShowTtdNip` / `showTtdNip`).
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah verifikasi Tahap 189 & bump versi 3-titik PWA ke **`v3.9.36`**.

@@ -249,11 +249,13 @@ function buildSkLegalHtml_(skDoc, opts) {
   const jabTtd = sanitizeSkFieldPdf_(pjTtd.jabatan, 'jabatan', issuer.jabatanTtd || 'Ketua,');
   const namaTtd = String(pjTtd.nama || '-').trim();
   const nipTtd = String(pjTtd.nip || '').trim();
+  const showTtdNip = issuer.kode !== 'ketua' && !/^ketua\b/i.test(jabTtd);
+  const ttdNipHtml = (showTtdNip && nipTtd) ? ('<div style="font-size: 10pt;">NIP. ' + escapeHtmlSkPdf_(nipTtd) + '</div>') : '';
 
   const logoSrc = options.logoSrc !== undefined ? options.logoSrc : getSkLogoDataUriPdf_();
   const logoHtml = logoSrc
-    ? '<img src="' + escapeHtmlSkPdf_(logoSrc) + '" alt="Logo" style="width: 21mm; height: 25.5mm; object-fit: contain; display: block; margin: 0 auto;" />'
-    : '<div style="width: 21mm; height: 25.5mm; border: 1.5px solid #000; text-align: center; line-height: 25.5mm; font-weight: bold; font-size: 9pt; margin: 0 auto;">PA-IMY</div>';
+    ? '<img src="' + escapeHtmlSkPdf_(logoSrc) + '" alt="Logo" style="width: 25mm; height: 30.5mm; object-fit: contain; display: block; margin: 0 auto;" />'
+    : '<div style="width: 25mm; height: 30.5mm; border: 1.5px solid #000; text-align: center; line-height: 30.5mm; font-weight: bold; font-size: 9pt; margin: 0 auto;">PA-IMY</div>';
 
   const renderBulletItems = function (arr, mode) {
     const list = Array.isArray(arr) ? arr.filter(function (x) { return String(x || '').trim() !== ''; }) : [];
@@ -322,14 +324,16 @@ function buildSkLegalHtml_(skDoc, opts) {
     '<tr>' +
       '<td></td>' +
       '<td style="width: 270px; vertical-align: top;">' +
-        '<table style="width: 100%; border-collapse: collapse;">' +
-          '<tr><td style="width: 105px; white-space: nowrap; vertical-align: top; padding: 1px 0;">Ditetapkan di</td><td style="width: 12px; text-align: center; vertical-align: top; padding: 1px 0;">:</td><td style="vertical-align: top; padding: 1px 0;">' + escapeHtmlSkPdf_(tempatSk) + '</td></tr>' +
-          '<tr><td style="white-space: nowrap; vertical-align: top; padding: 1px 0;">Pada tanggal</td><td style="text-align: center; vertical-align: top; padding: 1px 0;">:</td><td style="vertical-align: top; padding: 1px 0;">' + escapeHtmlSkPdf_(tglIndo) + '</td></tr>' +
-        '</table>' +
-        '<div style="font-weight: bold; margin-top: 15pt;">' + escapeHtmlSkPdf_(jabTtd) + '</div>' +
+        '<div style="border-bottom: 1px solid #000; padding-bottom: 4px;">' +
+          '<table style="width: 100%; border-collapse: collapse;">' +
+            '<tr><td style="width: 105px; white-space: nowrap; vertical-align: top; padding: 1px 0;">Ditetapkan di</td><td style="width: 12px; text-align: center; vertical-align: top; padding: 1px 0;">:</td><td style="vertical-align: top; padding: 1px 0;">' + escapeHtmlSkPdf_(tempatSk) + '</td></tr>' +
+            '<tr><td style="white-space: nowrap; vertical-align: top; padding: 1px 0;">Pada tanggal</td><td style="text-align: center; vertical-align: top; padding: 1px 0;">:</td><td style="vertical-align: top; padding: 1px 0;">' + escapeHtmlSkPdf_(tglIndo) + '</td></tr>' +
+          '</table>' +
+        '</div>' +
+        '<div style="font-weight: bold; margin-top: 4pt;">' + escapeHtmlSkPdf_(jabTtd) + '</div>' +
         '<div style="height: 60pt;"></div>' +
         '<div style="font-weight: bold;">' + escapeHtmlSkPdf_(namaTtd) + '</div>' +
-        (nipTtd ? '<div style="font-size: 10pt;">NIP. ' + escapeHtmlSkPdf_(nipTtd) + '</div>' : '') +
+        ttdNipHtml +
       '</td>' +
     '</tr>' +
   '</table>';
@@ -394,7 +398,7 @@ function buildSkLegalHtml_(skDoc, opts) {
           '<div style="font-weight: bold;">' + escapeHtmlSkPdf_(jabTtd) + '</div>' +
           '<div style="height: 60pt;"></div>' +
           '<div style="font-weight: bold;">' + escapeHtmlSkPdf_(namaTtd) + '</div>' +
-          (nipTtd ? '<div style="font-size: 10pt;">NIP. ' + escapeHtmlSkPdf_(nipTtd) + '</div>' : '') +
+          ttdNipHtml +
         '</td>' +
       '</tr>' +
     '</table>';
@@ -420,8 +424,8 @@ function buildSkLegalHtml_(skDoc, opts) {
   });
 
   const css =
-    '@page { size: ' + portraitDim + '; margin: 10mm 16mm 10mm 20mm; }\n' +
-    '@page sk_landscape { size: ' + landscapeDim + '; margin: 10mm 14mm 10mm 16mm; }\n' +
+    '@page { size: ' + portraitDim + '; margin: 7mm 15mm 7mm 19mm; }\n' +
+    '@page sk_landscape { size: ' + landscapeDim + '; margin: 7mm 14mm 7mm 16mm; }\n' +
     '.sk-page-landscape { page: sk_landscape; }\n' +
     'body { font-family: "Bookman Old Style", "Times New Roman", Times, serif; font-size: 11pt; color: #000; line-height: 1.4; margin: 0; padding: 0; }\n' +
     '.sk-table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-top: 6px; }\n' +
@@ -435,7 +439,7 @@ function buildSkLegalHtml_(skDoc, opts) {
         '<div style="font-weight: bold; text-transform: uppercase; font-size: 12pt; margin-top: 15pt;">' + escapeHtmlSkPdf_(pejabatPembuatUpper) + '</div>' +
         '<div style="font-weight: bold; text-transform: uppercase; font-size: 11.5pt; margin-top: 45pt;">KEPUTUSAN ' + escapeHtmlSkPdf_(pejabatPembuatUpper) + '</div>' +
         '<div style="font-weight: bold; font-size: 11pt; margin-top: 15pt;">Nomor : ' + escapeHtmlSkPdf_(noSkStr) + '</div>' +
-        '<div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; margin-top: 28pt;">TENTANG</div>' +
+        '<div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; margin-top: 15pt;">TENTANG</div>' +
         '<div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; max-width: 92%; margin: 15pt auto 0 auto; line-height: 1.35;">' + judulHtml + '</div>' +
         '<div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; margin-top: 28pt;">' + escapeHtmlSkPdf_(pejabatPembuatUpper) + '</div>' +
       '</div>' +

@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.35'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.35'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.36'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.36'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -4996,7 +4996,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.ok(
       skBuilderHtml180.includes('Cetak / PDF (F4)') &&
       skBuilderHtml180.includes('img/logo_pa_indramayu_bw.png') &&
-      skBuilderHtml180.includes('width: 80px; height: 96px;') &&
+      skBuilderHtml180.includes('width: 96px; height: 116px;') &&
       skBuilderHtml180.includes('margin-top: 15pt;') &&
       skBuilderHtml180.includes('margin-top: 45pt;'),
       'Pratinjau & tombol cetak Smart SK Studio wajib terkunci F4, memakai logo B&W besar, serta jarak Enter baku'
@@ -5028,11 +5028,11 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const printHtml187 = ctxB180.buildSkPrintableHtml({ mode: 'print' });
     assert.ok(
       printHtml187.includes('@media print') &&
-      printHtml187.includes('@page { size: 215mm 330mm; margin: 0mm !important;') &&
+      printHtml187.includes('@page { size: 215mm 330mm; margin: 0;') &&
       printHtml187.includes('<title>&#8203;</title>') &&
       printHtml187.includes('class="sk-sheet-wrap"') &&
       printHtml187.includes('logo_pa_indramayu_bw.png') &&
-      printHtml187.includes('width:21mm;height:25.5mm') &&
+      printHtml187.includes('width:25mm;height:30.5mm') &&
       printHtml187.includes('margin-top:15pt') &&
       printHtml187.includes('margin-top:45pt') &&
       printHtml187.includes('margin-top:28pt') &&
@@ -5089,13 +5089,13 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     //            MARGIN ATAS/BAWAH 10MM, JUDUL 2 BARIS RAPI & LAMPIRAN 11PT/9PT
     // =========================================================================
     assert.ok(
-      printHtml187.includes('@top-left { content: none !important; }') &&
-      printHtml187.includes('@bottom-right { content: none !important; }') &&
+      printHtml187.includes('@top-left { content: ""; }') &&
+      printHtml187.includes('@bottom-right { content: ""; }') &&
       !printHtml187.includes('@page sk_landscape') &&
-      printHtml187.includes('.sk-sheet-top { height: 10mm; }') &&
-      printHtml187.includes('.sk-sheet-bottom { height: 10mm; }') &&
-      wordHtml180.includes('margin: 10mm 16mm 10mm 20mm;'),
-      'Mode print wajib menekan margin box Level-3, menyembunyikan @page sk_landscape pada dokumen portrait-only, serta memperdekat jarak atas/bawah 10mm'
+      printHtml187.includes('.sk-sheet-top { height: 6mm; }') &&
+      printHtml187.includes('.sk-sheet-bottom { height: 6mm; }') &&
+      wordHtml180.includes('margin: 7mm 15mm 7mm 19mm;'),
+      'Mode print wajib menekan margin box Level-3 bersih tanpa !important, menyembunyikan @page sk_landscape pada dokumen portrait-only, serta memperdekat jarak atas/bawah 6mm/7mm'
     );
 
     // Uji auto-split judul "PEGAWAIPADA" -> 2 baris rapi ("...PEGAWAI" + "<br>PADA PENGADILAN...") + XSS guard
@@ -5119,7 +5119,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     );
     const printHtml188Ls = ctxB180.buildSkPrintableHtml({ mode: 'print' });
     assert.ok(
-      printHtml188Ls.includes('@page sk_landscape { size: 330mm 215mm; margin: 0mm !important;') &&
+      printHtml188Ls.includes('@page sk_landscape { size: 330mm 215mm; margin: 0;') &&
       printHtml188Ls.includes('TIM PENGELOLA DANA SOSIAL PEGAWAI<br>PADA PENGADILAN AGAMA INDRAMAYU &lt;script&gt;x&lt;/script&gt;') &&
       printHtml188Ls.includes('<div style="font-size:11pt;font-weight:bold;line-height:1.3;">Lampiran I</div>') &&
       printHtml188Ls.includes('font-size:9pt;line-height:1.35;'),
@@ -5139,13 +5139,49 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       lampiran: [{ id: 'lamp-1', judul: 'TIM', tipe: 'tabel', orientasi: 'portrait', aktif: true, data: [] }]
     });
     assert.ok(
-      serverPdf188.includes('margin: 10mm 16mm 10mm 20mm;') &&
+      serverPdf188.includes('margin: 7mm 15mm 7mm 19mm;') &&
       serverPdf188.includes('TIM PENGELOLA DANA SOSIAL PEGAWAI<br>PADA PENGADILAN AGAMA INDRAMAYU') &&
       serverPdf188.includes('<div style="font-size: 11pt; font-weight: bold; line-height: 1.3;">Lampiran I</div>') &&
       serverPdf188.includes('font-size: 9pt; line-height: 1.35;'),
-      'Compiler PDF server wajib konsisten memakai margin 10mm atas/bawah, pemecahan judul 2 baris, & Lampiran 11pt/9pt'
+      'Compiler PDF server wajib konsisten memakai margin 7mm atas/bawah, pemecahan judul 2 baris, & Lampiran 11pt/9pt'
     );
-    console.log('[PASS] Tahap 188 Anti-Tag Chrome Level-3, Margin 10mm Atas/Bawah, Judul 2 Baris Rapi & Lampiran 11pt/9pt verified.');
+    console.log('[PASS] Tahap 188 Anti-Tag Chrome Level-3, Margin 6mm/7mm Atas/Bawah, Judul 2 Baris Rapi & Lampiran 11pt/9pt verified.');
+
+    // =========================================================================
+    // TAHAP 189: CLEAN @page MARGIN:0 + CONTENT:"", LOGO 25x30.5MM, MARGIN 6MM,
+    //            1 ENTER NOMOR->TENTANG, GARIS TITIMANGSA & HAPUS NIP TTD KETUA
+    // =========================================================================
+    assert.ok(
+      !printHtml187.includes('margin: 0mm !important;') &&
+      !printHtml187.includes('content: none !important;') &&
+      printHtml187.includes('margin: 0;') &&
+      printHtml187.includes('@top-left { content: ""; }') &&
+      printHtml187.includes('@bottom-right { content: ""; }') &&
+      printHtml187.includes('Nomor :') &&
+      printHtml187.includes('font-size:11pt;margin-top:15pt;">TENTANG</div>') &&
+      printHtml187.includes('border-bottom:1px solid #000;padding-bottom:4px;') &&
+      printHtml187.includes('<div style="font-weight:bold;margin-top:4pt;">Ketua,</div>') &&
+      !printHtml187.includes('NIP. 197309081998031001'),
+      'Cetak SK Ketua wajib menghapus !important pada @page, memakai jarak 1 Enter ke TENTANG, garis bawah titi mangsa, Ketua dekat ke garis (4pt) & tanpa NIP di blok TTD Ketua'
+    );
+
+    assert.strictEqual(ctxB180.computedShowTtdNip, false, 'computedShowTtdNip wajib false saat penandatangan adalah Ketua');
+    assert.ok(
+      !serverPdfHtml187.includes('NIP. 197309081998031001') &&
+      serverPdfHtml187.includes('width: 25mm; height: 30.5mm;') &&
+      serverPdfHtml187.includes('margin-top: 15pt;">TENTANG</div>') &&
+      serverPdfHtml187.includes('border-bottom: 1px solid #000; padding-bottom: 4px;') &&
+      serverPdfHtml187.includes('margin-top: 4pt;">Ketua,</div>') &&
+      skHtml180.includes('NIP. 197501012000011001'),
+      'Compiler PDF server wajib logo 25x30.5mm, hapus NIP untuk TTD Ketua (sambil tetap cetak NIP Panitera), garis bawah titi mangsa & jarak Ketua 4pt'
+    );
+    assert.ok(
+      skBuilderHtml180.includes('border-b border-black pb-1') &&
+      skBuilderHtml180.includes('margin-top: 4pt;') &&
+      skBuilderHtml180.includes('computedShowTtdNip'),
+      'Pratinjau Smart SK Studio wajib memiliki garis bawah titi mangsa, jarak Ketua 4pt & guard NIP Ketua'
+    );
+    console.log('[PASS] Tahap 189 Clean @page margin:0/content:"", Logo 25x30.5mm, Margin 6mm, 1 Enter TENTANG, Garis Titi Mangsa & Hapus NIP Ketua verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
