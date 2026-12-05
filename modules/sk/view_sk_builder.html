@@ -776,7 +776,7 @@
             
             <!-- HEADER LOGO HITAM PUTIH & PEJABAT PEMBUAT -->
             <div class="text-center">
-              <img src="img/logo_pa_indramayu_bw.png" onerror="this.onerror=null;this.src='img/Logo_PA_Imy.png';this.style.filter='grayscale(100%) contrast(1.25)';" alt="Logo Pengadilan" style="width: 80px; height: 96px;" class="object-contain mx-auto">
+              <img src="img/logo_pa_indramayu_bw.png" onerror="this.onerror=null;this.src='img/Logo_PA_Imy.png';this.style.filter='grayscale(100%) contrast(1.25)';" alt="Logo Pengadilan" style="width: 96px; height: 116px;" class="object-contain mx-auto">
               <div class="font-bold uppercase tracking-wide text-[12pt]" style="margin-top: 15pt;">
                 {{ skBuilderDoc.naskah_utama.pejabat_pembuat || 'KETUA PENGADILAN AGAMA INDRAMAYU' }}
               </div>
@@ -786,7 +786,7 @@
               <div class="font-bold text-[11pt]" style="margin-top: 15pt;">
                 Nomor : {{ skBuilderDoc.no_sk || '........................................' }}
               </div>
-              <div class="font-bold uppercase text-[11pt]" style="margin-top: 28pt;">TENTANG</div>
+              <div class="font-bold uppercase text-[11pt]" style="margin-top: 15pt;">TENTANG</div>
               <div class="font-bold uppercase text-[11pt] max-w-2xl mx-auto leading-snug" style="margin-top: 15pt;">
                 <div v-for="(jLine, jIdx) in computedJudulSkLines" :key="'p-jdl-' + jIdx">{{ jLine }}</div>
               </div>
@@ -865,13 +865,15 @@
 
             <!-- TITI MANGSA & TANDA TANGAN PEJABAT -->
             <div class="flex justify-end" style="margin-top: 42pt;">
-              <div class="w-72 space-y-0.5 text-left">
-                <div class="flex"><span class="w-28 shrink-0 whitespace-nowrap">Ditetapkan di</span><span>: {{ skBuilderDoc.naskah_utama.tempat_sk || 'Indramayu' }}</span></div>
-                <div class="flex"><span class="w-28 shrink-0 whitespace-nowrap">Pada tanggal</span><span>: {{ computedTglSkIndo }}</span></div>
-                <div class="font-bold" style="margin-top: 15pt;">{{ skBuilderDoc.naskah_utama.pejabat.jabatan }}</div>
+              <div class="w-72 text-left">
+                <div class="border-b border-black pb-1 space-y-0.5">
+                  <div class="flex"><span class="w-28 shrink-0 whitespace-nowrap">Ditetapkan di</span><span>: {{ skBuilderDoc.naskah_utama.tempat_sk || 'Indramayu' }}</span></div>
+                  <div class="flex"><span class="w-28 shrink-0 whitespace-nowrap">Pada tanggal</span><span>: {{ computedTglSkIndo }}</span></div>
+                </div>
+                <div class="font-bold" style="margin-top: 4pt;">{{ skBuilderDoc.naskah_utama.pejabat.jabatan }}</div>
                 <div style="height: 60pt;"></div>
                 <div class="font-bold">{{ skBuilderDoc.naskah_utama.pejabat.nama }}</div>
-                <div v-if="skBuilderDoc.naskah_utama.pejabat.nip" class="text-[10pt]">NIP. {{ skBuilderDoc.naskah_utama.pejabat.nip }}</div>
+                <div v-if="computedShowTtdNip && skBuilderDoc.naskah_utama.pejabat.nip" class="text-[10pt]">NIP. {{ skBuilderDoc.naskah_utama.pejabat.nip }}</div>
               </div>
             </div>
 
@@ -1000,7 +1002,7 @@
                   <div class="font-bold">{{ skBuilderDoc.naskah_utama.pejabat.jabatan }}</div>
                   <div style="height: 60pt;"></div>
                   <div class="font-bold">{{ skBuilderDoc.naskah_utama.pejabat.nama }}</div>
-                  <div v-if="skBuilderDoc.naskah_utama.pejabat.nip" class="text-[10pt]">NIP. {{ skBuilderDoc.naskah_utama.pejabat.nip }}</div>
+                  <div v-if="computedShowTtdNip && skBuilderDoc.naskah_utama.pejabat.nip" class="text-[10pt]">NIP. {{ skBuilderDoc.naskah_utama.pejabat.nip }}</div>
                 </div>
               </div>
 
