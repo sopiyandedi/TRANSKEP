@@ -1548,13 +1548,13 @@ window.SkBuilderMixin = {
       if (mengingatArr.length) pushRow('Mengingat', renderList(mengingatArr, 'num_always'), false, false);
       if (memperhatikanArr.length) pushRow('Memperhatikan', renderList(memperhatikanArr, 'num_auto'), false, false);
       rowsHtml += '<tr><td colspan="3" style="text-align:center;font-weight:bold;letter-spacing:3px;padding:14pt 0 14pt 0;">MEMUTUSKAN :</td></tr>';
-      pushRow('Menetapkan', esc(menetapkanStr), true, true);
+      pushRow('Menetapkan', `<span style="text-transform:uppercase;">${esc(menetapkanStr)}</span>`, false, false);
       diktumArr.forEach(d => {
         if (!d) return;
-        pushRow(d.label || 'KESATU', esc(d.isi || '').replace(/\n/g, '<br>'), true, false);
+        pushRow(d.label || 'KESATU', esc(d.isi || '').replace(/\n/g, '<br>'), false, false);
       });
 
-      const ttdMainHtml = `<table style="width:100%;border-collapse:collapse;margin-top:42pt;page-break-inside:avoid;"><tr><td></td><td style="width:270px;vertical-align:top;"><div style="border-bottom:1px solid #000;padding-bottom:4px;"><table style="width:100%;border-collapse:collapse;"><tr><td style="width:105px;white-space:nowrap;vertical-align:top;padding:1px 0;">Ditetapkan di</td><td style="width:12px;text-align:center;vertical-align:top;padding:1px 0;">:</td><td style="vertical-align:top;padding:1px 0;">${esc(tempatSk)}</td></tr><tr><td style="white-space:nowrap;vertical-align:top;padding:1px 0;">Pada tanggal</td><td style="text-align:center;vertical-align:top;padding:1px 0;">:</td><td style="vertical-align:top;padding:1px 0;">${esc(tglIndo)}</td></tr></table></div><div style="font-weight:bold;margin-top:4pt;">${esc(jabTtd)}</div><div style="height:60pt;"></div><div style="font-weight:bold;">${esc(namaTtd)}</div>${ttdNipHtml}</td></tr></table>`;
+      const ttdMainHtml = `<table style="width:100%;border-collapse:collapse;margin-top:42pt;page-break-inside:avoid;"><tr><td></td><td style="width:270px;vertical-align:top;"><div style="display:inline-block;border-bottom:1px solid #000;padding-bottom:4px;"><table style="border-collapse:collapse;"><tr><td style="width:105px;white-space:nowrap;vertical-align:top;padding:1px 0;">Ditetapkan di</td><td style="width:12px;text-align:center;vertical-align:top;padding:1px 0;">:</td><td style="white-space:nowrap;vertical-align:top;padding:1px 0;">${esc(tempatSk)}</td></tr><tr><td style="white-space:nowrap;vertical-align:top;padding:1px 0;">Pada tanggal</td><td style="text-align:center;vertical-align:top;padding:1px 0;">:</td><td style="white-space:nowrap;vertical-align:top;padding:1px 0;">${esc(tglIndo)}</td></tr></table></div><div style="font-weight:bold;margin-top:4pt;">${esc(jabTtd)}</div><div style="height:60pt;"></div><div style="font-weight:bold;">${esc(namaTtd)}</div>${ttdNipHtml}</td></tr></table>`;
       const tembusanHtml = tembusanArr.length
         ? `<div style="margin-top:24pt;font-size:10pt;page-break-inside:avoid;"><div style="margin-bottom:2px;">Salinan Keputusan ini disampaikan kepada :</div>${renderList(tembusanArr, 'num_always')}</div>`
         : '';

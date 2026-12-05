@@ -850,14 +850,14 @@
 
               <!-- Menetapkan -->
               <div class="sk-legal-row">
-                <div class="sk-legal-label font-bold">Menetapkan</div>
+                <div class="sk-legal-label">Menetapkan</div>
                 <div class="sk-legal-colon">:</div>
-                <div class="sk-legal-content font-bold uppercase">{{ computedMenetapkanText }}</div>
+                <div class="sk-legal-content uppercase">{{ computedMenetapkanText }}</div>
               </div>
 
               <!-- Diktum Kesatu, Kedua, Ketiga, dst. -->
               <div v-for="(d, idx) in skBuilderDoc.naskah_utama.diktum" :key="'p-dk-' + idx" class="sk-legal-row">
-                <div class="sk-legal-label font-bold">{{ d.label }}</div>
+                <div class="sk-legal-label">{{ d.label }}</div>
                 <div class="sk-legal-colon">:</div>
                 <div class="sk-legal-content whitespace-pre-line">{{ d.isi }}</div>
               </div>
@@ -866,9 +866,9 @@
             <!-- TITI MANGSA & TANDA TANGAN PEJABAT -->
             <div class="flex justify-end" style="margin-top: 42pt;">
               <div class="w-72 text-left">
-                <div class="border-b border-black pb-1 space-y-0.5">
-                  <div class="flex"><span class="w-28 shrink-0 whitespace-nowrap">Ditetapkan di</span><span>: {{ skBuilderDoc.naskah_utama.tempat_sk || 'Indramayu' }}</span></div>
-                  <div class="flex"><span class="w-28 shrink-0 whitespace-nowrap">Pada tanggal</span><span>: {{ computedTglSkIndo }}</span></div>
+                <div class="inline-block border-b border-black pb-1 space-y-0.5">
+                  <div class="flex"><span class="w-28 shrink-0 whitespace-nowrap">Ditetapkan di</span><span class="whitespace-nowrap">: {{ skBuilderDoc.naskah_utama.tempat_sk || 'Indramayu' }}</span></div>
+                  <div class="flex"><span class="w-28 shrink-0 whitespace-nowrap">Pada tanggal</span><span class="whitespace-nowrap">: {{ computedTglSkIndo }}</span></div>
                 </div>
                 <div class="font-bold" style="margin-top: 4pt;">{{ skBuilderDoc.naskah_utama.pejabat.jabatan }}</div>
                 <div style="height: 60pt;"></div>
