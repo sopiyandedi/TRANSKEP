@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.37'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.37'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.38'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.38'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5028,7 +5028,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const printHtml187 = ctxB180.buildSkPrintableHtml({ mode: 'print' });
     assert.ok(
       printHtml187.includes('@media print') &&
-      printHtml187.includes('size: 215mm 330mm;') &&
+      printHtml187.includes('size: legal portrait;') &&
       printHtml187.includes('margin: 0;') &&
       printHtml187.includes('<title>&#8203;</title>') &&
       printHtml187.includes('class="sk-sheet-wrap"') &&
@@ -5041,7 +5041,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       printHtml187.includes('height:60pt') &&
       printHtml187.includes('white-space:nowrap') &&
       printHtml187.includes('<div style="font-size:11pt;font-weight:bold;line-height:1.3;">Lampiran I</div><div style="font-size:9pt;line-height:1.35;">Keputusan Ketua Pengadilan Agama Indramayu</div>'),
-      'buildSkPrintableHtml mode print wajib memakai F4 margin 0 (anti tag Chrome), logo B&W besar, jarak Enter resmi, dan header Lampiran I standar'
+      'buildSkPrintableHtml mode print wajib memakai legal portrait margin 0 (anti tag Chrome), logo B&W besar, jarak Enter resmi, dan header Lampiran I standar'
     );
 
     const serverPdfHtml187 = skPdfCompSb180.buildSkLegalHtml_(pollutedSk187);
@@ -5094,10 +5094,10 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       !printHtml187.includes('@bottom-right') &&
       !printHtml187.includes('@page sk_landscape') &&
       !printHtml187.includes('.sk-page-landscape { page: sk_landscape; }') &&
-      printHtml187.includes('.sk-sheet-top { height: 6mm; }') &&
-      printHtml187.includes('.sk-sheet-bottom { height: 6mm; }') &&
+      printHtml187.includes('.sk-sheet-top { height: 10mm; }') &&
+      printHtml187.includes('.sk-sheet-bottom { height: 10mm; }') &&
       wordHtml180.includes('margin: 7mm 15mm 7mm 19mm;'),
-      'Mode print wajib memakai @page murni ala cetak_st.html (tanpa @top-left/@page sk_landscape pada portrait-only), serta memperdekat jarak atas/bawah 6mm/7mm'
+      'Mode print wajib memakai @page murni ala cetak_st.html (tanpa @top-left/@page sk_landscape pada portrait-only), serta margin sheet 10mm'
     );
 
     // Uji auto-split judul "PEGAWAIPADA" -> 2 baris rapi ("...PEGAWAI" + "<br>PADA PENGADILAN...") + XSS guard
@@ -5121,7 +5121,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     );
     const printHtml188Ls = ctxB180.buildSkPrintableHtml({ mode: 'print' });
     assert.ok(
-      printHtml188Ls.includes('@page sk_landscape { size: 330mm 215mm; margin: 0;') &&
+      printHtml188Ls.includes('@page sk_landscape { size: legal landscape; margin: 0;') &&
       printHtml188Ls.includes('TIM PENGELOLA DANA SOSIAL PEGAWAI<br>PADA PENGADILAN AGAMA INDRAMAYU &lt;script&gt;x&lt;/script&gt;') &&
       printHtml188Ls.includes('<div style="font-size:11pt;font-weight:bold;line-height:1.3;">Lampiran I</div>') &&
       printHtml188Ls.includes('font-size:9pt;line-height:1.35;'),
@@ -5195,6 +5195,18 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'Iframe cetak SK wajib identik dengan cetak_st.js / js_cetak_kgb.js (border none, tanpa visibility hidden, delay 800ms)'
     );
     console.log('[PASS] Tahap 190 Paritas engine cetak SK dengan cetak_st.html & cetak_st.js verified.');
+
+    // =========================================================================
+    // TAHAP 191: KEYWORD KERTAS STANDAR CHROME (size: legal portrait) ANTI-TAG
+    // =========================================================================
+    assert.ok(
+      !printHtml187.includes('215mm 330mm') &&
+      printHtml187.includes('size: legal portrait;') &&
+      wordHtml180.includes('size: 215mm 330mm;') &&
+      skHtml180.includes('215mm 330mm'),
+      'Cetak browser Chrome wajib memakai keyword standar CSS "size: legal portrait; margin: 0;" agar tag Chrome terhapus, sementara ekspor Word & PDF server tetap memakai F4 215mm 330mm'
+    );
+    console.log('[PASS] Tahap 191 Keyword kertas standar Chrome (size: legal portrait; margin: 0;) verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
