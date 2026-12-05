@@ -14,6 +14,8 @@ window.SkBuilderMixin = {
       isSavingBuilder: false,
       isSubmittingRevisi: false,
       isParsingSkDocx: false,
+      isDraggingSkWord: false,
+      isSkBuilderFullscreen: false,
       isGeneratingGDoc: false,
       isRefreshingSkPdfMysims: false,
       showModalSkBatchMysims: false,
@@ -561,6 +563,7 @@ window.SkBuilderMixin = {
       this.activeLampiranIndex = 0;
       this.showKamusPlaceholder = false;
       this.duplicateSourceSkId = '';
+      this.isDraggingSkWord = false;
       if (doc) {
         this.normalizeSkBuilderDoc(doc);
       } else {
@@ -631,7 +634,12 @@ window.SkBuilderMixin = {
     },
 
     closeSkBuilder() {
+      this.isDraggingSkWord = false;
       this.showModalSkBuilder = false;
+    },
+
+    toggleSkBuilderFullscreen() {
+      this.isSkBuilderFullscreen = !this.isSkBuilderFullscreen;
     },
 
     resetSkBuilderDoc() {
@@ -665,6 +673,19 @@ window.SkBuilderMixin = {
       if (!file) return;
       await this.processSkWordFile(file);
       if (event && event.target) event.target.value = '';
+    },
+
+    async handleSkDocxDrop(event) {
+      this.isDraggingSkWord = false;
+      const file = event && event.dataTransfer && event.dataTransfer.files ? event.dataTransfer.files[0] : null;
+      if (!file) return;
+      if (!/\.(docx|doc)$/i.test(String(file.name || ''))) {
+        if (window.showNotify) {
+          window.showNotify("Format Tidak Didukung", "Silakan seret file MS Word (.docx / .doc).", "warning");
+        }
+        return;
+      }
+      await this.processSkWordFile(file);
     },
 
     async processSkWordFile(file) {
