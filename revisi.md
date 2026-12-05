@@ -7548,3 +7548,13 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   - Menambahkan dukungan **Drag & Drop file Word (`.docx`/`.doc`)** (`handleSkDocxDrop`, `isDraggingSkWord`) langsung ke kotak banner Duplikat Format SK / Pilih File Word.
   - Menambahkan tombol **Maximize / Minimize** (`toggleSkBuilderFullscreen`, `isSkBuilderFullscreen`) di samping tombol tutup (`×`) pada header Smart SK Studio Builder.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah regression guard & bump versi 3-titik PWA ke **`v3.9.31`**.
+
+
+---
+
+## REVISI TAHAP 185: TOMBOL CETAK SK LANGSUNG DI KOLOM AKSI OPERASI (`v3.9.32`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js) & [`modules/sk/view_sk.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk.html): Menambahkan tombol ikon printer (**Cetak / Simpan PDF SK**) langsung di kolom **Aksi Operasi** tabel SK yang memanggil `printSkRecord(sk)` secara non-destruktif tanpa mengubah state editor Studio SK.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah regression guard & bump versi 3-titik PWA ke **`v3.9.32`**.

@@ -1578,6 +1578,17 @@ window.SkBuilderMixin = {
       if (typeof window !== 'undefined' && typeof window.print === 'function') window.print();
     },
 
+    printSkRecord(sk) {
+      if (!sk) return;
+      const prevDoc = JSON.parse(JSON.stringify(this.skBuilderDoc));
+      try {
+        this.normalizeSkBuilderDoc(sk);
+        this.printSkDocument();
+      } finally {
+        this.skBuilderDoc = prevDoc;
+      }
+    },
+
     downloadSkWordDoc() {
       if (!this.skBuilderDoc) return;
       const html = this.buildSkPrintableHtml({ mode: 'word' });
