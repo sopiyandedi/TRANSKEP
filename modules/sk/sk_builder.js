@@ -15,6 +15,11 @@ window.SkBuilderMixin = {
       isSubmittingRevisi: false,
       isParsingSkDocx: false,
       isGeneratingGDoc: false,
+      isRefreshingSkPdfMysims: false,
+      showModalSkBatchMysims: false,
+      skBatchQueue: [],
+      isRunningSkBatchMysims: false,
+      skBatchProgress: { current: 0, total: 0, success: 0, failed: 0 },
       targetRevisiDoc: null,
       duplicateSourceSkId: '',
       revisiMembers: [],
@@ -142,6 +147,15 @@ window.SkBuilderMixin = {
     isSkMysimsLocked() {
       const nu = (this.skBuilderDoc && this.skBuilderDoc.naskah_utama) ? this.skBuilderDoc.naskah_utama : {};
       return Boolean(nu.mysims_meta && nu.mysims_meta.requested);
+    },
+    unnumberedSkList() {
+      return (this.groupedSkData || []).filter(sk => this.isSkUnnumberedForMysims(sk));
+    },
+    selectedSkBatchCount() {
+      return (this.skBatchQueue || []).filter(it => it && it.selected && it.status !== 'success').length;
+    },
+    hasFailedSkBatchItems() {
+      return (this.skBatchQueue || []).some(it => it && it.status === 'error');
     }
   },
   methods: {
@@ -1695,22 +1709,290 @@ window.SkBuilderMixin = {
           revisi_history: this.skBuilderDoc.revisi_history || []
         };
 
+        const shouldRequestMysims = Boolean(payload.naskah_utama && payload.naskah_utama.mysims_auto_request) && !this.isSkMysimsLocked;
         await TranskepFirebase.saveSkToFirestore(payload);
+
+        let mysimsRes = null;
+        if (shouldRequestMysims && typeof SkDataService !== 'undefined' && typeof SkDataService.requestMysimsSk === 'function') {
+          try {
+            const userNip = (this.globalState && this.globalState.user && this.globalState.user.nip) || '';
+            const token = (typeof localStorage !== 'undefined' ? localStorage.getItem('transkep_session_token') : '') || '';
+            mysimsRes = await SkDataService.requestMysimsSk(Object.assign({}, payload, { id_sk: finalId }), userNip, token);
+          } catch (errMysims) {
+            mysimsRes = { status: 'error', message: errMysims.message || errMysims.toString() };
+          }
+        }
+
         this.isSavingBuilder = false;
         this.showModalSkBuilder = false;
 
         if (window.showNotify) {
-          window.showNotify(
-            isNew ? "SK Baru Terbit! 🔥" : "Baris SK Diperbarui! ✅",
-            `Dokumen "${payload.judul_sk}" (${payload.no_sk}) resmi tersimpan di Cloud Firestore.`,
-            "success"
-          );
+          if (shouldRequestMysims && mysimsRes && mysimsRes.status === 'success') {
+            window.showNotify(
+              "SK Disimpan & MYSIMS Diproses! 🚀",
+              `Dokumen "${payload.judul_sk}" tersimpan & permintaan nomor MYSIMS sedang diproses.`,
+              "success"
+            );
+          } else if (shouldRequestMysims && mysimsRes && mysimsRes.status === 'error') {
+            window.showNotify(
+              "SK Tersimpan, MYSIMS Gagal ⚠️",
+              `Dokumen "${payload.judul_sk}" tersimpan di Firestore, namun MYSIMS gagal: ${mysimsRes.message}`,
+              "warning"
+            );
+          } else {
+            window.showNotify(
+              isNew ? "SK Baru Terbit! 🔥" : "Baris SK Diperbarui! ✅",
+              `Dokumen "${payload.judul_sk}" (${payload.no_sk}) resmi tersimpan di Cloud Firestore.`,
+              "success"
+            );
+          }
         }
       } catch (err) {
         this.isSavingBuilder = false;
         if (window.showNotify) {
           window.showNotify("Gagal Simpan", err.message || err.toString(), "error");
         }
+      }
+    },
+
+    async refreshSkPdfToMysims() {
+      if (this.isRefreshingSkPdfMysims) return;
+      const nu = (this.skBuilderDoc && this.skBuilderDoc.naskah_utama) ? this.skBuilderDoc.naskah_utama : {};
+      const meta = (nu && nu.mysims_meta) ? nu.mysims_meta : {};
+      const idSk = String((this.skBuilderDoc && this.skBuilderDoc.id) || '').trim();
+      const idp = String(meta.idp || '').trim();
+      if (!idSk || !idp) {
+        if (window.showNotify) window.showNotify("Belum Terhubung MYSIMS", "SK ini belum memiliki ID MYSIMS (idp) untuk pembaruan PDF.", "warning");
+        return;
+      }
+      this.isRefreshingSkPdfMysims = true;
+      try {
+        if (typeof TranskepFirebase === 'undefined' || !TranskepFirebase.isReady()) {
+          throw new Error("Koneksi Firebase Firestore belum siap.");
+        }
+        const extractedMembers = [];
+        const seenNip = new Set();
+        (this.skBuilderDoc.lampiran || []).forEach(lamp => {
+          if (lamp.tipe === 'tabel' && Array.isArray(lamp.data)) {
+            lamp.data.forEach(item => {
+              this.autoMatchPegawaiRow(item);
+              if (item.nip && !seenNip.has(item.nip)) {
+                seenNip.add(item.nip);
+                extractedMembers.push({ nip: item.nip, peran: item.jabatan_tim || 'Anggota' });
+              }
+            });
+          }
+        });
+        this.syncBaganFromLampiranTabel(true);
+        const cleanTitle = String(this.skBuilderDoc.judul_sk || '').replace(/\.(pdf|docx?)$/i, '').trim().toUpperCase();
+        const payload = {
+          id: idSk,
+          no_sk: String(this.skBuilderDoc.no_sk || '').trim(),
+          judul_sk: cleanTitle,
+          pj_sk: this.skBuilderDoc.pj_sk || 'PJ. Kesekretariatan',
+          tgl_sk: this.skBuilderDoc.tgl_sk || new Date().toISOString().split('T')[0],
+          tgl_input: this.skBuilderDoc.tgl_input || UtilitiesDateNow(),
+          link_drive: this.skBuilderDoc.link_drive || '-',
+          template_gdoc_id: this.skBuilderDoc.template_gdoc_id || '',
+          status: 'Aktif',
+          versi_aktif: this.skBuilderDoc.versi_aktif || 1,
+          naskah_utama: this.skBuilderDoc.naskah_utama,
+          lampiran: this.skBuilderDoc.lampiran || [],
+          members: extractedMembers.length > 0 ? extractedMembers : (this.skBuilderDoc.members || []),
+          revisi_history: this.skBuilderDoc.revisi_history || []
+        };
+        await TranskepFirebase.saveSkToFirestore(payload);
+        const userNip = (this.globalState && this.globalState.user && this.globalState.user.nip) || '';
+        const token = (typeof localStorage !== 'undefined' ? localStorage.getItem('transkep_session_token') : '') || '';
+        const res = await SkDataService.requestMysimsSk(
+          Object.assign({}, payload, { id_sk: idSk, force_pdf_only: true, existing_idp: idp }),
+          userNip,
+          token
+        );
+        if (res && res.status === 'success') {
+          if (window.showNotify) window.showNotify("PDF MYSIMS Diperbarui! 📄", res.message || `PDF terbaru untuk ${payload.no_sk} sedang diunggah ulang ke MYSIMS.`, "success");
+        } else {
+          throw new Error((res && res.message) || "Gagal mengirim permintaan pembaruan PDF.");
+        }
+      } catch (err) {
+        if (window.showNotify) window.showNotify("Gagal Perbarui PDF", err.message || err.toString(), "error");
+      } finally {
+        this.isRefreshingSkPdfMysims = false;
+      }
+    },
+
+    // ----------------------------------------------------
+    // 6B. ANTREAN PENERBITAN NOMOR SK MASSAL MYSIMS (TAHAP 181)
+    // ----------------------------------------------------
+    isSkUnnumberedForMysims(sk) {
+      if (!sk || typeof sk !== 'object') return false;
+      const nu = (sk.naskah_utama && typeof sk.naskah_utama === 'object') ? sk.naskah_utama : {};
+      const meta = (nu.mysims_meta && typeof nu.mysims_meta === 'object') ? nu.mysims_meta : {};
+      const metaStatus = String(meta.status || '').trim();
+      if (meta.requested === true && !metaStatus.startsWith('Gagal') && metaStatus !== 'Meminta Nomor MYSIMS') {
+        return false;
+      }
+      const noSk = String(sk.no_sk || '').trim();
+      if (!noSk || noSk === '-' || /^draft$/i.test(noSk) || noSk.includes('...')) {
+        return true;
+      }
+      if (/^\d+[A-Za-z.]*\/[A-Za-z0-9.-]+\//.test(noSk)) {
+        return false;
+      }
+      return true;
+    },
+
+    openSkBatchMysimsModal() {
+      const candidates = [...(this.unnumberedSkList || [])].sort((a, b) => {
+        const ta = String(a.tgl_sk || '');
+        const tb = String(b.tgl_sk || '');
+        if (ta !== tb) return ta.localeCompare(tb);
+        return String(a.judul_sk || '').localeCompare(String(b.judul_sk || ''));
+      });
+      this.skBatchQueue = candidates.map(sk => {
+        const nu = (sk.naskah_utama && typeof sk.naskah_utama === 'object') ? sk.naskah_utama : {};
+        const issuer = this.resolveIssuerMeta(nu.pejabat_pembuat, sk.no_sk, nu.pejabat_penerbit_kode);
+        const kode = String(nu.kode_klasifikasi || 'HM3.1.1').replace(/^SK\./i, '').trim() || 'HM3.1.1';
+        return {
+          id: sk.id,
+          judul_sk: sk.judul_sk || '-',
+          pj_sk: sk.pj_sk || 'PJ. Kesekretariatan',
+          tgl_sk: sk.tgl_sk || '',
+          no_sk: sk.no_sk || '-',
+          penerbitLabel: issuer.label || 'Ketua PA',
+          kodeKlasifikasi: kode,
+          selected: true,
+          status: 'idle',
+          resultNomor: '',
+          message: ''
+        };
+      });
+      this.skBatchProgress = { current: 0, total: 0, success: 0, failed: 0 };
+      this.showModalSkBatchMysims = true;
+    },
+
+    closeSkBatchMysimsModal() {
+      if (this.isRunningSkBatchMysims) {
+        if (window.showNotify) window.showNotify("Antrean Sedang Berjalan", "Mohon tunggu hingga proses permintaan nomor SK selesai.", "warning");
+        return;
+      }
+      this.showModalSkBatchMysims = false;
+    },
+
+    toggleSelectAllSkBatch() {
+      if (this.isRunningSkBatchMysims) return;
+      const eligible = (this.skBatchQueue || []).filter(it => it.status !== 'success');
+      const allChecked = eligible.length > 0 && eligible.every(it => it.selected);
+      eligible.forEach(it => { it.selected = !allChecked; });
+    },
+
+    moveSkBatchItem(idx, dir) {
+      if (this.isRunningSkBatchMysims) return;
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= this.skBatchQueue.length) return;
+      const copy = [...this.skBatchQueue];
+      const temp = copy[idx];
+      copy[idx] = copy[targetIdx];
+      copy[targetIdx] = temp;
+      this.skBatchQueue = copy;
+    },
+
+    async pollSkMysimsUntilIssued(idSk, userNip, token, maxAttempts = 12, intervalMs = 2500) {
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const liveDoc = (this.groupedSkData || []).find(s => String(s.id) === String(idSk));
+        if (liveDoc && !this.isSkUnnumberedForMysims(liveDoc)) {
+          return { ok: true, no_sk: liveDoc.no_sk, link_drive: liveDoc.link_drive || '' };
+        }
+        if (typeof SkDataService !== 'undefined' && typeof SkDataService.getMysimsSkStatus === 'function') {
+          try {
+            const stRes = await SkDataService.getMysimsSkStatus(idSk, userNip, token);
+            if (stRes && stRes.status === 'success' && stRes.data && stRes.data.no_sk) {
+              return { ok: true, no_sk: stRes.data.no_sk, link_drive: stRes.data.link_drive || '' };
+            }
+          } catch (ePoll) {}
+        }
+        if (attempt < maxAttempts - 1) {
+          await new Promise(resolve => setTimeout(resolve, intervalMs));
+        }
+      }
+      return { ok: false, timeout: true };
+    },
+
+    async runSkBatchMysimsQueue(onlyFailed = false) {
+      if (this.isRunningSkBatchMysims) return;
+      const targets = (this.skBatchQueue || []).filter(it => onlyFailed ? it.status === 'error' : (it.selected && it.status !== 'success'));
+      if (targets.length === 0) {
+        if (window.showNotify) window.showNotify("Tidak Ada SK Dipilih", "Centang minimal 1 SK yang ingin dimintakan nomor MYSIMS.", "warning");
+        return;
+      }
+      if (typeof SkDataService === 'undefined' || typeof SkDataService.requestMysimsSk !== 'function') {
+        if (window.showNotify) window.showNotify("Layanan Tidak Siap", "SkDataService.requestMysimsSk tidak tersedia.", "error");
+        return;
+      }
+
+      const userNip = (this.globalState && this.globalState.user && this.globalState.user.nip) || '';
+      const token = (typeof localStorage !== 'undefined' ? localStorage.getItem('transkep_session_token') : '') || '';
+      this.isRunningSkBatchMysims = true;
+      this.skBatchProgress = { current: 0, total: targets.length, success: 0, failed: 0 };
+
+      for (let i = 0; i < targets.length; i++) {
+        const item = targets[i];
+        item.status = 'processing';
+        item.message = 'Mengirim permintaan ke MYSIMS...';
+        this.skBatchProgress.current = i + 1;
+
+        try {
+          const fullDoc = (this.groupedSkData || []).find(s => String(s.id) === String(item.id)) || {
+            id: item.id,
+            judul_sk: item.judul_sk,
+            pj_sk: item.pj_sk,
+            tgl_sk: item.tgl_sk,
+            no_sk: item.no_sk
+          };
+          const reqRes = await SkDataService.requestMysimsSk(Object.assign({}, fullDoc, { id_sk: item.id }), userNip, token);
+
+          if (reqRes && reqRes.status === 'already_exists') {
+            item.status = 'success';
+            item.resultNomor = reqRes.no_sk || 'Sudah Terbit';
+            item.message = 'Nomor MYSIMS sudah tercatat sebelumnya.';
+            this.skBatchProgress.success++;
+          } else if (reqRes && reqRes.status === 'success') {
+            item.message = 'Menunggu MYSIMS menerbitkan nomor & mengunggah PDF...';
+            const pollRes = await this.pollSkMysimsUntilIssued(item.id, userNip, token);
+            if (pollRes && pollRes.ok) {
+              item.status = 'success';
+              item.resultNomor = pollRes.no_sk;
+              item.message = 'Nomor terbit & PDF terunggah ke MYSIMS + Drive.';
+              this.skBatchProgress.success++;
+            } else {
+              item.status = 'error';
+              item.message = 'Terkirim ke MYSIMS, namun belum menerima konfirmasi balik (cek MYSIMS/Firestore).';
+              this.skBatchProgress.failed++;
+            }
+          } else {
+            item.status = 'error';
+            item.message = (reqRes && reqRes.message) || 'Gagal menghubungi webhook MYSIMS.';
+            this.skBatchProgress.failed++;
+          }
+        } catch (errItem) {
+          item.status = 'error';
+          item.message = errItem.message || errItem.toString();
+          this.skBatchProgress.failed++;
+        }
+
+        if (i < targets.length - 1) {
+          await new Promise(resolve => setTimeout(resolve, 2000));
+        }
+      }
+
+      this.isRunningSkBatchMysims = false;
+      if (window.showNotify) {
+        window.showNotify(
+          "Antrean Nomor SK Selesai! ⚡",
+          `Berhasil menerbitkan ${this.skBatchProgress.success} dari ${this.skBatchProgress.total} SK` +
+            (this.skBatchProgress.failed > 0 ? ` (${this.skBatchProgress.failed} gagal).` : '.'),
+          this.skBatchProgress.failed > 0 ? "warning" : "success"
+        );
       }
     },
 

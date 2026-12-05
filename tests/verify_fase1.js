@@ -15,7 +15,9 @@ const files = [
   'eoffice/kgb_pdf_compiler.js',
   'eoffice/kgb.js',
   'eoffice/undangan_pdf_compiler.js',
-  'eoffice/rapat.js'
+  'eoffice/rapat.js',
+  'sk/sk_pdf_compiler.js',
+  'sk/sk.js'
 ];
 
 // 1. Parse / Syntax check all modified GAS files
@@ -23,7 +25,7 @@ for (const f of files) {
   const src = fs.readFileSync(f, 'utf8');
   new vm.Script(src, { filename: f });
 }
-console.log('[PASS] Syntax check passed for all 9 modified GAS files.');
+console.log('[PASS] Syntax check passed for all ' + files.length + ' modified GAS files.');
 
 // 2. Check git working tree integrity & scan for anti-patterns
 const codeSrc = fs.readFileSync('code.js', 'utf8');
@@ -837,6 +839,150 @@ const e2eSave1 = feSandbox.EofficeDataService.saveOrGenerateKgb({
   assert.strictEqual(adminRapatStatus.source, 'cache');
   assert.strictEqual(adminRapatStatus.data.no_urut_surat, '1108');
   assert.strictEqual(adminRapatStatus.data.nomor_undangan, '1108/WKPA.W10-A2/UND.HM3.1.1/XI/2026');
+
+  // N. Integrasi SK MYSIMS 1x + Perbarui PDF + Callback PDF Compiler (Tahap 181)
+  const pegSkDeny = parseResp(sandbox.handleApiPost_({
+    action: 'call',
+    method: 'requestSkSuratKeluar',
+    args: [{ id_sk: 'SK-2027-0001', judul_sk: 'Tim IT' }, '199002022015012002', pegLogin2.token],
+    nip: '199002022015012002',
+    token: pegLogin2.token
+  }));
+  assert.strictEqual(pegSkDeny.status, 'error', 'Pegawai must be blocked from requestSkSuratKeluar');
+
+  const pegSkStatDeny = parseResp(sandbox.handleApiPost_({
+    action: 'call',
+    method: 'getSkMysimsStatus',
+    args: ['SK-2027-0001', '199002022015012002', pegLogin2.token],
+    nip: '199002022015012002',
+    token: pegLogin2.token
+  }));
+  assert.strictEqual(pegSkStatDeny.status, 'error', 'Pegawai must be blocked from getSkMysimsStatus');
+
+  const skCbBadKey = parseResp(sandbox.handleApiPost_({
+    action: 'updateNomorSuratSk',
+    id_sk: 'SK-2027-0001',
+    nomor_surat: '001/SEK.PA.W10-A2/SK.HM3.1.1/I/2027',
+    idp: '20271',
+    secret_key: 'WRONG_KEY'
+  }));
+  assert.strictEqual(skCbBadKey.status, 'error', 'updateNomorSuratSk must reject invalid secret_key');
+
+  const skCbPlaceholder = parseResp(sandbox.handleApiPost_({
+    action: 'updateNomorSuratSk',
+    id_sk: 'SK-2027-0001',
+    nomor_surat: '.../SEK.PA.W10-A2/SK.HM3.1.1/I/2027',
+    idp: '20271',
+    secret_key: 'TEST_HOOK_KEY_127'
+  }));
+  assert.strictEqual(skCbPlaceholder.status, 'error', 'updateNomorSuratSk must reject placeholder nomor_surat');
+
+  const skWebhookBefore = recordedFetchCalls.filter(c => c.url.includes('webhook')).length;
+  const skReqOk = parseResp(sandbox.handleApiPost_({
+    action: 'call',
+    method: 'requestSkSuratKeluar',
+    args: [{
+      id: 'SK-2027-0001',
+      judul_sk: 'Tim Pengelola Website <script>alert(1)</script>',
+      pj_sk: 'PJ. Kesekretariatan',
+      tgl_sk: '2027-01-02',
+      no_sk: '.../SEK.PA.W10-A2/SK.HM3.1.1/I/2027',
+      naskah_utama: {
+        pejabat_pembuat: 'SEKRETARIS PENGADILAN AGAMA INDRAMAYU',
+        pejabat_penerbit_kode: 'sekretaris',
+        kode_klasifikasi: 'SK.HM3.1.1',
+        ukuran_kertas: 'F4',
+        menimbang: ['Bahwa perlu tim website'],
+        mengingat: ['UU No. 14 Tahun 2008'],
+        diktum: [{ label: 'KESATU', isi: 'Menetapkan tim website.' }],
+        pejabat: { jabatan: 'Sekretaris,', nama: 'Agus Salim, S.H.I.', nip: '197901012003011008' }
+      },
+      lampiran: []
+    }, '198001012005011001', admLogin.token],
+    nip: '198001012005011001',
+    token: admLogin.token
+  }));
+  assert.strictEqual(skReqOk.status, 'success', 'requestSkSuratKeluar must succeed: ' + skReqOk.message);
+  const skWebhooks = recordedFetchCalls.filter(c => c.url.includes('webhook'));
+  assert.strictEqual(skWebhooks.length, skWebhookBefore + 1, 'requestSkSuratKeluar must trigger n8n webhook once');
+  const sentSkPayload = JSON.parse(skWebhooks[skWebhooks.length - 1].opts.payload);
+  assert.strictEqual(sentSkPayload.event, 'SK_SURAT_KELUAR');
+  assert.strictEqual(sentSkPayload.task.satker_kode, 'SEK.PA.W10-A2');
+  assert.strictEqual(sentSkPayload.task.jabatan_penandatangan, 'Sekretaris');
+  assert.strictEqual(sentSkPayload.task.kode_klasifikasi, 'HM3.1.1');
+  assert.strictEqual(sentSkPayload.task.tgl_surat, '2027-01-02');
+  assert.strictEqual(sentSkPayload.force_pdf_only, false);
+
+  // Double-request guard while cache guard active
+  const skReqDup = parseResp(sandbox.handleApiPost_({
+    action: 'call',
+    method: 'requestSkSuratKeluar',
+    args: [{ id: 'SK-2027-0001', judul_sk: 'Tim Pengelola Website' }, '198001012005011001', admLogin.token],
+    nip: '198001012005011001',
+    token: admLogin.token
+  }));
+  assert.strictEqual(skReqDup.status, 'already_exists', '2nd SK MYSIMS request must be blocked by anti-double guard');
+
+  // Callback updateNomorSuratSk -> compiles official PDF + dot-path Firestore PATCH
+  const skCbOk = parseResp(sandbox.handleApiPost_({
+    action: 'updateNomorSuratSk',
+    id_sk: 'SK-2027-0001',
+    nomor_surat: '001/SEK.PA.W10-A2/SK.HM3.1.1/I/2027',
+    idp: '20271',
+    secret_key: 'TEST_HOOK_KEY_127'
+  }));
+  assert.strictEqual(skCbOk.status, 'success', 'updateNomorSuratSk callback must succeed');
+  assert.strictEqual(skCbOk.no_sk, '001/SEK.PA.W10-A2/SK.HM3.1.1/I/2027');
+  assert.strictEqual(skCbOk.firestore_synced, true);
+  assert(skCbOk.pdf_sk && skCbOk.pdf_sk.pdf_base64.length > 100, 'SK callback must compile Base64 PDF');
+  const decodedSkPdf = Buffer.from(skCbOk.pdf_sk.pdf_base64, 'base64').toString('utf8');
+  assert(decodedSkPdf.includes('001/SEK.PA.W10-A2/SK.HM3.1.1/I/2027'), 'Compiled SK PDF must embed issued MYSIMS number');
+  assert(!decodedSkPdf.includes('<script>alert(1)'), 'Compiled SK PDF must escape XSS');
+
+  const skPatchCall = recordedFetchCalls.find(c => c.url.includes('/sk_documents/SK-2027-0001') && c.url.includes('naskah_utama.mysims_meta') && String(c.opts.method || '').toLowerCase() === 'patch');
+  assert(skPatchCall, 'SK Firestore REST PATCH must use updateMask dot-path naskah_utama.mysims_meta so naskah_utama is preserved');
+  assert(skPatchCall.opts.headers && skPatchCall.opts.headers.Authorization === 'Bearer mock-sa-bearer-tok');
+
+  // getSkMysimsStatus returns issued number from Cache
+  const skStatOk = parseResp(sandbox.handleApiPost_({
+    action: 'call',
+    method: 'getSkMysimsStatus',
+    args: ['SK-2027-0001', '198001012005011001', admLogin.token],
+    nip: '198001012005011001',
+    token: admLogin.token
+  }));
+  assert.strictEqual(skStatOk.status, 'success');
+  assert.strictEqual(skStatOk.source, 'cache');
+  assert.strictEqual(skStatOk.data.no_sk, '001/SEK.PA.W10-A2/SK.HM3.1.1/I/2027');
+
+  // Mode Perbarui PDF di MYSIMS (force_pdf_only=true + existing_idp) must bypass double lock
+  const skRefreshPdf = parseResp(sandbox.handleApiPost_({
+    action: 'call',
+    method: 'requestSkSuratKeluar',
+    args: [{
+      id: 'SK-2027-0001',
+      judul_sk: 'Tim Pengelola Website Revisi',
+      no_sk: '001/SEK.PA.W10-A2/SK.HM3.1.1/I/2027',
+      tgl_sk: '2027-01-02',
+      force_pdf_only: true,
+      existing_idp: '20271',
+      naskah_utama: {
+        pejabat_pembuat: 'SEKRETARIS PENGADILAN AGAMA INDRAMAYU',
+        pejabat_penerbit_kode: 'sekretaris',
+        kode_klasifikasi: 'HM3.1.1',
+        mysims_meta: { requested: true, idp: '20271', status: 'Nomor Terbit MYSIMS' }
+      }
+    }, '198001012005011001', admLogin.token],
+    nip: '198001012005011001',
+    token: admLogin.token
+  }));
+  assert.strictEqual(skRefreshPdf.status, 'success', 'force_pdf_only mode must succeed even on already-numbered SK');
+  assert.strictEqual(skRefreshPdf.force_pdf_only, true);
+  const skWebhooksAfter = recordedFetchCalls.filter(c => c.url.includes('webhook'));
+  assert.strictEqual(skWebhooksAfter.length, skWebhookBefore + 2);
+  const refreshSent = JSON.parse(skWebhooksAfter[skWebhooksAfter.length - 1].opts.payload);
+  assert.strictEqual(refreshSent.force_pdf_only, true);
+  assert.strictEqual(refreshSent.existing_idp, '20271');
 
   console.log('[PASS] ALL Fase 1 end-to-end functional & security tests passed (0 failures).');
 })().catch(err => {

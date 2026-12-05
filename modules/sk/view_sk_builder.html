@@ -142,15 +142,21 @@
                 </select>
               </div>
               <div class="flex flex-col justify-center">
-                <div v-if="isSkMysimsLocked" class="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold flex items-center gap-2">
-                  <i class="fa-solid fa-lock"></i>
-                  <span>Nomor MYSIMS Terbit (Terkunci 1x)</span>
+                <div v-if="isSkMysimsLocked" class="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <i class="fa-solid fa-lock shrink-0"></i>
+                    <span class="truncate">Nomor MYSIMS Terbit (Terkunci 1x)</span>
+                  </div>
+                  <button v-if="skBuilderDoc.naskah_utama.mysims_meta && skBuilderDoc.naskah_utama.mysims_meta.idp" type="button" @click="refreshSkPdfToMysims" :disabled="isRefreshingSkPdfMysims" class="px-2 py-1 bg-sky-600/30 hover:bg-sky-600 text-sky-200 hover:text-white border border-sky-500/40 rounded-lg text-[10px] font-bold shrink-0 transition disabled:opacity-50" title="Upload ulang PDF SK terbaru ke MYSIMS tanpa mengganti nomor">
+                    <i :class="isRefreshingSkPdfMysims ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
+                    <span>{{ isRefreshingSkPdfMysims ? 'Mengunggah...' : 'Perbarui PDF' }}</span>
+                  </button>
                 </div>
                 <label v-else class="flex items-start gap-2.5 cursor-pointer select-none p-2 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-indigo-500/40 transition">
                   <input type="checkbox" v-model="skBuilderDoc.naskah_utama.mysims_auto_request" class="mt-0.5 rounded border-slate-600 bg-slate-950 text-indigo-500 focus:ring-indigo-500">
                   <div>
-                    <div class="text-[11px] font-bold text-slate-200">Siapkan Minta Nomor MYSIMS (1x)</div>
-                    <div class="text-[10px] text-slate-400 leading-snug">Biarkan tidak dicentang untuk draf 2027 (bisa diambil borongan di Tahap B).</div>
+                    <div class="text-[11px] font-bold text-slate-200">Minta Nomor Otomatis MYSIMS saat Simpan (1x)</div>
+                    <div class="text-[10px] text-slate-400 leading-snug">Centang untuk ambil nomor &amp; upload PDF saat simpan. Kosongkan bila draf 2027 (ambil sekaligus via Minta Nomor Massal).</div>
                   </div>
                 </label>
               </div>
@@ -704,6 +710,11 @@
               <button type="button" @click="triggerGenerateSkGoogleDoc" class="px-3.5 py-2.5 bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white font-bold rounded-xl transition text-xs flex items-center gap-2 border border-blue-500/40 shadow">
                 <i class="fa-solid fa-file-lines"></i>
                 <span>Generate ke Google Docs</span>
+              </button>
+
+              <button v-if="isSkMysimsLocked && skBuilderDoc.naskah_utama && skBuilderDoc.naskah_utama.mysims_meta && skBuilderDoc.naskah_utama.mysims_meta.idp" type="button" @click="refreshSkPdfToMysims" :disabled="isRefreshingSkPdfMysims" class="px-3.5 py-2.5 bg-teal-600/20 hover:bg-teal-600 text-teal-300 hover:text-white font-bold rounded-xl transition text-xs flex items-center gap-2 border border-teal-500/40 shadow disabled:opacity-50" title="Perbarui file PDF resmi pada surat keluar MYSIMS yang sama tanpa membuat nomor baru">
+                <i :class="isRefreshingSkPdfMysims ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
+                <span>{{ isRefreshingSkPdfMysims ? 'Memperbarui PDF...' : 'Perbarui PDF di MYSIMS' }}</span>
               </button>
 
               <button type="button" @click="downloadSkWordDoc" class="px-3.5 py-2.5 bg-sky-600/20 hover:bg-sky-600 text-sky-300 hover:text-white font-bold rounded-xl transition text-xs flex items-center gap-2 border border-sky-500/40 shadow">

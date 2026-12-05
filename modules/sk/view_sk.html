@@ -28,6 +28,11 @@
             <i v-else class="fa-brands fa-google-drive"></i>
             <span>Folder Drive</span>
           </button>
+          <button v-if="isAdminOrOperator && currentSkTab !== 'Pegawai'" @click="openSkBatchMysimsModal()" class="w-full sm:w-auto px-4 py-2.5 bg-slate-900 hover:bg-amber-600/20 text-amber-300 border border-amber-500/40 hover:border-amber-400 font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-xs uppercase tracking-wider" title="Minta Nomor Surat &amp; Upload PDF ke MYSIMS secara berurutan (1 per 1)">
+            <i class="fa-solid fa-bolt"></i>
+            <span>Minta Nomor Massal</span>
+            <span v-if="unnumberedSkList.length > 0" class="px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 font-extrabold text-[10px] leading-none">{{ unnumberedSkList.length }}</span>
+          </button>
           <button v-if="isAdminOrOperator && currentSkTab !== 'Pegawai'" @click="openSkBuilder()" class="w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/30 transition flex items-center justify-center gap-2 text-xs uppercase tracking-wider" title="Buka Studio Perancangan Dokumen Naskah SK">
             <i class="fa-solid fa-wand-magic-sparkles"></i> Studio SK
           </button>
@@ -523,6 +528,109 @@
         </div>
       </transition>
   
+      <!-- MODAL ANTREAN MINTA NOMOR SK MASSAL MYSIMS (TAHAP 181) -->
+      <div v-if="showModalSkBatchMysims" class="fixed inset-0 bg-slate-950/85 z-[265] flex items-center justify-center p-4">
+        <div class="w-full max-w-3xl bg-slate-900 border border-slate-700/80 p-6 rounded-3xl shadow-2xl flex flex-col max-h-[88vh]">
+          <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-800 shrink-0">
+            <div>
+              <h3 class="text-lg font-bold text-amber-300 flex items-center gap-2">
+                <i class="fa-solid fa-bolt"></i> Antrean Penerbitan Nomor SK Massal MYSIMS
+              </h3>
+              <p class="text-[11px] text-slate-400 mt-1">
+                Atur urutan SK menggunakan tombol <span class="text-slate-200 font-bold">↑ / ↓</span>, lalu jalankan antrean 1 per 1 agar nomor urut 001, 002, dst. terbit rapi di MYSIMS lengkap dengan upload PDF resmi &amp; arsip Drive.
+              </p>
+            </div>
+            <button type="button" @click="closeSkBatchMysimsModal()" :disabled="isRunningSkBatchMysims" class="text-slate-400 hover:text-slate-100 p-1 disabled:opacity-40" title="Tutup">
+              <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950/70 p-3 rounded-xl border border-slate-800 my-4 shrink-0">
+            <div class="flex items-center gap-3 text-xs">
+              <button type="button" @click="toggleSelectAllSkBatch()" :disabled="isRunningSkBatchMysims || skBatchQueue.length === 0" class="px-3 py-1.5 bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 font-bold rounded-lg transition border border-indigo-500/30 disabled:opacity-40">
+                Pilih / Batal Semua
+              </button>
+              <span class="text-slate-300 font-semibold">
+                <span class="text-amber-300 font-bold">{{ selectedSkBatchCount }}</span> dari {{ skBatchQueue.length }} SK siap diproses
+              </span>
+            </div>
+            <div v-if="skBatchProgress.total > 0" class="flex items-center gap-2 text-[11px] font-bold">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Progres: {{ skBatchProgress.current }} / {{ skBatchProgress.total }}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300">Berhasil: {{ skBatchProgress.success }}</span>
+              <span v-if="skBatchProgress.failed > 0" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300">Gagal: {{ skBatchProgress.failed }}</span>
+            </div>
+          </div>
+
+          <div v-if="skBatchProgress.total > 0" class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-3 shrink-0">
+            <div class="h-full bg-gradient-to-r from-amber-500 to-emerald-500 transition-all duration-300" :style="{ width: Math.round((skBatchProgress.current / skBatchProgress.total) * 100) + '%' }"></div>
+          </div>
+
+          <div class="flex-1 overflow-y-auto space-y-2 custom-scrollbar pr-1">
+            <div v-if="skBatchQueue.length === 0" class="text-center py-12 text-slate-400 text-xs">
+              <i class="fa-solid fa-circle-check text-emerald-400 text-2xl mb-2 block"></i>
+              Semua SK yang terdaftar sudah memiliki nomor resmi!
+            </div>
+
+            <div v-for="(item, idx) in skBatchQueue" :key="item.id"
+              :class="item.status === 'processing' ? 'border-amber-500/60 bg-amber-950/20' : (item.status === 'success' ? 'border-emerald-500/40 bg-emerald-950/15' : (item.status === 'error' ? 'border-rose-500/40 bg-rose-950/15' : 'border-slate-800 bg-slate-950/60'))"
+              class="flex items-center gap-3 p-3 rounded-xl border transition">
+              <input type="checkbox" v-model="item.selected" :disabled="isRunningSkBatchMysims || item.status === 'success'" class="w-4 h-4 rounded bg-slate-900 border-slate-600 text-amber-500 focus:ring-0 cursor-pointer shrink-0">
+
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="w-7 text-center font-mono text-[11px] font-bold text-slate-400">#{{ idx + 1 }}</span>
+                <button type="button" @click="moveSkBatchItem(idx, -1)" :disabled="isRunningSkBatchMysims || idx === 0" class="p-1 text-slate-400 hover:text-amber-300 disabled:opacity-20" title="Naikkan Urutan">
+                  <i class="fa-solid fa-chevron-up text-[10px]"></i>
+                </button>
+                <button type="button" @click="moveSkBatchItem(idx, 1)" :disabled="isRunningSkBatchMysims || idx === skBatchQueue.length - 1" class="p-1 text-slate-400 hover:text-amber-300 disabled:opacity-20" title="Turunkan Urutan">
+                  <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                </button>
+              </div>
+
+              <div class="flex-1 min-w-0">
+                <div class="text-xs font-bold text-slate-100 truncate" :title="item.judul_sk">{{ item.judul_sk }}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
+                  <span><i class="fa-regular fa-calendar mr-1"></i>{{ formatTglSk(item.tgl_sk) }}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-800 text-indigo-300 font-semibold">{{ item.penerbitLabel }}</span>
+                  <span class="font-mono text-emerald-300">SK.{{ item.kodeKlasifikasi }}</span>
+                </div>
+                <div v-if="item.message" class="text-[10px] mt-1 font-medium" :class="item.status === 'error' ? 'text-rose-300' : (item.status === 'success' ? 'text-emerald-300' : 'text-amber-300')">
+                  {{ item.message }}
+                </div>
+              </div>
+
+              <div class="shrink-0 text-right">
+                <span v-if="item.status === 'idle'" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-400 text-[10px] font-bold">Menunggu</span>
+                <span v-else-if="item.status === 'processing'" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-[10px] font-bold inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-circle-notch fa-spin"></i> Memproses
+                </span>
+                <span v-else-if="item.status === 'success'" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[10px] font-bold font-mono inline-flex items-center gap-1">
+                  <i class="fa-solid fa-check"></i> {{ item.resultNomor || 'Terbit' }}
+                </span>
+                <span v-else-if="item.status === 'error'" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-[10px] font-bold inline-flex items-center gap-1">
+                  <i class="fa-solid fa-triangle-exclamation"></i> Gagal
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-4 mt-4 border-t border-slate-800 shrink-0">
+            <button type="button" @click="closeSkBatchMysimsModal()" :disabled="isRunningSkBatchMysims" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs transition disabled:opacity-40">
+              Tutup
+            </button>
+            <div class="flex items-center gap-2">
+              <button v-if="hasFailedSkBatchItems && !isRunningSkBatchMysims" type="button" @click="runSkBatchMysimsQueue(true)" class="px-4 py-2.5 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 font-bold rounded-xl text-xs transition flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate-right"></i> Ulangi yang Gagal
+              </button>
+              <button type="button" @click="runSkBatchMysimsQueue(false)" :disabled="isRunningSkBatchMysims || selectedSkBatchCount === 0" class="px-5 py-2.5 bg-gradient-to-r from-amber-500 to-emerald-600 hover:from-amber-400 hover:to-emerald-500 text-slate-950 font-extrabold rounded-xl text-xs transition shadow-lg flex items-center gap-2 disabled:opacity-40">
+                <i v-if="isRunningSkBatchMysims" class="fa-solid fa-circle-notch fa-spin"></i>
+                <i v-else class="fa-solid fa-play"></i>
+                <span>{{ isRunningSkBatchMysims ? 'Memproses Antrean 1-per-1...' : 'Mulai Minta Nomor Berurutan (' + selectedSkBatchCount + ' SK)' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- TRANSKEP: MODULAR BUILDER & REVISI SLOTS -->
       <div id="slot-sk-builder"></div>
       <div id="slot-sk-revisi"></div>

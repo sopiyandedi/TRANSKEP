@@ -2086,6 +2086,207 @@ async function runMysimsStSuite(wf, wfLabel) {
   }
 }
 
+// =========================================================================
+// 5. Validate Tahap 181: MYSIMS SK Surat Keluar, 2027 Dynamic Year & force_pdf_only
+// =========================================================================
+async function runMysimsSkSuite(wf, wfLabel) {
+  const swNode = wf.nodes.find((n) => n.id === 'switch-router');
+  assert(swNode, `${wfLabel}: missing switch-router`);
+  const rules = swNode.parameters.rules.values.map((r) => r.conditions.conditions[0].rightValue);
+  assert.strictEqual(rules[3], 'SK_SURAT_KELUAR', `${wfLabel}: SK_SURAT_KELUAR rule must sit at Switch index 3`);
+
+  const swConns = wf.connections['Router Event Surat Keluar'].main;
+  assert.strictEqual(swConns.length, 5, `${wfLabel}: Switch router must have 5 outputs (4 explicit + 1 Cuti fallback)`);
+  assert.strictEqual(swConns[3][0].node, 'Mesin Otomasi SK MYSIMS', `${wfLabel}: index 3 must route to Mesin Otomasi SK MYSIMS`);
+  assert.strictEqual(swConns[4][0].node, 'Mesin Otomasi MYSIMS & Callback', `${wfLabel}: Cuti fallback must stay intact at index 4`);
+
+  // Verify ZERO hardcoded '2026' on &ta= across ALL 5 MYSIMS engines
+  for (const engineId of ['code-engine-st-terpadu', 'code-engine-mysims', 'code-engine-kgb-mysims', 'code-engine-rapat-mysims', 'code-engine-sk-mysims']) {
+    const node = wf.nodes.find((n) => n.id === engineId);
+    assert(node && node.parameters && node.parameters.jsCode, `${wfLabel}: missing engine ${engineId}`);
+    assert(!node.parameters.jsCode.includes("encodeURIComponent('2026')"), `${wfLabel}: ${engineId} must NOT hardcode ta='2026'`);
+    assert(node.parameters.jsCode.includes('encodeURIComponent(targetTa)'), `${wfLabel}: ${engineId} must use dynamic targetTa`);
+  }
+
+  const skNode = wf.nodes.find((n) => n.id === 'code-engine-sk-mysims');
+  new vm.Script(`(async function(){\n${skNode.parameters.jsCode}\n})()`, { filename: `${wfLabel}:Mesin Otomasi SK MYSIMS` });
+
+  // Case A: Normal SK creation in 2027 by Sekretaris with kode HM3.1.1 -> SK.HM3.1.1 & ta=2027
+  {
+    const baseRowOld = {
+      idp: '10',
+      agenda: 10,
+      kodeSeg: 'OT.01',
+      kodeOnly: 'OT.01',
+      nomorSurat: '10/KPA.W10-A2/OT.01/I/2027',
+      dari: 'Pihak Lama',
+      uraian: 'Surat Lama',
+      tglSurat: '2027-01-02',
+    };
+    let rows = [baseRowOld];
+    let capturedLoginBody = '';
+    let capturedAddBody = '';
+    let callbackPayload = null;
+
+    const outNormal = await runCodeNodeAsync(wf, 'Mesin Otomasi SK MYSIMS', {
+      nodeMap: {
+        'Webhook Trigger': {
+          body: {
+            event: 'SK_SURAT_KELUAR',
+            id_sk: 'SK-2027-1001',
+            judul_sk: 'TIM PENGELOLA WEBSITE PA INDRAMAYU',
+            tanggal_surat: '2027-01-02',
+            force_pdf_only: false,
+            callback_url: 'https://script.google.com/macros/s/MOCK/exec',
+            secret_key: 'MOCK_SECRET',
+            task: {
+              tipe: 'SK',
+              jabatan_penandatangan: 'Sekretaris',
+              satker_kode: 'SEK.PA.W10-A2',
+              kode_klasifikasi: 'HM3.1.1',
+              kepada: 'Pegawai PA Indramayu',
+              uraian: 'SK TIM PENGELOLA WEBSITE PA INDRAMAYU',
+              tgl_surat: '2027-01-02',
+            },
+          },
+        },
+      },
+      prepareBinaryData: async (buf, fileName, mimeType) => ({ fileName, mimeType, length: buf.length }),
+      httpRequest: async (req) => {
+        const u = String(req.url || '');
+        if (u.endsWith('/do_login')) {
+          capturedLoginBody = String(req.body || '');
+          return { statusCode: 302, headers: { 'set-cookie': ['ci_session=sk2027; path=/'] }, body: '' };
+        }
+        if (u.endsWith('/surat_keluar/act_add')) {
+          capturedAddBody = String(req.body || '');
+          const parsed = parseFormBody(capturedAddBody);
+          rows = [
+            {
+              idp: '20271',
+              agenda: 11,
+              kodeSeg: 'SK.' + parsed.kode,
+              kodeOnly: parsed.kode,
+              nomorSurat: '011/SEK.PA.W10-A2/SK.' + parsed.kode + '/I/2027',
+              dari: parsed.dari,
+              uraian: parsed.uraian,
+              tglSurat: parsed.tgl_surat,
+            },
+            ...rows,
+          ];
+          return { statusCode: 302, headers: {}, body: '' };
+        }
+        if (/\/surat_keluar\/edt\/(\d+)$/.test(u)) {
+          const idp = RegExp.$1;
+          const r = rows.find((x) => x.idp === idp);
+          return { statusCode: 200, headers: {}, body: buildMockMysimsEditHtml(r) };
+        }
+        if (u.endsWith('/surat_keluar')) {
+          return { statusCode: 200, headers: {}, body: buildMockMysimsListHtml(rows) };
+        }
+        if (u.includes('script.google.com')) {
+          callbackPayload = JSON.parse(req.body);
+          return {
+            statusCode: 200,
+            headers: {},
+            body: JSON.stringify({
+              status: 'success',
+              firestore_synced: true,
+              pdf_sk: {
+                pdf_base64: Buffer.from('FAKE_SK_PDF_2027_BYTES_0123456789012345678901234567890123456789').toString('base64'),
+                pdf_filename: 'SK_Tim_Website_011.pdf',
+              },
+            }),
+          };
+        }
+        throw new Error('Unexpected SK HTTP URL: ' + u);
+      },
+    });
+
+    assert(capturedLoginBody.includes('ta=2027'), `${wfLabel}: SK 2027 login must pass dynamic ta=2027`);
+    const addParsed = parseFormBody(capturedAddBody);
+    assert.strictEqual(addParsed.no_surat, 'SEK.PA.W10-A2/SK.', `${wfLabel}: must submit Sekretaris /SK. prefix`);
+    assert.strictEqual(addParsed.kode, 'HM3.1.1');
+    assert.strictEqual(addParsed.ket, 'Biasa');
+    assert.strictEqual(callbackPayload.action, 'updateNomorSuratSk');
+    assert.strictEqual(callbackPayload.idp, '20271');
+    assert.strictEqual(outNormal.length, 1);
+    assert.strictEqual(outNormal[0].json.idp, '20271');
+    assert.strictEqual(outNormal[0].json.pdf_filename, 'SK_Tim_Website_011.pdf');
+    assert(outNormal[0].binary && outNormal[0].binary.file_surat, `${wfLabel}: must emit file_surat binary`);
+  }
+
+  // Case B: force_pdf_only=true with existing_idp must SKIP act_add completely
+  {
+    let actAddCalled = false;
+    const existingRow = {
+      idp: '9981',
+      agenda: 1,
+      kodeSeg: 'SK.HM3.1.1',
+      kodeOnly: 'HM3.1.1',
+      nomorSurat: '001/KPA.W10-A2/SK.HM3.1.1/I/2027',
+      dari: 'Pegawai PA Indramayu',
+      uraian: 'SK TIM PENGAWAS',
+      tglSurat: '2027-01-02',
+    };
+    const outPdfOnly = await runCodeNodeAsync(wf, 'Mesin Otomasi SK MYSIMS', {
+      nodeMap: {
+        'Webhook Trigger': {
+          body: {
+            event: 'SK_SURAT_KELUAR',
+            id_sk: 'SK-2027-0001',
+            judul_sk: 'TIM PENGAWAS',
+            no_sk: '001/KPA.W10-A2/SK.HM3.1.1/I/2027',
+            tanggal_surat: '2027-01-02',
+            force_pdf_only: true,
+            existing_idp: '9981',
+            callback_url: 'https://script.google.com/macros/s/MOCK/exec',
+            secret_key: 'MOCK_SECRET',
+            task: {
+              tipe: 'SK',
+              jabatan_penandatangan: 'Ketua',
+              satker_kode: 'KPA.W10-A2',
+              kode_klasifikasi: 'HM3.1.1',
+              tgl_surat: '2027-01-02',
+            },
+          },
+        },
+      },
+      prepareBinaryData: async (buf, fileName, mimeType) => ({ fileName, mimeType, length: buf.length }),
+      httpRequest: async (req) => {
+        const u = String(req.url || '');
+        if (u.endsWith('/do_login')) return { statusCode: 302, headers: { 'set-cookie': ['ci_session=pdf9981; path=/'] }, body: '' };
+        if (u.endsWith('/surat_keluar/act_add')) {
+          actAddCalled = true;
+          return { statusCode: 500, headers: {}, body: '' };
+        }
+        if (u.endsWith('/surat_keluar/edt/9981')) {
+          return { statusCode: 200, headers: {}, body: buildMockMysimsEditHtml(existingRow) };
+        }
+        if (u.includes('script.google.com')) {
+          return {
+            statusCode: 200,
+            headers: {},
+            body: JSON.stringify({
+              status: 'success',
+              firestore_synced: true,
+              pdf_sk: {
+                pdf_base64: Buffer.from('UPDATED_SK_PDF_9981_BYTES_0123456789012345678901234567890123456').toString('base64'),
+                pdf_filename: 'SK_Tim_Pengawas_001.pdf',
+              },
+            }),
+          };
+        }
+        throw new Error('Unexpected URL in force_pdf_only mode: ' + u);
+      },
+    });
+    assert.strictEqual(actAddCalled, false, `${wfLabel}: force_pdf_only must NEVER call act_add`);
+    assert.strictEqual(outPdfOnly.length, 1);
+    assert.strictEqual(outPdfOnly[0].json.force_pdf_only, true);
+    assert.strictEqual(outPdfOnly[0].json.idp, '9981');
+  }
+}
+
 (async () => {
   await aiAssistantBehaviorPromise;
   await runNotulenBehaviorSuite(notulenExWf, '<GANTI_TRANSKEP_WEBHOOK_KEY>', 'notulen-example');
@@ -2099,12 +2300,14 @@ async function runMysimsStSuite(wf, wfLabel) {
 
   const mysimsExWf = JSON.parse(fs.readFileSync('n8n/n8n_workflow_mysims_surat_keluar.example.json', 'utf8'));
   await runMysimsStSuite(mysimsExWf, 'mysims-example');
+  await runMysimsSkSuite(mysimsExWf, 'mysims-sk-example');
   const hasMysimsLive = fs.existsSync('n8n/n8n_workflow_mysims_surat_keluar.json');
   if (hasMysimsLive) {
     const mysimsLiveWf = JSON.parse(fs.readFileSync('n8n/n8n_workflow_mysims_surat_keluar.json', 'utf8'));
     await runMysimsStSuite(mysimsLiveWf, 'mysims-live');
+    await runMysimsSkSuite(mysimsLiveWf, 'mysims-sk-live');
   }
-  console.log(`[PASS] MYSIMS ST Terpadu anti-hijack row matching & ket='Biasa' verified (${hasMysimsLive ? 'example + live local' : 'example CI'}).`);
+  console.log(`[PASS] MYSIMS ST Terpadu + SK Surat Keluar (2027 dynamic year & force_pdf_only) verified (${hasMysimsLive ? 'example + live local' : 'example CI'}).`);
 })().catch((err) => {
   console.error(err);
   process.exit(1);
