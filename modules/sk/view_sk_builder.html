@@ -3,8 +3,8 @@
 <!-- MODAL STUDIO STEPPER: SMART SK BUILDER & ATTACHMENT ENGINE     -->
 <!-- ============================================================== -->
 <transition enter-active-class="transition-opacity duration-300" enter-from-class="opacity-0" enter-to-class="opacity-100" leave-active-class="transition-opacity duration-200" leave-from-class="opacity-100" leave-to-class="opacity-0">
-  <div v-if="showModalSkBuilder" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[300] flex items-center justify-center p-2 sm:p-4">
-    <div class="w-full max-w-5xl glass border border-slate-800 p-4 sm:p-6 rounded-3xl shadow-2xl h-[95vh] flex flex-col transform transition-transform duration-300 scale-100">
+  <div id="modalSkBuilder" v-if="showModalSkBuilder" class="fixed inset-0 bg-black/80 z-[300] flex items-center justify-center p-2 sm:p-4">
+    <div class="w-full max-w-5xl bg-slate-950/95 border border-slate-800 p-4 sm:p-6 rounded-3xl shadow-2xl h-[95vh] flex flex-col transform transition-transform duration-300 scale-100">
       
       <!-- HEADER, WORD IMPORTER & STEPPER -->
       <div class="flex flex-col lg:flex-row lg:items-center justify-between pb-4 border-b border-slate-800 shrink-0 gap-3 no-print">
@@ -80,20 +80,26 @@
         <!-- ======================================================== -->
         <div v-show="builderStep === 1" class="space-y-5 no-print">
           
-          <!-- Banner Pintasan Import Word -->
-          <div class="p-3 bg-gradient-to-r from-blue-950/50 via-indigo-950/40 to-slate-900/60 border border-blue-500/30 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <!-- Banner Pintasan Import Word & Duplikat Format SK -->
+          <div class="p-3 bg-gradient-to-r from-blue-950/50 via-indigo-950/40 to-slate-900/60 border border-blue-500/30 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center justify-center shrink-0">
                 <i class="fa-solid fa-file-word text-sm"></i>
               </div>
               <div>
-                <div class="font-bold text-slate-200 text-xs">Punya Draf atau Contoh SK dalam Format MS Word (.docx / .doc)?</div>
-                <div class="text-[10px] text-slate-400">Klik tombol <b>Import Word SK</b> untuk mengisi otomatis Pejabat, Nomor, Judul, Membaca, Menimbang, Mengingat, Memperhatikan, Kesatu–Dst, Titi Mangsa, Tembusan, hingga Tabel & Struktur Tim!</div>
+                <div class="font-bold text-slate-200 text-xs">Punya Contoh Word (.docx/.doc) atau Duplikat dari SK Sebelumnya?</div>
+                <div class="text-[10px] text-slate-400">Import Word otomatis atau salin format kertas, kolom lampiran &amp; konsiderans dari SK lain dalam 1 klik!</div>
               </div>
             </div>
-            <button type="button" @click="triggerSkDocxUpload" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-[11px] transition shadow-md shrink-0 flex items-center gap-1.5 self-start sm:self-center">
-              <i class="fa-solid fa-upload text-[10px]"></i> Pilih File Word
-            </button>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <select v-model="duplicateSourceSkId" @change="duplicateSkFormatFromExisting(duplicateSourceSkId)" class="max-w-[230px] px-3 py-2 bg-slate-950 border border-indigo-500/40 rounded-xl text-[11px] font-bold text-indigo-300 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                <option value="">-- Duplikat Format dari SK --</option>
+                <option v-for="src in groupedSkData" :key="'dup-' + src.id" :value="src.id">{{ src.judul_sk }}</option>
+              </select>
+              <button type="button" @click="triggerSkDocxUpload" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-[11px] transition shadow-md shrink-0 flex items-center gap-1.5">
+                <i class="fa-solid fa-upload text-[10px]"></i> Pilih File Word
+              </button>
+            </div>
           </div>
 
           <!-- 1. INFORMASI POKOK & PEJABAT PEMBUAT SK -->
@@ -104,10 +110,12 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label class="block text-slate-400 font-semibold mb-1">Pejabat Pembuat Keputusan</label>
+                <label class="block text-slate-400 font-semibold mb-1">Pejabat Pembuat Keputusan (4 Jabatan MYSIMS)</label>
                 <div class="flex gap-2">
-                  <select v-model="skBuilderDoc.naskah_utama.pejabat_pembuat" @change="onPejabatPembuatChange" class="w-44 px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-indigo-300 font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <select v-model="skBuilderDoc.naskah_utama.pejabat_pembuat" @change="onPejabatPembuatChange" class="w-48 px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-indigo-300 font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     <option value="KETUA PENGADILAN AGAMA INDRAMAYU">KETUA PA</option>
+                    <option value="WAKIL KETUA PENGADILAN AGAMA INDRAMAYU">WAKIL KETUA PA</option>
+                    <option value="PANITERA PENGADILAN AGAMA INDRAMAYU">PANITERA PA</option>
                     <option value="SEKRETARIS PENGADILAN AGAMA INDRAMAYU">SEKRETARIS PA</option>
                   </select>
                   <input type="text" v-model="skBuilderDoc.naskah_utama.pejabat_pembuat" class="flex-1 px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-200 font-bold uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -116,7 +124,35 @@
 
               <div>
                 <label class="block text-slate-400 font-semibold mb-1">Nomor Surat Keputusan</label>
-                <input type="text" v-model="skBuilderDoc.no_sk" placeholder="Contoh: 1056/KPA.W10-A2/SK.PW1.2.1/X/2026" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-200 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <input type="text" v-model="skBuilderDoc.no_sk" placeholder="Kosongkan bila draf / otomatis MYSIMS" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-200 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-3 bg-slate-950/70 rounded-xl border border-slate-800/80">
+              <div>
+                <label class="block text-slate-400 font-semibold mb-1">Kode Klasifikasi Pokok</label>
+                <input type="text" v-model="skBuilderDoc.naskah_utama.kode_klasifikasi" placeholder="Contoh: HM3.1.1" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-emerald-300 font-mono font-bold uppercase focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                <div class="text-[10px] text-slate-400 mt-1 font-mono truncate" :title="computedNomorSkPreview">Preview: <span class="text-indigo-300">{{ computedNomorSkPreview }}</span></div>
+              </div>
+              <div>
+                <label class="block text-slate-400 font-semibold mb-1">Ukuran Kertas Cetak &amp; PDF</label>
+                <select v-model="skBuilderDoc.naskah_utama.ukuran_kertas" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-slate-200 font-bold focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                  <option value="F4">F4 / Folio (21,5 &times; 33 cm)</option>
+                  <option value="A4">A4 (21 &times; 29,7 cm)</option>
+                </select>
+              </div>
+              <div class="flex flex-col justify-center">
+                <div v-if="isSkMysimsLocked" class="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold flex items-center gap-2">
+                  <i class="fa-solid fa-lock"></i>
+                  <span>Nomor MYSIMS Terbit (Terkunci 1x)</span>
+                </div>
+                <label v-else class="flex items-start gap-2.5 cursor-pointer select-none p-2 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-indigo-500/40 transition">
+                  <input type="checkbox" v-model="skBuilderDoc.naskah_utama.mysims_auto_request" class="mt-0.5 rounded border-slate-600 bg-slate-950 text-indigo-500 focus:ring-indigo-500">
+                  <div>
+                    <div class="text-[11px] font-bold text-slate-200">Siapkan Minta Nomor MYSIMS (1x)</div>
+                    <div class="text-[10px] text-slate-400 leading-snug">Biarkan tidak dicentang untuk draf 2027 (bisa diambil borongan di Tahap B).</div>
+                  </div>
+                </label>
               </div>
             </div>
 
@@ -385,6 +421,14 @@
               </div>
 
               <div class="flex items-center gap-2 shrink-0 flex-wrap self-end lg:self-center">
+                <!-- Orientasi Halaman Lampiran -->
+                <button type="button" @click="currentLampiran.orientasi = (currentLampiran.orientasi === 'landscape' ? 'portrait' : 'landscape')"
+                  :class="currentLampiran.orientasi === 'landscape' ? 'px-3 py-1.5 bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold rounded-xl text-[11px] flex items-center gap-1.5' : 'px-3 py-1.5 bg-slate-800 border border-slate-700 text-slate-300 font-semibold rounded-xl text-[11px] flex items-center gap-1.5'"
+                  title="Atur orientasi halaman khusus lampiran ini">
+                  <i :class="currentLampiran.orientasi === 'landscape' ? 'fa-solid fa-arrows-left-right' : 'fa-solid fa-arrows-up-down'"></i>
+                  <span>{{ currentLampiran.orientasi === 'landscape' ? 'Landscape' : 'Portrait' }}</span>
+                </button>
+
                 <!-- Toggle Aktif / Nonaktif Lampiran -->
                 <button type="button" @click="toggleLampiranAktif(currentLampiran)"
                   :class="currentLampiran.aktif !== false ? 'px-3 py-1.5 bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 font-bold rounded-xl text-[11px] flex items-center gap-1.5' : 'px-3 py-1.5 bg-slate-800 border border-slate-700 text-slate-400 font-semibold rounded-xl text-[11px] flex items-center gap-1.5'">
@@ -662,9 +706,14 @@
                 <span>Generate ke Google Docs</span>
               </button>
 
+              <button type="button" @click="downloadSkWordDoc" class="px-3.5 py-2.5 bg-sky-600/20 hover:bg-sky-600 text-sky-300 hover:text-white font-bold rounded-xl transition text-xs flex items-center gap-2 border border-sky-500/40 shadow">
+                <i class="fa-solid fa-file-word"></i>
+                <span>Unduh MS Word (.doc)</span>
+              </button>
+
               <button type="button" @click="printSkDocument" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl transition text-xs flex items-center gap-2 border border-slate-700 shadow">
                 <i class="fa-solid fa-print text-indigo-400"></i>
-                <span>Cetak / PDF A4</span>
+                <span>Cetak / PDF ({{ skBuilderDoc.naskah_utama.ukuran_kertas || 'F4' }})</span>
               </button>
 
               <button type="button" @click="saveSkFromBuilder" :disabled="isSavingBuilder" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/30 transition text-xs flex items-center gap-2 disabled:opacity-50">
@@ -834,7 +883,7 @@
                 <div class="w-96 space-y-0.5 text-left">
                   <div class="flex">
                     <span class="w-28 font-bold shrink-0">Lampiran {{ toRoman(lIdx + 1) }}</span>
-                    <span>: Keputusan {{ skBuilderDoc.naskah_utama.pejabat_pembuat === 'SEKRETARIS PENGADILAN AGAMA INDRAMAYU' ? 'Sekretaris Pengadilan Agama Indramayu' : 'Ketua Pengadilan Agama Indramayu' }}</span>
+                    <span>: Keputusan {{ computedIssuerMeta.title }}</span>
                   </div>
                   <div class="flex">
                     <span class="w-28 shrink-0">Nomor</span>

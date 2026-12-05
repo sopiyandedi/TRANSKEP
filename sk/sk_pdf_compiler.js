@@ -1,0 +1,444 @@
+// =========================================================================
+// FILE: sk/sk_pdf_compiler.js
+// DESKRIPSI: Universal Headless PDF Compiler untuk Surat Keputusan (SK)
+// STANDAR: Kertas F4 (215x330mm) / A4 (210x297mm), Portrait & Landscape dinamis,
+//          Mendukung 4 Pejabat Penerbit (Ketua, Wakil Ketua, Panitera, Sekretaris)
+// ENGINE: TRANSKEP Core v1.0.0 (Tahap 180)
+// =========================================================================
+
+const SK_BULAN_INDO_ = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+];
+
+const SK_ROMAWI_ = [
+  'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X',
+  'XI', 'XII', 'XIII', 'XIV', 'XV'
+];
+
+function escapeHtmlSkPdf_(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function toRomanSkPdf_(num) {
+  const n = parseInt(num, 10);
+  if (!n || n < 1) return String(num || 'I');
+  return SK_ROMAWI_[n - 1] || String(n);
+}
+
+function formatTanggalSkPdf_(val) {
+  if (!val || val === '-') return '....................';
+  const str = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+    const p = str.split('T')[0].split('-');
+    const y = p[0];
+    const m = parseInt(p[1], 10) - 1;
+    const d = parseInt(p[2], 10);
+    if (m >= 0 && m <= 11 && !isNaN(d)) {
+      return d + ' ' + SK_BULAN_INDO_[m] + ' ' + y;
+    }
+  }
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(str)) {
+    const p = str.split('/');
+    const d = parseInt(p[0], 10);
+    const m = parseInt(p[1], 10) - 1;
+    const y = p[2];
+    if (m >= 0 && m <= 11 && !isNaN(d)) {
+      return d + ' ' + SK_BULAN_INDO_[m] + ' ' + y;
+    }
+  }
+  return str;
+}
+
+function resolveSkIssuerInfoPdf_(pejabatPembuat, noSk, kodePenerbit) {
+  const kp = String(kodePenerbit || '').toLowerCase().trim();
+  const pb = String(pejabatPembuat || '').toUpperCase().trim();
+  const ns = String(noSk || '').toUpperCase().trim();
+
+  if (kp === 'wakil' || /WAKIL\s+KETUA/.test(pb) || /\/WKPA\./.test(ns)) {
+    return {
+      kode: 'wakil',
+      satker: 'WKPA.W10-A2',
+      upper: 'WAKIL KETUA PENGADILAN AGAMA INDRAMAYU',
+      title: 'Wakil Ketua Pengadilan Agama Indramayu',
+      jabatanTtd: 'Wakil Ketua,'
+    };
+  }
+  if (kp === 'panitera' || /PANITERA/.test(pb) || /\/PAN\./.test(ns)) {
+    return {
+      kode: 'panitera',
+      satker: 'PAN.PA.W10-A2',
+      upper: 'PANITERA PENGADILAN AGAMA INDRAMAYU',
+      title: 'Panitera Pengadilan Agama Indramayu',
+      jabatanTtd: 'Panitera,'
+    };
+  }
+  if (kp === 'sekretaris' || /SEKRETARIS/.test(pb) || /\/SEK\./.test(ns)) {
+    return {
+      kode: 'sekretaris',
+      satker: 'SEK.PA.W10-A2',
+      upper: 'SEKRETARIS PENGADILAN AGAMA INDRAMAYU',
+      title: 'Sekretaris Pengadilan Agama Indramayu',
+      jabatanTtd: 'Sekretaris,'
+    };
+  }
+  return {
+    kode: 'ketua',
+    satker: 'KPA.W10-A2',
+    upper: 'KETUA PENGADILAN AGAMA INDRAMAYU',
+    title: 'Ketua Pengadilan Agama Indramayu',
+    jabatanTtd: 'Ketua,'
+  };
+}
+
+function buildSkNomorPreviewPdf_(kodeKlasifikasi, issuerKode, tglSk, pejabatPembuat) {
+  const issuer = resolveSkIssuerInfoPdf_(pejabatPembuat, '', issuerKode);
+  let cleanKode = String(kodeKlasifikasi || 'HM3.1.1').trim().replace(/^SK\./i, '').trim() || 'HM3.1.1';
+  cleanKode = 'SK.' + cleanKode;
+  let d = new Date();
+  if (tglSk && /^\d{4}-\d{2}-\d{2}/.test(String(tglSk))) {
+    const p = String(tglSk).split('-');
+    d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+  }
+  const monRoman = SK_ROMAWI_[d.getMonth()] || 'I';
+  const year = d.getFullYear();
+  return '.../' + issuer.satker + '/' + cleanKode + '/' + monRoman + '/' + year;
+}
+
+function getSkLogoDataUriPdf_() {
+  try {
+    if (typeof getKopLogoBase64_ === 'function') {
+      const dataUri = getKopLogoBase64_();
+      if (dataUri) return dataUri;
+    }
+  } catch (e) {}
+  return 'https://sso.pa-indramayu.go.id/img/Logo_PA_Imy.png';
+}
+
+function renderSkLampiranBaganPdf_(data) {
+  const b = (data && typeof data === 'object') ? data : {};
+  const pengarahList = Array.isArray(b.pengarah_list) ? b.pengarah_list.filter(function (p) { return p && (p.nama || p.role); }) : [];
+  const ketuaRole = (b.ketua && b.ketua.role) ? b.ketua.role : 'KETUA TIM';
+  const ketuaNama = (b.ketua && b.ketua.nama) ? b.ketua.nama : '-';
+  const sekRole = (b.sekretaris && b.sekretaris.role) ? b.sekretaris.role : 'SEKRETARIS';
+  const sekNama = (b.sekretaris && b.sekretaris.nama) ? b.sekretaris.nama : '-';
+  const anggotaList = Array.isArray(b.anggota_list) ? b.anggota_list : [];
+
+  const renderBox = function (title, bodyHtml, extraStyle) {
+    return '<table style="border: 3px double #000; border-collapse: collapse; margin: 0 auto; background: #fff;' + (extraStyle || '') + '">' +
+      '<tr><td style="padding: 5px 14px; border-bottom: 1px solid #000; font-weight: bold; text-align: center; text-transform: uppercase; font-size: 10pt;">' + escapeHtmlSkPdf_(title) + '</td></tr>' +
+      '<tr><td style="padding: 6px 14px; text-align: center; font-size: 10pt; line-height: 1.4;">' + bodyHtml + '</td></tr>' +
+      '</table>';
+  };
+
+  let html = '<div style="margin-top: 12px; width: 100%; text-align: center;">';
+
+  if (pengarahList.length > 0) {
+    html += '<table style="margin: 0 auto; border-collapse: collapse;"><tr>';
+    pengarahList.forEach(function (pg) {
+      html += '<td style="padding: 0 8px; vertical-align: top;">' +
+        renderBox(pg.role || 'PENGARAH', escapeHtmlSkPdf_(pg.nama || '-'), 'min-width: 190px;') +
+        '</td>';
+    });
+    html += '</tr></table>';
+    html += '<div style="width: 2px; height: 18px; background: #000; margin: 0 auto;"></div>';
+  }
+
+  html += renderBox(ketuaRole, escapeHtmlSkPdf_(ketuaNama), 'min-width: 240px; max-width: 340px;');
+
+  // Garis penghubung tengah + cabang kanan Sekretaris
+  html += '<table style="width: 100%; border-collapse: collapse; margin: 0 auto;">' +
+    '<tr>' +
+      '<td style="width: 50%; height: 22px;"></td>' +
+      '<td style="width: 50%; border-left: 2px solid #000; height: 22px;"></td>' +
+    '</tr>' +
+    '<tr>' +
+      '<td style="width: 50%;"></td>' +
+      '<td style="width: 50%; border-left: 2px solid #000; padding: 0; vertical-align: middle;">' +
+        '<table style="width: 100%; border-collapse: collapse;"><tr>' +
+          '<td style="width: 26px; vertical-align: middle; padding: 0;"><div style="height: 2px; background: #000; width: 100%;"></div></td>' +
+          '<td style="padding: 0; vertical-align: middle;">' + renderBox(sekRole, escapeHtmlSkPdf_(sekNama), 'min-width: 200px; width: 100%;') + '</td>' +
+        '</tr></table>' +
+      '</td>' +
+    '</tr>' +
+    '<tr>' +
+      '<td style="width: 50%; height: 22px;"></td>' +
+      '<td style="width: 50%; border-left: 2px solid #000; height: 22px;"></td>' +
+    '</tr>' +
+  '</table>';
+
+  let anggotaHtml = '';
+  if (anggotaList.length === 0) {
+    anggotaHtml = '-';
+  } else {
+    anggotaHtml = '<table style="width: 100%; border-collapse: collapse; text-align: left;">';
+    anggotaList.forEach(function (ag, idx) {
+      anggotaHtml += '<tr>' +
+        '<td style="width: 22px; vertical-align: top; padding: 1px 0;">' + (idx + 1) + '.</td>' +
+        '<td style="vertical-align: top; padding: 1px 0;">' + escapeHtmlSkPdf_((ag && ag.nama) ? ag.nama : '-') + '</td>' +
+      '</tr>';
+    });
+    anggotaHtml += '</table>';
+  }
+  html += renderBox('ANGGOTA', anggotaHtml, 'min-width: 300px; max-width: 420px; width: 65%;');
+  html += '</div>';
+  return html;
+}
+
+function buildSkLegalHtml_(skDoc, opts) {
+  const doc = skDoc || {};
+  const nu = doc.naskah_utama || {};
+  const options = opts || {};
+  const paper = String(nu.ukuran_kertas || options.ukuran_kertas || 'F4').toUpperCase() === 'A4' ? 'A4' : 'F4';
+  const portraitDim = paper === 'A4' ? '210mm 297mm' : '215mm 330mm';
+  const landscapeDim = paper === 'A4' ? '297mm 210mm' : '330mm 215mm';
+
+  const issuer = resolveSkIssuerInfoPdf_(nu.pejabat_pembuat, doc.no_sk, nu.pejabat_penerbit_kode);
+  const pejabatPembuatUpper = String(nu.pejabat_pembuat || issuer.upper || 'KETUA PENGADILAN AGAMA INDRAMAYU').trim();
+  const noSkStr = String(doc.no_sk || '').trim() || buildSkNomorPreviewPdf_(nu.kode_klasifikasi, issuer.kode, doc.tgl_sk, pejabatPembuatUpper);
+  const judulClean = String(doc.judul_sk || '[JUDUL KEPUTUSAN]').replace(/\.(pdf|docx?)$/i, '').trim();
+  const tempatSk = String(nu.tempat_sk || 'Indramayu').trim() || 'Indramayu';
+  const tglIndo = (nu.tgl_sk_teks && String(nu.tgl_sk_teks).trim())
+    ? String(nu.tgl_sk_teks).trim()
+    : formatTanggalSkPdf_(doc.tgl_sk);
+
+  const pjTtd = nu.pejabat || {};
+  const jabTtd = String(pjTtd.jabatan || issuer.jabatanTtd || 'Ketua,').trim();
+  const namaTtd = String(pjTtd.nama || '-').trim();
+  const nipTtd = String(pjTtd.nip || '').trim();
+
+  const logoSrc = options.logoSrc !== undefined ? options.logoSrc : getSkLogoDataUriPdf_();
+  const logoHtml = logoSrc
+    ? '<img src="' + escapeHtmlSkPdf_(logoSrc) + '" alt="Logo" style="width: 58px; height: 72px; object-fit: contain; display: block; margin: 0 auto 6px auto;" />'
+    : '<div style="width: 58px; height: 58px; border: 1.5px solid #000; text-align: center; line-height: 58px; font-weight: bold; font-size: 9pt; margin: 0 auto 6px auto;">PA-IMY</div>';
+
+  const renderBulletItems = function (arr, mode) {
+    const list = Array.isArray(arr) ? arr.filter(function (x) { return String(x || '').trim() !== ''; }) : [];
+    if (list.length === 0) return '';
+    let out = '<table style="width: 100%; border-collapse: collapse;">';
+    list.forEach(function (val, idx) {
+      let marker = '';
+      if (mode === 'alpha') {
+        marker = String.fromCharCode(97 + idx) + '.';
+      } else if (mode === 'num_always' || list.length > 1) {
+        marker = (idx + 1) + '.';
+      }
+      out += '<tr>' +
+        (marker ? '<td style="width: 22px; vertical-align: top; padding: 0 4px 3px 0;">' + marker + '</td>' : '') +
+        '<td style="vertical-align: top; text-align: justify; padding: 0 0 3px 0;">' + escapeHtmlSkPdf_(val) + '</td>' +
+      '</tr>';
+    });
+    out += '</table>';
+    return out;
+  };
+
+  const membacaArr = (Array.isArray(nu.membaca) ? nu.membaca : []).filter(function (x) {
+    const s = String(x || '').trim();
+    return s !== '' && s !== '-';
+  });
+  const menimbangArr = Array.isArray(nu.menimbang) ? nu.menimbang : [];
+  const mengingatArr = Array.isArray(nu.mengingat) ? nu.mengingat : [];
+  const memperhatikanArr = (Array.isArray(nu.memperhatikan) ? nu.memperhatikan : []).filter(function (x) {
+    const s = String(x || '').trim();
+    return s !== '' && s !== '-';
+  });
+  const diktumArr = Array.isArray(nu.diktum) ? nu.diktum : [];
+  const tembusanArr = (Array.isArray(nu.tembusan) ? nu.tembusan : []).filter(function (x) {
+    return String(x || '').trim() !== '';
+  });
+
+  const menetapkanStr = (nu.menetapkan && String(nu.menetapkan).trim())
+    ? String(nu.menetapkan).trim()
+    : ('KEPUTUSAN ' + pejabatPembuatUpper + ' TENTANG ' + judulClean + '.').toUpperCase();
+
+  let konsideransHtml = '<table style="width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11pt; line-height: 1.45;">';
+  const addRow = function (label, contentHtml, boldLabel, boldContent) {
+    konsideransHtml += '<tr>' +
+      '<td style="width: 118px; vertical-align: top; padding: 3px 0;' + (boldLabel ? ' font-weight: bold;' : '') + '">' + escapeHtmlSkPdf_(label) + '</td>' +
+      '<td style="width: 14px; vertical-align: top; text-align: center; padding: 3px 0;">:</td>' +
+      '<td style="vertical-align: top; text-align: justify; padding: 3px 0;' + (boldContent ? ' font-weight: bold; text-transform: uppercase;' : '') + '">' + contentHtml + '</td>' +
+    '</tr>';
+  };
+
+  if (membacaArr.length > 0) addRow('Membaca', renderBulletItems(membacaArr, 'num_auto'), false, false);
+  if (menimbangArr.length > 0) addRow('Menimbang', renderBulletItems(menimbangArr, 'alpha'), false, false);
+  if (mengingatArr.length > 0) addRow('Mengingat', renderBulletItems(mengingatArr, 'num_always'), false, false);
+  if (memperhatikanArr.length > 0) addRow('Memperhatikan', renderBulletItems(memperhatikanArr, 'num_auto'), false, false);
+
+  konsideransHtml += '<tr><td colspan="3" style="text-align: center; font-weight: bold; letter-spacing: 1.5px; padding: 10px 0 8px 0;">MEMUTUSKAN :</td></tr>';
+  addRow('Menetapkan', escapeHtmlSkPdf_(menetapkanStr), true, true);
+
+  diktumArr.forEach(function (d) {
+    if (!d) return;
+    const isiHtml = escapeHtmlSkPdf_(d.isi || '').replace(/\n/g, '<br>');
+    addRow(d.label || 'KESATU', isiHtml, true, false);
+  });
+  konsideransHtml += '</table>';
+
+  const ttdBlock = '<table style="width: 100%; border-collapse: collapse; margin-top: 18px; page-break-inside: avoid; font-size: 11pt;">' +
+    '<tr>' +
+      '<td></td>' +
+      '<td style="width: 265px; vertical-align: top;">' +
+        '<table style="width: 100%; border-collapse: collapse;">' +
+          '<tr><td style="width: 95px; padding: 1px 0;">Ditetapkan di</td><td style="padding: 1px 0;">: ' + escapeHtmlSkPdf_(tempatSk) + '</td></tr>' +
+          '<tr><td style="padding: 1px 0;">Pada tanggal</td><td style="padding: 1px 0;">: ' + escapeHtmlSkPdf_(tglIndo) + '</td></tr>' +
+        '</table>' +
+        '<div style="font-weight: bold; margin-top: 8px;">' + escapeHtmlSkPdf_(jabTtd) + '</div>' +
+        '<div style="height: 58px;"></div>' +
+        '<div style="font-weight: bold;">' + escapeHtmlSkPdf_(namaTtd) + '</div>' +
+        (nipTtd ? '<div style="font-size: 10pt;">NIP. ' + escapeHtmlSkPdf_(nipTtd) + '</div>' : '') +
+      '</td>' +
+    '</tr>' +
+  '</table>';
+
+  let tembusanHtml = '';
+  if (tembusanArr.length > 0) {
+    tembusanHtml = '<div style="margin-top: 14px; font-size: 10pt; page-break-inside: avoid;">' +
+      '<div style="margin-bottom: 2px;">Salinan Keputusan ini disampaikan kepada :</div>' +
+      renderBulletItems(tembusanArr, 'num_always') +
+    '</div>';
+  }
+
+  const activeLamps = (Array.isArray(doc.lampiran) ? doc.lampiran : []).filter(function (l) {
+    return l && l.aktif !== false;
+  });
+
+  let lampiranHtml = '';
+  activeLamps.forEach(function (lamp, idx) {
+    const isLandscape = String(lamp.orientasi || 'portrait').toLowerCase() === 'landscape';
+    const wrapClass = isLandscape ? 'sk-page-landscape' : 'sk-page-portrait';
+    const romanIdx = toRomanSkPdf_(idx + 1);
+
+    let bodyHtml = '';
+    if (lamp.tipe === 'tabel') {
+      const hdr = lamp.kolom_headers || {};
+      const rows = Array.isArray(lamp.data) ? lamp.data : [];
+      bodyHtml += '<table class="sk-table">' +
+        '<thead><tr>' +
+          '<th style="width: 34px; text-align: center;">' + escapeHtmlSkPdf_(hdr.no || 'No') + '</th>' +
+          '<th>' + escapeHtmlSkPdf_(hdr.nama || 'Nama') + '</th>' +
+          '<th>' + escapeHtmlSkPdf_(hdr.jabatan_dinas || 'Jabatan Dalam Dinas') + '</th>' +
+          '<th>' + escapeHtmlSkPdf_(hdr.jabatan_tim || 'Jabatan Tim') + '</th>' +
+          (lamp.show_extra_col ? '<th>' + escapeHtmlSkPdf_(hdr.extra || 'Keterangan') + '</th>' : '') +
+        '</tr></thead><tbody>';
+      if (rows.length === 0) {
+        bodyHtml += '<tr><td colspan="' + (lamp.show_extra_col ? 5 : 4) + '" style="text-align: center; font-style: italic; padding: 10px;">Belum ada anggota tim terdaftar.</td></tr>';
+      } else {
+        rows.forEach(function (r, rIdx) {
+          bodyHtml += '<tr style="page-break-inside: avoid;">' +
+            '<td style="text-align: center;">' + (rIdx + 1) + '</td>' +
+            '<td><div>' + escapeHtmlSkPdf_((r && r.nama) || '-') + '</div>' +
+              ((lamp.show_nip && r && r.nip) ? '<div style="font-size: 9.5pt;">NIP. ' + escapeHtmlSkPdf_(r.nip) + '</div>' : '') +
+            '</td>' +
+            '<td>' + escapeHtmlSkPdf_((r && r.jabatan_dinas) || '-') + '</td>' +
+            '<td>' + escapeHtmlSkPdf_((r && r.jabatan_tim) || '-') + '</td>' +
+            (lamp.show_extra_col ? '<td>' + escapeHtmlSkPdf_((r && r.extra) || '-') + '</td>' : '') +
+          '</tr>';
+        });
+      }
+      bodyHtml += '</tbody></table>';
+    } else if (lamp.tipe === 'teks') {
+      const textHtml = escapeHtmlSkPdf_(lamp.data || 'Belum ada uraian tugas tertulis.').replace(/\n/g, '<br>');
+      bodyHtml += '<div style="font-size: 10.5pt; line-height: 1.5; text-align: justify; margin-top: 8px;">' + textHtml + '</div>';
+    } else if (lamp.tipe === 'bagan_struktur') {
+      bodyHtml += renderSkLampiranBaganPdf_(lamp.data);
+    }
+
+    const lampTtd = '<table style="width: 100%; border-collapse: collapse; margin-top: 22px; page-break-inside: avoid; font-size: 10.5pt;">' +
+      '<tr>' +
+        '<td></td>' +
+        '<td style="width: 245px; vertical-align: top;">' +
+          '<div style="font-weight: bold;">' + escapeHtmlSkPdf_(jabTtd) + '</div>' +
+          '<div style="height: 56px;"></div>' +
+          '<div style="font-weight: bold;">' + escapeHtmlSkPdf_(namaTtd) + '</div>' +
+          (nipTtd ? '<div style="font-size: 10pt;">NIP. ' + escapeHtmlSkPdf_(nipTtd) + '</div>' : '') +
+        '</td>' +
+      '</tr>' +
+    '</table>';
+
+    lampiranHtml += '<div class="' + wrapClass + '" style="page-break-before: always;">' +
+      '<table style="width: 100%; border-collapse: collapse; font-size: 10.5pt; margin-bottom: 10px;">' +
+        '<tr>' +
+          '<td></td>' +
+          '<td style="width: 340px; vertical-align: top;">' +
+            '<table style="width: 100%; border-collapse: collapse;">' +
+              '<tr><td style="width: 96px; font-weight: bold; vertical-align: top;">Lampiran ' + romanIdx + '</td><td style="vertical-align: top;">: Keputusan ' + escapeHtmlSkPdf_(issuer.title) + '</td></tr>' +
+              '<tr><td style="vertical-align: top;">Nomor</td><td style="vertical-align: top;">: ' + escapeHtmlSkPdf_(noSkStr) + '</td></tr>' +
+              '<tr><td style="vertical-align: top;">Tanggal</td><td style="vertical-align: top;">: ' + escapeHtmlSkPdf_(tglIndo) + '</td></tr>' +
+            '</table>' +
+          '</td>' +
+        '</tr>' +
+      '</table>' +
+      '<div style="text-align: center; font-weight: bold; text-transform: uppercase; font-size: 11pt; margin: 8px auto 12px auto; max-width: 92%; line-height: 1.35;">' + escapeHtmlSkPdf_(lamp.judul || '') + '</div>' +
+      bodyHtml +
+      lampTtd +
+    '</div>';
+  });
+
+  const css =
+    '@page { size: ' + portraitDim + '; margin: 16mm 18mm 18mm 22mm; }\n' +
+    '@page sk_landscape { size: ' + landscapeDim + '; margin: 14mm 16mm 16mm 18mm; }\n' +
+    '.sk-page-landscape { page: sk_landscape; }\n' +
+    'body { font-family: "Bookman Old Style", "Times New Roman", Times, serif; font-size: 11pt; color: #000; line-height: 1.45; margin: 0; padding: 0; }\n' +
+    '.sk-table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-top: 6px; }\n' +
+    '.sk-table th, .sk-table td { border: 1px solid #000; padding: 5px 7px; vertical-align: top; }\n' +
+    '.sk-table th { background: #f2f2f2; font-weight: bold; text-align: center; }\n';
+
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' + css + '</style></head><body>' +
+    '<div class="sk-page-portrait">' +
+      '<div style="text-align: center; margin-bottom: 10px;">' +
+        logoHtml +
+        '<div style="font-weight: bold; text-transform: uppercase; font-size: 12pt;">' + escapeHtmlSkPdf_(pejabatPembuatUpper) + '</div>' +
+        '<div style="font-weight: bold; text-transform: uppercase; font-size: 11.5pt; margin-top: 8px;">KEPUTUSAN ' + escapeHtmlSkPdf_(pejabatPembuatUpper) + '</div>' +
+        '<div style="font-weight: bold; font-size: 11pt; margin-top: 2px;">Nomor : ' + escapeHtmlSkPdf_(noSkStr) + '</div>' +
+        '<div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; margin-top: 8px;">TENTANG</div>' +
+        '<div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; max-width: 92%; margin: 2px auto 0 auto; line-height: 1.35;">' + escapeHtmlSkPdf_(judulClean) + '</div>' +
+        '<div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; margin-top: 10px;">' + escapeHtmlSkPdf_(pejabatPembuatUpper) + '</div>' +
+      '</div>' +
+      konsideransHtml +
+      ttdBlock +
+      tembusanHtml +
+    '</div>' +
+    lampiranHtml +
+  '</body></html>';
+}
+
+function generateSkPdfBase64_(skDoc) {
+  const doc = skDoc || {};
+  const cleanTitle = String(doc.judul_sk || 'SK_PA_Indramayu').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'SK';
+  const noStr = String(doc.no_sk || '').trim();
+  const noSeg = noStr.indexOf('/') !== -1 ? noStr.split('/')[0].trim() : (noStr || 'draft');
+  const noTag = String(noSeg).replace(/[^a-zA-Z0-9.-]/g, '_') || 'draft';
+  const pdfFileName = 'SK_' + cleanTitle + '_' + noTag + '.pdf';
+
+  const fullHtml = buildSkLegalHtml_(doc, {});
+  try {
+    const htmlOutput = HtmlService.createHtmlOutput(fullHtml);
+    const pdfBlob = htmlOutput.getAs('application/pdf').setName(pdfFileName);
+    const pdfBytes = pdfBlob.getBytes();
+    if (pdfBytes && pdfBytes.length > 200) {
+      return {
+        pdf_base64: Utilities.base64Encode(pdfBytes),
+        pdf_filename: pdfFileName,
+        html_length: fullHtml.length
+      };
+    }
+  } catch (errPdf1) {
+    Logger.log('⚠️ [generateSkPdfBase64_] Percobaan 1 gagal: ' + errPdf1.toString() + '. Beralih ke fallback tanpa gambar...');
+  }
+
+  const fallbackHtml = buildSkLegalHtml_(doc, { logoSrc: '' });
+  const htmlOutputFallback = HtmlService.createHtmlOutput(fallbackHtml);
+  const pdfBlobFallback = htmlOutputFallback.getAs('application/pdf').setName(pdfFileName);
+  return {
+    pdf_base64: Utilities.base64Encode(pdfBlobFallback.getBytes()),
+    pdf_filename: pdfFileName,
+    html_length: fallbackHtml.length
+  };
+}

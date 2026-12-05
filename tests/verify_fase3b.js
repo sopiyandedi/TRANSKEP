@@ -4256,8 +4256,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.26'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.26'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.27'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.27'"));
     // Tahap 174: Uji Searchable + Arrow/Enter pada Mode Bypass Cuti (view_permohonan.html & cuti.js)
     const viewPerm174 = fs.readFileSync(path.join(repoRoot158, 'modules/permohonan/view_permohonan.html'), 'utf8');
     assert.ok(
@@ -4633,6 +4633,155 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     skSb179.TranskepFirebase._authEpoch = 1;
     skSb179.window.renderSkView();
     assert.strictEqual(skSubCount179, 3, 'renderSkView wajib menyambung ulang listener SK & SkDataService ketika _authEpoch berubah');
+    // Tahap 180 (Tahap A): Universal SK PDF/Word Compiler, 4 Pejabat Penerbit, F4/A4, Portrait/Landscape & Duplikat SK
+    const skBuilderHtml180 = fs.readFileSync(path.join(repoRoot158, 'modules/sk/view_sk_builder.html'), 'utf8');
+    assert.ok(
+      skBuilderHtml180.includes('WAKIL KETUA PENGADILAN AGAMA INDRAMAYU') &&
+      skBuilderHtml180.includes('PANITERA PENGADILAN AGAMA INDRAMAYU') &&
+      skBuilderHtml180.includes('SEKRETARIS PENGADILAN AGAMA INDRAMAYU') &&
+      skBuilderHtml180.includes('downloadSkWordDoc') &&
+      skBuilderHtml180.includes('duplicateSkFormatFromExisting') &&
+      skBuilderHtml180.includes('ukuran_kertas') &&
+      skBuilderHtml180.includes('currentLampiran.orientasi') &&
+      skBuilderHtml180.includes('mysims_auto_request'),
+      'view_sk_builder.html wajib mendukung 4 Pejabat MYSIMS, Word export, Duplikat SK, F4/A4, orientasi, & ceklis MYSIMS'
+    );
+
+    const skPdfCompSb180 = {
+      console, Date, String, Number, Boolean, Array, Object, Math, RegExp, parseInt, isNaN, JSON,
+      Logger: { log: () => {} },
+      Utilities: { base64Encode: (b) => Buffer.from(b).toString('base64') },
+      HtmlService: {
+        createHtmlOutput: (html) => ({
+          getAs: () => ({
+            setName: () => ({
+              getBytes: () => Buffer.from('%PDF-1.4 SK_MOCK_' + html.length)
+            })
+          })
+        })
+      }
+    };
+    vm.createContext(skPdfCompSb180);
+    vm.runInContext(fs.readFileSync(path.join(repoRoot158, 'sk/sk_pdf_compiler.js'), 'utf8'), skPdfCompSb180);
+    assert.strictEqual(skPdfCompSb180.buildSkNomorPreviewPdf_('HM3.1.1', 'ketua', '2027-01-02'), '.../KPA.W10-A2/SK.HM3.1.1/I/2027');
+    assert.strictEqual(skPdfCompSb180.buildSkNomorPreviewPdf_('SK.KP7.1', 'wakil', '2027-02-05'), '.../WKPA.W10-A2/SK.KP7.1/II/2027');
+    assert.strictEqual(skPdfCompSb180.buildSkNomorPreviewPdf_('HK2.6', 'panitera', '2027-03-10'), '.../PAN.PA.W10-A2/SK.HK2.6/III/2027');
+    assert.strictEqual(skPdfCompSb180.buildSkNomorPreviewPdf_('HM1.1', 'sekretaris', '2027-10-08'), '.../SEK.PA.W10-A2/SK.HM1.1/X/2027');
+
+    const sampleSkDoc180 = {
+      judul_sk: 'TIM PENGAWAS <script>alert(1)</script> BIDANG',
+      no_sk: '001/PAN.PA.W10-A2/SK.HM3.1.1/I/2027',
+      tgl_sk: '2027-01-02',
+      naskah_utama: {
+        pejabat_pembuat: 'PANITERA PENGADILAN AGAMA INDRAMAYU',
+        pejabat_penerbit_kode: 'panitera',
+        kode_klasifikasi: 'HM3.1.1',
+        ukuran_kertas: 'F4',
+        membaca: ['-'],
+        menimbang: ['Bahwa perlu dibentuk tim pengawas;'],
+        mengingat: ['UU Nomor 7 Tahun 1989;'],
+        memperhatikan: ['-'],
+        diktum: [{ label: 'KESATU', isi: 'Membentuk Tim Pengawas;' }],
+        tempat_sk: 'Indramayu',
+        pejabat: { jabatan: 'Panitera,', nama: 'Panitera Uji', nip: '197501012000011001' },
+        tembusan: ['Arsip.']
+      },
+      lampiran: [
+        {
+          id: 'lamp-1',
+          judul: 'DAFTAR TIM',
+          tipe: 'tabel',
+          orientasi: 'landscape',
+          aktif: true,
+          show_nip: true,
+          show_extra_col: true,
+          kolom_headers: { no: 'No', nama: 'Nama Lengkap', jabatan_dinas: 'Jabatan', jabatan_tim: 'Peran', extra: 'Unit Kerja' },
+          data: [{ nama: 'Pegawai Uji', nip: '199001012015011001', jabatan_dinas: 'Jurusita', jabatan_tim: 'Ketua Tim', extra: 'Kepaniteraan' }]
+        },
+        {
+          id: 'lamp-2',
+          judul: 'URAIAN TUGAS',
+          tipe: 'teks',
+          aktif: false,
+          data: 'Tidak tercetak'
+        },
+        {
+          id: 'lamp-3',
+          judul: 'BAGAN TIM',
+          tipe: 'bagan_struktur',
+          aktif: true,
+          data: {
+            pengarah_list: [{ role: 'PENGARAH', nama: 'Ketua PA' }],
+            ketua: { role: 'KETUA TIM', nama: 'Pegawai Uji' },
+            sekretaris: { role: 'SEKRETARIS', nama: 'Sek Uji' },
+            anggota_list: [{ nama: 'Anggota Satu' }]
+          }
+        }
+      ]
+    };
+    const skHtml180 = skPdfCompSb180.buildSkLegalHtml_(sampleSkDoc180);
+    assert.ok(skHtml180.includes('215mm 330mm') && skHtml180.includes('330mm 215mm'), 'Compiler PDF SK wajib mendukung ukuran F4 & halaman lampiran Landscape');
+    assert.ok(skHtml180.includes('Nama Lengkap') && skHtml180.includes('Unit Kerja') && skHtml180.includes('NIP. 199001012015011001'), 'Compiler PDF SK wajib menghormati header tabel kustom, show_nip, dan show_extra_col');
+    assert.ok(!skHtml180.includes('<script>alert(1)</script>') && skHtml180.includes('&lt;script&gt;'), 'Compiler PDF SK wajib melakukan HTML escaping anti-XSS');
+    assert.ok(!skHtml180.includes('Tidak tercetak') && !skHtml180.includes('>Membaca<') && !skHtml180.includes('>Memperhatikan<'), 'Lampiran nonaktif dan Membaca/Memperhatikan kosong tidak boleh tercetak');
+    const pdfRes180 = skPdfCompSb180.generateSkPdfBase64_(sampleSkDoc180);
+    assert.ok(pdfRes180.pdf_filename.endsWith('.pdf') && pdfRes180.pdf_base64.length > 10, 'generateSkPdfBase64_ wajib menghasilkan base64 & filename PDF valid');
+
+    const skBState180 = {
+      user: { nip: '198001012005011001', nama: 'Admin', role: 'Admin' },
+      usersList: [
+        { nip: '197001011995031001', nama: 'H. Zulkifli', jabatan: 'Ketua', pangkat: 'Pembina', role: 'User' },
+        { nip: '197502021999031002', nama: 'Ikin', jabatan: 'Wakil Ketua', pangkat: 'Pembina', role: 'User' },
+        { nip: '197603032000011003', nama: 'Panitera Uji', jabatan: 'Panitera', pangkat: 'Pembina', role: 'User' },
+        { nip: '197901012003011008', nama: 'Agus Salim', jabatan: 'Sekretaris', pangkat: 'Pembina', role: 'User' }
+      ],
+      skList: []
+    };
+    const skBuilderSb180 = {
+      console, Date, Math, Array, Object, String, Number, Boolean, JSON, Error, RegExp, parseInt, isNaN, Promise, Set,
+      state: skBState180,
+      vueState: skBState180,
+      SkDocParser: null,
+      location: { origin: 'https://sso.pa-indramayu.go.id', protocol: 'https:' },
+      URL: { createObjectURL: () => 'blob:mock', revokeObjectURL: () => {} },
+      Blob: class { constructor(p) { this.p = p; } },
+      window: {}
+    };
+    skBuilderSb180.window = skBuilderSb180;
+    vm.createContext(skBuilderSb180);
+    vm.runInContext(fs.readFileSync(path.join(repoRoot158, 'modules/sk/sk_builder.js'), 'utf8'), skBuilderSb180);
+    const mixin180 = skBuilderSb180.SkBuilderMixin;
+    const ctxB180 = {
+      ...(mixin180.data()),
+      ...(mixin180.methods),
+      globalState: skBState180,
+      groupedSkData: [{
+        id: 'SK-2026-9999',
+        judul_sk: 'SK SUMBER LAMA',
+        no_sk: '999/KPA.W10-A2/SK.HM1.1/X/2026',
+        pj_sk: 'PJ. Manajemen',
+        tgl_sk: '2026-10-08',
+        naskah_utama: { pejabat_pembuat: 'WAKIL KETUA PENGADILAN AGAMA INDRAMAYU', kode_klasifikasi: 'KP7.1', ukuran_kertas: 'A4' },
+        lampiran: [{ id: 'lamp-1', judul: 'TIM LAMA', tipe: 'tabel', orientasi: 'landscape', aktif: true, kolom_headers: { no: 'No', nama: 'Personil', jabatan_dinas: 'Jabatan', jabatan_tim: 'Tugas', extra: 'Ket' }, data: [] }]
+      }]
+    };
+    Object.entries(mixin180.computed).forEach(([k, fn]) => {
+      Object.defineProperty(ctxB180, k, { get: () => fn.call(ctxB180), configurable: true });
+    });
+    ctxB180.resetSkBuilderDoc();
+    ctxB180.skBuilderDoc.tgl_sk = '2027-01-02';
+    ctxB180.skBuilderDoc.naskah_utama.pejabat_pembuat = 'PANITERA PENGADILAN AGAMA INDRAMAYU';
+    ctxB180.onPejabatPembuatChange();
+    ctxB180.skBuilderDoc.naskah_utama.kode_klasifikasi = 'HM3.1.1';
+    assert.strictEqual(ctxB180.computedNomorSkPreview, '.../PAN.PA.W10-A2/SK.HM3.1.1/I/2027', 'Preview nomor SK Panitera harus memakai PAN.PA.W10-A2 dan SK.HM3.1.1');
+    assert.strictEqual(ctxB180.skBuilderDoc.naskah_utama.pejabat.nama, 'Panitera Uji', 'onPejabatPembuatChange wajib auto-match nama Panitera dari usersList');
+    assert.ok(Object.keys(ctxB180.skBuilderDoc.naskah_utama).length <= 30, 'naskah_utama wajib tetap <= 30 keys sesuai batas firestore.rules');
+    ctxB180.duplicateSkFormatFromExisting('SK-2026-9999');
+    assert.strictEqual(ctxB180.skBuilderDoc.id, '', 'Duplikat SK wajib mereset id menjadi SK baru');
+    assert.strictEqual(ctxB180.skBuilderDoc.naskah_utama.ukuran_kertas, 'A4', 'Duplikat SK wajib menyalin ukuran_kertas dari sumber');
+    assert.strictEqual(ctxB180.skBuilderDoc.lampiran[0].orientasi, 'landscape', 'Duplikat SK wajib menyalin orientasi landscape lampiran');
+    const wordHtml180 = ctxB180.buildSkPrintableHtml({ mode: 'word' });
+    assert.ok(wordHtml180.includes('urn:schemas-microsoft-com:office:word') && wordHtml180.includes('210mm 297mm'), 'Ekspor Word (.doc) wajib menghasilkan HTML Office berorientasi A4/F4');
     // Tahap 173: Uji format rentang hari Surat Tugas (cetak_st.js & st_pdf_compiler.js)
     const stCetakCtx173 = vm.createContext({
       console, Date, String, Number, Math, RegExp, parseInt, isNaN

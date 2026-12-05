@@ -7483,3 +7483,18 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   - Menambahkan fallback `id: doc.id` (serta `nip` pada Jobdes) di getter & realtime listener SK, SOP, dan Jobdes.
   - Menambahkan pelacakan `_authEpoch` di `signOutFirebase()` agar `renderSkView()`, `renderSopView()`, dan `renderJobdesView()` otomatis menyambung ulang listener realtime jika user logout lalu login kembali tanpa reload browser.
 - [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan simulasi VM anti-tabrakan `SK-2026-xxxx` + merge legacy Sheets + auto-resubscribe serta bump 3-titik PWA ke **`v3.9.26`**.
+
+
+---
+
+## REVISI TAHAP 180: UNIVERSAL SK PDF/WORD COMPILER, 4 PEJABAT PENERBIT MYSIMS, F4/A4, ORIENTASI & DUPLIKAT SK — TAHAP A (`v3.9.27`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`sk/sk_pdf_compiler.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sk/sk_pdf_compiler.js) *(Baru)*:
+  - Membangun 1 mesin compiler PDF headless universal (`buildSkLegalHtml_` & `generateSkPdfBase64_`) di Google Apps Script yang merender **Naskah Utama + Lampiran I/II/III dinamis** standar tata naskah PA Indramayu dengan dukungan ukuran kertas **F4 (`215mm × 330mm`) / A4 (`210mm × 297mm`)**, orientasi **Portrait / Landscape per lampiran**, bagan struktur *double-border* berbasis tabel, kolom tabel kustom (`show_nip`, `show_extra_col`), serta 4 kode satker penerbit (`KPA.W10-A2`, `WKPA.W10-A2`, `PAN.PA.W10-A2`, `SEK.PA.W10-A2`).
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js) & [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html):
+  - Menambahkan pilihan **4 Pejabat Pembuat SK** (**Ketua, Wakil Ketua, Panitera, Sekretaris**) dengan auto-matching nama & NIP penandatangan dan live preview nomor `.../<SATKER>/SK.<KODE>/<ROMAWI>/<TAHUN>`.
+  - Menambahkan **Kode Klasifikasi Pokok**, **Ukuran Kertas (F4/A4)**, tombol **Portrait/Landscape** per lampiran, dropdown **"Duplikat Format dari SK"**, kotak ceklis persiapan **"Siapkan Minta Nomor MYSIMS (1x)"** dengan pengunci anti-dobel (`isSkMysimsLocked`), cetak HTML universal `printSkDocument()`, serta tombol **`Unduh MS Word (.doc)`** (`downloadSkWordDoc`).
+  - Memperbolehkan simpan **Draf SK 2027** ketika `no_sk` masih kosong asalkan `kode_klasifikasi` terisi, serta menghapus `backdrop-blur-md` + `.glass` di `#modalSkBuilder`.
+- [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan pengujian VM `sk_pdf_compiler.js`, `sk_builder.js`, dan `view_sk_builder.html` serta bump 3-titik PWA ke **`v3.9.27`**.
