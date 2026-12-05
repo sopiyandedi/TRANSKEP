@@ -7525,3 +7525,13 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 ### 1. Rincian Perubahan
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html): Memisahkan tahap `Promise.all` (fetch paralel seluruh komponen `VIEW_SLOTS`) dari loop penyuntikan DOM berurutan (`for (const item of fetchedViews)`), sehingga `slot-sk` (`view_sk.html`) dijamin sudah berada di DOM sebelum nested slot `#slot-sk-builder` (`view_sk_builder.html`) dan `#slot-sk-revisi` (`view_sk_revisi.html`) dipasang — menghilangkan bug tombol **Studio SK** / ikon tongkat sihir tidak merespons saat `view_sk_builder.html` selesai di-fetch lebih cepat daripada `view_sk.html`.
 - [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan regression guard penyuntikan berurutan nested slots serta bump 3-titik PWA ke **`v3.9.29`**.
+
+
+---
+
+## REVISI TAHAP 183: TOMBOL ICON-ONLY RINGKAS GOOGLE DRIVE & MINTA NOMOR MASSAL DI HEADER SK (`v3.9.30`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/view_sk.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk.html): Mengubah tombol **Folder Drive** dan **Minta Nomor Massal** menjadi tombol *icon-only* ringkas (`w-10 h-10`) lengkap dengan tooltip + badge floating jumlah draf SK, sehingga tabulasi kategori SK di sebelah kiri kembali lega tanpa scrollbar.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Bump versi 3-titik PWA ke **`v3.9.30`**.
