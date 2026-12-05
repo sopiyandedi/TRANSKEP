@@ -1,10 +1,10 @@
 // =========================================================================
 // FILE: sw.js (TRANSKEP Progressive Web App Service Worker)
 // DESKRIPSI: Offline Asset Caching, Fast Load & Network Pass-Through
-// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.36 - Tahap 189: Clean @page Margin Box, Logo 25x30.5mm, Margin 6mm, 1 Enter TENTANG, Garis Titi Mangsa & Hapus NIP Ketua)
+// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.37 - Tahap 190: Paritas Engine Cetak SK dengan cetak_st.html & cetak_st.js untuk Hilangkan Tag Bawaan Chrome)
 // =========================================================================
 
-const CACHE_NAME = 'transkep-v3.9.36';
+const CACHE_NAME = 'transkep-v3.9.37';
 
 // Daftar aset inti yang di-cache saat Service Worker dipasang (Install)
 const PRECACHE_ASSETS = [

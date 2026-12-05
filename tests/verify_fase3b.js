@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.36'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.36'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.37'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.37'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5028,7 +5028,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const printHtml187 = ctxB180.buildSkPrintableHtml({ mode: 'print' });
     assert.ok(
       printHtml187.includes('@media print') &&
-      printHtml187.includes('@page { size: 215mm 330mm; margin: 0;') &&
+      printHtml187.includes('size: 215mm 330mm;') &&
+      printHtml187.includes('margin: 0;') &&
       printHtml187.includes('<title>&#8203;</title>') &&
       printHtml187.includes('class="sk-sheet-wrap"') &&
       printHtml187.includes('logo_pa_indramayu_bw.png') &&
@@ -5089,13 +5090,14 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     //            MARGIN ATAS/BAWAH 10MM, JUDUL 2 BARIS RAPI & LAMPIRAN 11PT/9PT
     // =========================================================================
     assert.ok(
-      printHtml187.includes('@top-left { content: ""; }') &&
-      printHtml187.includes('@bottom-right { content: ""; }') &&
+      !printHtml187.includes('@top-left') &&
+      !printHtml187.includes('@bottom-right') &&
       !printHtml187.includes('@page sk_landscape') &&
+      !printHtml187.includes('.sk-page-landscape { page: sk_landscape; }') &&
       printHtml187.includes('.sk-sheet-top { height: 6mm; }') &&
       printHtml187.includes('.sk-sheet-bottom { height: 6mm; }') &&
       wordHtml180.includes('margin: 7mm 15mm 7mm 19mm;'),
-      'Mode print wajib menekan margin box Level-3 bersih tanpa !important, menyembunyikan @page sk_landscape pada dokumen portrait-only, serta memperdekat jarak atas/bawah 6mm/7mm'
+      'Mode print wajib memakai @page murni ala cetak_st.html (tanpa @top-left/@page sk_landscape pada portrait-only), serta memperdekat jarak atas/bawah 6mm/7mm'
     );
 
     // Uji auto-split judul "PEGAWAIPADA" -> 2 baris rapi ("...PEGAWAI" + "<br>PADA PENGADILAN...") + XSS guard
@@ -5155,8 +5157,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       !printHtml187.includes('margin: 0mm !important;') &&
       !printHtml187.includes('content: none !important;') &&
       printHtml187.includes('margin: 0;') &&
-      printHtml187.includes('@top-left { content: ""; }') &&
-      printHtml187.includes('@bottom-right { content: ""; }') &&
+      !printHtml187.includes('@top-left') &&
       printHtml187.includes('Nomor :') &&
       printHtml187.includes('font-size:11pt;margin-top:15pt;">TENTANG</div>') &&
       printHtml187.includes('border-bottom:1px solid #000;padding-bottom:4px;') &&
@@ -5182,6 +5183,18 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'Pratinjau Smart SK Studio wajib memiliki garis bawah titi mangsa, jarak Ketua 4pt & guard NIP Ketua'
     );
     console.log('[PASS] Tahap 189 Clean @page margin:0/content:"", Logo 25x30.5mm, Margin 6mm, 1 Enter TENTANG, Garis Titi Mangsa & Hapus NIP Ketua verified.');
+
+    // =========================================================================
+    // TAHAP 190: PARITAS ENGINE CETAK SK DENGAN CETAK_ST.HTML / CETAK_ST.JS
+    // =========================================================================
+    const skBuilderSrc190 = fs.readFileSync(path.join(repoRoot158, 'modules/sk/sk_builder.js'), 'utf8');
+    assert.ok(
+      !skBuilderSrc190.includes("iframe.style.visibility = 'hidden'") &&
+      skBuilderSrc190.includes("iframe.style.border = 'none'") &&
+      skBuilderSrc190.includes('}, 800);'),
+      'Iframe cetak SK wajib identik dengan cetak_st.js / js_cetak_kgb.js (border none, tanpa visibility hidden, delay 800ms)'
+    );
+    console.log('[PASS] Tahap 190 Paritas engine cetak SK dengan cetak_st.html & cetak_st.js verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
