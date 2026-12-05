@@ -22,21 +22,19 @@
           </div>
         </div>
   
-        <div class="w-full xl:w-auto flex flex-col sm:flex-row gap-2.5 shrink-0">
-          <button v-if="isAdminOrOperator && currentSkTab !== 'Pegawai'" @click="openSkDriveFolder" :disabled="isOpeningDriveSk" class="w-full sm:w-auto px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-emerald-400 border border-emerald-500/30 hover:border-emerald-500/60 font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-xs uppercase tracking-wider disabled:opacity-50" title="Buka Folder Arsip TRANSKEP SK di Google Drive">
-            <i v-if="isOpeningDriveSk" class="fa-solid fa-circle-notch fa-spin"></i>
-            <i v-else class="fa-brands fa-google-drive"></i>
-            <span>Folder Drive</span>
+        <div class="w-full xl:w-auto flex flex-wrap sm:flex-nowrap items-center justify-end gap-2 shrink-0">
+          <button v-if="isAdminOrOperator && currentSkTab !== 'Pegawai'" @click="openSkDriveFolder" :disabled="isOpeningDriveSk" class="w-10 h-10 bg-slate-900 hover:bg-slate-800 text-emerald-400 border border-emerald-500/30 hover:border-emerald-500/60 font-bold rounded-xl shadow-lg transition flex items-center justify-center shrink-0 disabled:opacity-50" title="Buka Folder Arsip TRANSKEP SK di Google Drive" aria-label="Buka Folder Arsip TRANSKEP SK di Google Drive">
+            <i v-if="isOpeningDriveSk" class="fa-solid fa-circle-notch fa-spin text-base"></i>
+            <i v-else class="fa-brands fa-google-drive text-base"></i>
           </button>
-          <button v-if="isAdminOrOperator && currentSkTab !== 'Pegawai'" @click="openSkBatchMysimsModal()" class="w-full sm:w-auto px-4 py-2.5 bg-slate-900 hover:bg-amber-600/20 text-amber-300 border border-amber-500/40 hover:border-amber-400 font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-xs uppercase tracking-wider" title="Minta Nomor Surat &amp; Upload PDF ke MYSIMS secara berurutan (1 per 1)">
-            <i class="fa-solid fa-bolt"></i>
-            <span>Minta Nomor Massal</span>
-            <span v-if="unnumberedSkList.length > 0" class="px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 font-extrabold text-[10px] leading-none">{{ unnumberedSkList.length }}</span>
+          <button v-if="isAdminOrOperator && currentSkTab !== 'Pegawai'" @click="openSkBatchMysimsModal()" class="relative w-10 h-10 bg-slate-900 hover:bg-amber-600/20 text-amber-300 border border-amber-500/40 hover:border-amber-400 font-bold rounded-xl shadow-lg transition flex items-center justify-center shrink-0" title="Minta Nomor SK Massal MYSIMS (1 per 1)" aria-label="Minta Nomor SK Massal MYSIMS (1 per 1)">
+            <i class="fa-solid fa-bolt text-base"></i>
+            <span v-if="unnumberedSkList.length > 0" class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-slate-950 font-extrabold text-[10px] leading-none flex items-center justify-center shadow">{{ unnumberedSkList.length }}</span>
           </button>
-          <button v-if="isAdminOrOperator && currentSkTab !== 'Pegawai'" @click="openSkBuilder()" class="w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/30 transition flex items-center justify-center gap-2 text-xs uppercase tracking-wider" title="Buka Studio Perancangan Dokumen Naskah SK">
+          <button v-if="isAdminOrOperator && currentSkTab !== 'Pegawai'" @click="openSkBuilder()" class="flex-1 sm:flex-none px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/30 transition flex items-center justify-center gap-2 text-xs uppercase tracking-wider" title="Buka Studio Perancangan Dokumen Naskah SK">
             <i class="fa-solid fa-wand-magic-sparkles"></i> Studio SK
           </button>
-          <button v-if="isAdminOrOperator && currentSkTab !== 'Pegawai'" @click="openSkFormModal('add')" class="w-full sm:w-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2 text-xs uppercase tracking-wider">
+          <button v-if="isAdminOrOperator && currentSkTab !== 'Pegawai'" @click="openSkFormModal('add')" class="flex-1 sm:flex-none px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2 text-xs uppercase tracking-wider">
             <i class="fa-solid fa-square-plus"></i> Daftarkan SK Baru
           </button>
         </div>
