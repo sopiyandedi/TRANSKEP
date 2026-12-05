@@ -169,7 +169,7 @@
 
   <!-- TRANSKEP: Auto-Bust PWA Cache & Stale Service Worker Guard -->
   <script>
-    window.APP_BUILD_VER = '3.9.28';
+    window.APP_BUILD_VER = '3.9.29';
     (async function () {
       const CURRENT_APP_BUILD = 'transkep-v' + window.APP_BUILD_VER;
       if (localStorage.getItem('transkep_active_build') !== CURRENT_APP_BUILD) {
@@ -569,15 +569,18 @@
       ];
 
       try {
-        const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.28';
+        const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.29';
         console.log('🔄 [TRANSKEP Loader] Memuat komponen tampilan views/ secara paralel...');
-        await Promise.all(VIEW_SLOTS.map(async item => {
+        const fetchedViews = await Promise.all(VIEW_SLOTS.map(async item => {
           const res = await fetch(item.file + '?v=' + APP_BUILD_VER, { cache: 'no-cache' });
           if (!res.ok) throw new Error(`HTTP ${res.status} saat memuat ${item.file}`);
-          const html = await res.text();
-          const el = document.getElementById(item.slot);
-          if (el) el.outerHTML = html;
+          return { slot: item.slot, file: item.file, html: await res.text() };
         }));
+        for (const item of fetchedViews) {
+          const el = document.getElementById(item.slot);
+          if (el) el.outerHTML = item.html;
+          else console.warn(`⚠️ [TRANSKEP Loader] Slot #${item.slot} (${item.file}) tidak ditemukan di DOM.`);
+        }
 
         console.log('🔄 [TRANSKEP Loader] Memuat 12 template cetak views/cetak/ secara paralel...');
         const cetakSlot = document.getElementById('slot-templates-cetak');
