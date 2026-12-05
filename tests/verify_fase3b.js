@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.31'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.31'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.32'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.32'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -4920,6 +4920,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const viewSkBld181 = fs.readFileSync(path.join(repoRoot158, 'modules/sk/view_sk_builder.html'), 'utf8');
     assert.ok(skDataSrc181.includes('requestMysimsSk') && skDataSrc181.includes('getMysimsSkStatus'), 'sk_data.js wajib expose requestMysimsSk & getMysimsSkStatus');
     assert.ok(viewSk181.includes('showModalSkBatchMysims') && viewSk181.includes('openSkBatchMysimsModal'), 'view_sk.html wajib punya tombol & modal Minta Nomor Massal');
+    assert.ok(viewSk181.includes('printSkRecord(sk)'), 'view_sk.html wajib punya tombol Cetak SK di kolom Aksi Operasi');
+    assert.ok(skBuilderSrc181.includes('printSkRecord(sk)'), 'sk_builder.js wajib menyediakan printSkRecord(sk)');
     assert.ok(viewSkBld181.includes('refreshSkPdfToMysims') && viewSkBld181.includes('Perbarui PDF di MYSIMS'), 'view_sk_builder.html wajib punya tombol Perbarui PDF di MYSIMS');
     assert.ok(viewSkBld181.includes('handleSkDocxDrop') && viewSkBld181.includes('toggleSkBuilderFullscreen') && viewSkBld181.includes('isSkBuilderFullscreen'),
       'view_sk_builder.html wajib mendukung Drag & Drop Word serta tombol Maximize/Minimize');
