@@ -56,14 +56,14 @@
   line-height: 1.55;
 }
 
-/* Naskah Dinas Yuridis Preview Paper (Standar A4 Pengadilan) */
+/* Naskah Dinas Yuridis Preview Paper (Standar F4 Pengadilan) */
 .sk-legal-naskah {
   font-family: 'Bookman Old Style', 'Times New Roman', Times, serif;
   color: #000000;
   background: #ffffff;
   padding: 2.5rem 2.75rem;
   border-radius: 0.5rem;
-  line-height: 1.5;
+  line-height: 1.4;
   font-size: 11pt;
 }
 
@@ -72,7 +72,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
-  margin-bottom: 0.35rem;
+  margin-bottom: 12pt;
   text-align: justify;
 }
 

@@ -7568,3 +7568,20 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 ### 1. Rincian Perubahan
 - [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js): Mengubah `printSkDocument()` dari popup `window.open` menjadi **Safe Hidden Iframe Print Mode** (`#transkep-sk-print-frame`, standar `cetak_cuti.js`) lengkap dengan pengunci anti-double-click `_isPrintingSk` serta pembersihan otomatis via `afterprint`, sehingga dialog cetak Chrome hanya muncul **1 kali rapi** tanpa jendela `about:blank` tambahan.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah regression guard hidden iframe + bump versi 3-titik PWA ke **`v3.9.33`**.
+
+
+---
+
+## REVISI TAHAP 187: STANDARISASI FORM CETAK & PDF SK RESMI F4, ANTI-TAG CHROME, LOGO HITAM PUTIH BESAR, JARAK ENTER BAKU & SANITASI TTD/WORD (`v3.9.34`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html) & [`css/sk_builder.css`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/css/sk_builder.css):
+  - Menghapus dropdown pilihan kertas pada pop up Smart SK Studio dan mengunci ukuran resmi ke **F4 (`215mm × 330mm`)**.
+  - Mengganti logo pratinjau menjadi **logo hitam putih resmi** ([`img/logo_pa_indramayu_bw.png`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/img/logo_pa_indramayu_bw.png)) berukuran besar sesuai contoh Word (`21mm × 25,5mm` / `80px × 96px`).
+  - Menyelaraskan jarak spasi vertikal (Enter) antarbagian naskah (`15pt` / 1 Enter logo → Ketua, `45pt` / 3 Enter Ketua → Keputusan Ketua, `15pt` Keputusan → Nomor, `28pt` Nomor → TENTANG, `15pt` TENTANG → Judul, `28pt` Judul → Ketua bawah & Konsiderans, `12pt` antar diktum, `42pt` sebelum Ditetapkan di, `60pt` ruang TTD), header `Lampiran I` terpisah baris di atas `Keputusan ...`, serta anti-wrapping `Ditetapkan di` / `Pada tanggal`.
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js) & [`sk/sk_pdf_compiler.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sk/sk_pdf_compiler.js):
+  - Mengunci kertas cetak & compiler PDF server ke **F4 (`215mm × 330mm`, Landscape `330mm × 215mm`)**.
+  - Menghilangkan tag bawaan Chrome (`12/5/26`, judul, `about:blank`, `1/4`) dengan `@page { size: 215mm 330mm; margin: 0; }`, `<title></title>`, dan pembungkus margin berulang `.sk-sheet-wrap` pada setiap halaman cetak.
+  - Memperbaiki parser Word `.doc`/`.docx` (`\x0b` soft-break → spasi, ekstraksi blok TTD khusus sesudah `Ditetapkan di`) serta sanitasi otomatis `pejabat.jabatan` dan `tgl_sk_teks` yang sempat tercemar.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah verifikasi Tahap 187, precache logo B&W, dan bump versi 3-titik PWA ke **`v3.9.34`**.

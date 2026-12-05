@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.33'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.33'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.34'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.34'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -4654,10 +4654,10 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       skBuilderHtml180.includes('SEKRETARIS PENGADILAN AGAMA INDRAMAYU') &&
       skBuilderHtml180.includes('downloadSkWordDoc') &&
       skBuilderHtml180.includes('duplicateSkFormatFromExisting') &&
-      skBuilderHtml180.includes('ukuran_kertas') &&
+      !skBuilderHtml180.includes('v-model="skBuilderDoc.naskah_utama.ukuran_kertas"') &&
       skBuilderHtml180.includes('currentLampiran.orientasi') &&
       skBuilderHtml180.includes('mysims_auto_request'),
-      'view_sk_builder.html wajib mendukung 4 Pejabat MYSIMS, Word export, Duplikat SK, F4/A4, orientasi, & ceklis MYSIMS'
+      'view_sk_builder.html wajib mendukung 4 Pejabat MYSIMS, Word export, Duplikat SK, F4 tetap (tanpa dropdown kertas), orientasi, & ceklis MYSIMS'
     );
 
     const skPdfCompSb180 = {
@@ -4791,10 +4791,10 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.ok(Object.keys(ctxB180.skBuilderDoc.naskah_utama).length <= 30, 'naskah_utama wajib tetap <= 30 keys sesuai batas firestore.rules');
     ctxB180.duplicateSkFormatFromExisting('SK-2026-9999');
     assert.strictEqual(ctxB180.skBuilderDoc.id, '', 'Duplikat SK wajib mereset id menjadi SK baru');
-    assert.strictEqual(ctxB180.skBuilderDoc.naskah_utama.ukuran_kertas, 'A4', 'Duplikat SK wajib menyalin ukuran_kertas dari sumber');
+    assert.strictEqual(ctxB180.skBuilderDoc.naskah_utama.ukuran_kertas, 'F4', 'Standar cetak SK wajib dikunci tetap F4 meskipun sumber A4');
     assert.strictEqual(ctxB180.skBuilderDoc.lampiran[0].orientasi, 'landscape', 'Duplikat SK wajib menyalin orientasi landscape lampiran');
     const wordHtml180 = ctxB180.buildSkPrintableHtml({ mode: 'word' });
-    assert.ok(wordHtml180.includes('urn:schemas-microsoft-com:office:word') && wordHtml180.includes('210mm 297mm'), 'Ekspor Word (.doc) wajib menghasilkan HTML Office berorientasi A4/F4');
+    assert.ok(wordHtml180.includes('urn:schemas-microsoft-com:office:word') && wordHtml180.includes('215mm 330mm'), 'Ekspor Word (.doc) wajib menghasilkan HTML Office berorientasi F4 tetap');
     // Tahap 173: Uji format rentang hari Surat Tugas (cetak_st.js & st_pdf_compiler.js)
     const stCetakCtx173 = vm.createContext({
       console, Date, String, Number, Math, RegExp, parseInt, isNaN
@@ -4988,6 +4988,100 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.deepStrictEqual(seqLog181, ['req:SK-2027-B', 'poll:SK-2027-B', 'req:SK-2027-A', 'poll:SK-2027-A'], 'Antrean batch wajib berjalan berurutan ketat 1-per-1 sesuai urutan user');
     assert.strictEqual(bldVm.skBatchProgress.success, 2);
     console.log('[PASS] Tahap 181 Frontend SK MYSIMS 1x, Perbarui PDF & Antrean Massal 1-per-1 verified.');
+
+    // =========================================================================
+    // TAHAP 187: STANDARISASI FORM CETAK SK RESMI F4, TANPA TAG CHROME,
+    //            LOGO HITAM PUTIH BESAR, JARAK ENTER BAKU & SANITASI TTD/WORD
+    // =========================================================================
+    assert.ok(
+      skBuilderHtml180.includes('Cetak / PDF (F4)') &&
+      skBuilderHtml180.includes('img/logo_pa_indramayu_bw.png') &&
+      skBuilderHtml180.includes('width: 80px; height: 96px;') &&
+      skBuilderHtml180.includes('margin-top: 15pt;') &&
+      skBuilderHtml180.includes('margin-top: 45pt;'),
+      'Pratinjau & tombol cetak Smart SK Studio wajib terkunci F4, memakai logo B&W besar, serta jarak Enter baku'
+    );
+
+    const pollutedSk187 = {
+      id: 'SK-187-POLLUTED',
+      judul_sk: 'TIM PENGELOLA DANA SOSIAL PEGAWAI PADA PENGADILAN AGAMA INDRAMAYU',
+      no_sk: '901/KPA.W10-A2/SK.KP5.4/IX/2026',
+      tgl_sk: '2026-09-08',
+      naskah_utama: {
+        pejabat_pembuat: 'KETUA PENGADILAN AGAMA INDRAMAYU',
+        ukuran_kertas: 'A4',
+        menimbang: ['bahwa perlu dibentuk tim;'],
+        mengingat: ['UU Nomor 7 Tahun 1989;'],
+        diktum: [{ label: 'Kesatu', isi: 'Membentuk tim.' }],
+        tempat_sk: 'Indramayu',
+        tgl_sk_teks: '24 Agustus 2026 mengenai pemberlakuan Iuran Wajib Dana Sosial Pegawai.',
+        pejabat: { jabatan: 'M E M U T U S K A N', nama: 'Zulkifli', nip: '197309081998031001' }
+      },
+      lampiran: [{ id: 'lamp-1', judul: 'SUSUNAN TIM', tipe: 'tabel', orientasi: 'portrait', aktif: true, data: [] }]
+    };
+
+    ctxB180.normalizeSkBuilderDoc(pollutedSk187);
+    assert.strictEqual(ctxB180.skBuilderDoc.naskah_utama.ukuran_kertas, 'F4', 'normalizeSkBuilderDoc wajib mengunci ukuran_kertas ke F4');
+    assert.strictEqual(ctxB180.skBuilderDoc.naskah_utama.pejabat.jabatan, 'Ketua,', 'normalizeSkBuilderDoc wajib memulihkan jabatan TTD yang tercemar MEMUTUSKAN');
+    assert.strictEqual(ctxB180.skBuilderDoc.naskah_utama.tgl_sk_teks, '24 Agustus 2026', 'normalizeSkBuilderDoc wajib mengekstrak tanggal bersih dari tgl_sk_teks yang tercemar');
+
+    const printHtml187 = ctxB180.buildSkPrintableHtml({ mode: 'print' });
+    assert.ok(
+      printHtml187.includes('@page { size: 215mm 330mm; margin: 0; }') &&
+      printHtml187.includes('<title></title>') &&
+      printHtml187.includes('class="sk-sheet-wrap"') &&
+      printHtml187.includes('logo_pa_indramayu_bw.png') &&
+      printHtml187.includes('width:21mm;height:25.5mm') &&
+      printHtml187.includes('margin-top:15pt') &&
+      printHtml187.includes('margin-top:45pt') &&
+      printHtml187.includes('margin-top:28pt') &&
+      printHtml187.includes('margin-top:42pt') &&
+      printHtml187.includes('height:60pt') &&
+      printHtml187.includes('white-space:nowrap') &&
+      printHtml187.includes('<div style="font-weight:bold;">Lampiran I</div><div>Keputusan Ketua Pengadilan Agama Indramayu</div>'),
+      'buildSkPrintableHtml mode print wajib memakai F4 margin 0 (anti tag Chrome), logo B&W besar, jarak Enter resmi, dan header Lampiran I standar'
+    );
+
+    const serverPdfHtml187 = skPdfCompSb180.buildSkLegalHtml_(pollutedSk187);
+    assert.ok(
+      serverPdfHtml187.includes('215mm 330mm') &&
+      serverPdfHtml187.includes('logo_pa_indramayu_bw.png') &&
+      serverPdfHtml187.includes('margin-top: 45pt') &&
+      serverPdfHtml187.includes('height: 60pt') &&
+      serverPdfHtml187.includes('white-space: nowrap') &&
+      !serverPdfHtml187.includes('mengenai pemberlakuan') &&
+      serverPdfHtml187.includes('>Ketua,<'),
+      'buildSkLegalHtml_ server wajib memakai F4, logo B&W besar, jarak Enter resmi, dan mensanitasi TTD/tanggal tercemar'
+    );
+
+    // Uji parseAndApplySkWordData memperbaiki soft-break \x0b & mengabaikan tanggal dalam Mengingat #4
+    ctxB180.resetSkBuilderDoc();
+    const mockRawWord187 = [
+      'KETUA PENGADILAN AGAMA INDRAMAYU',
+      '',
+      'KEPUTUSAN KETUA PENGADILAN AGAMA INDRAMAYU',
+      'Nomor : 901/KPA.W10-A2/SK.KP5.4/IX/2026',
+      'TENTANG',
+      'TIM PENGELOLA DANA SOSIAL PEGAWAI\x0bPADA PENGADILAN AGAMA INDRAMAYU',
+      'KETUA PENGADILAN AGAMA INDRAMAYU',
+      'Menimbang\x07:\x07bahwa perlu dibentuk tim;',
+      'Mengingat\x07:\x071. UU Nomor 7 Tahun 1989;',
+      '2. Hasil Rapat Pleno Pada tanggal\x07:\x0724 Agustus 2026 mengenai pemberlakuan Iuran Wajib Dana Sosial Pegawai.',
+      'M E M U T U S K A N',
+      'Menetapkan\x07:\x07KEPUTUSAN KETUA PENGADILAN AGAMA INDRAMAYU.',
+      'Kesatu\x07:\x07Membentuk Tim.',
+      'Ditetapkan di\t:\tIndramayu',
+      'Pada Tanggal\t:\t8 September 2026',
+      'Ketua,',
+      'Zulkifli',
+      'Salinan Keputusan ini disampaikan kepada :',
+      '1. Arsip.'
+    ].join('\n');
+    ctxB180.parseAndApplySkWordData(mockRawWord187, '', 'SK-Pengelolaan-Dansos.doc');
+    assert.strictEqual(ctxB180.skBuilderDoc.judul_sk, 'TIM PENGELOLA DANA SOSIAL PEGAWAI PADA PENGADILAN AGAMA INDRAMAYU', 'Soft-break \\x0b wajib diubah menjadi spasi bukan menempel');
+    assert.strictEqual(ctxB180.skBuilderDoc.naskah_utama.tgl_sk_teks, '8 September 2026', 'Pada Tanggal wajib diambil dari blok Ditetapkan di, bukan dari Mengingat');
+    assert.strictEqual(ctxB180.skBuilderDoc.naskah_utama.pejabat.jabatan, 'Ketua,', 'Jabatan TTD wajib Ketua, bukan MEMUTUSKAN');
+    console.log('[PASS] Tahap 187 Standarisasi Form Cetak SK Resmi F4, Anti-Tag Chrome, Logo B&W, Jarak Enter & Sanitasi TTD/Word verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

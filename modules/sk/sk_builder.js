@@ -187,6 +187,25 @@ window.SkBuilderMixin = {
       return String(isoStr);
     },
 
+    sanitizeSkPrintField(val, type, fallback = '') {
+      const s = String(val || '').trim();
+      if (type === 'jabatan') {
+        if (!s || /^M\s*E\s*M\s*U\s*T\s*U\s*S\s*K\s*A\s*N\b/i.test(s) || /^T\s*E\s*N\s*T\s*A\s*N\s*G\b/i.test(s)) {
+          return fallback;
+        }
+        return s;
+      }
+      if (type === 'tgl_teks') {
+        if (!s) return fallback;
+        if (s.length > 35 || /\b(?:mengenai|tentang|dalam\s+rangka|keputusan|pejabat)\b/i.test(s) || !/\d{4}$/.test(s)) {
+          const m = s.match(/(\d{1,2}\s+(?:Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\s+\d{4})/i);
+          return m ? m[1] : fallback;
+        }
+        return s;
+      }
+      return s || fallback;
+    },
+
     parseIndoDateToIso(dateStr) {
       if (window.SkDocParser && typeof window.SkDocParser.parseIndoDateToIso === 'function') {
         return window.SkDocParser.parseIndoDateToIso(dateStr);
@@ -375,7 +394,7 @@ window.SkBuilderMixin = {
         pejabat_pembuat: nu.pejabat_pembuat || issuerMeta.upper,
         pejabat_penerbit_kode: nu.pejabat_penerbit_kode || issuerMeta.kode,
         kode_klasifikasi: extractedKodeKlas || 'HM3.1.1',
-        ukuran_kertas: String(nu.ukuran_kertas || 'F4').toUpperCase() === 'A4' ? 'A4' : 'F4',
+        ukuran_kertas: 'F4',
         mysims_auto_request: Boolean(nu.mysims_auto_request),
         mysims_meta: {
           requested: Boolean(mysimsMetaRaw.requested),
@@ -400,9 +419,9 @@ window.SkBuilderMixin = {
           { label: 'KETIGA', isi: 'Keputusan ini mulai berlaku sejak tanggal ditetapkan dengan ketentuan apabila di kemudian hari terdapat kekeliruan di dalamnya akan diadakan perbaikan sebagaimana mestinya.' }
         ],
         tempat_sk: nu.tempat_sk || 'Indramayu',
-        tgl_sk_teks: nu.tgl_sk_teks || this.formatIsoToIndoDate(isoTgl),
+        tgl_sk_teks: this.sanitizeSkPrintField(nu.tgl_sk_teks, 'tgl_teks', this.formatIsoToIndoDate(isoTgl)),
         pejabat: {
-          jabatan: (nu.pejabat && nu.pejabat.jabatan) ? nu.pejabat.jabatan : sigDefault.jabatan,
+          jabatan: this.sanitizeSkPrintField(nu.pejabat && nu.pejabat.jabatan, 'jabatan', sigDefault.jabatan),
           nama: (nu.pejabat && nu.pejabat.nama) ? nu.pejabat.nama : sigDefault.nama,
           nip: (nu.pejabat && nu.pejabat.nip !== undefined) ? nu.pejabat.nip : sigDefault.nip
         },
@@ -817,7 +836,7 @@ window.SkBuilderMixin = {
 
     parseAndApplySkWordData(rawText, htmlText = '', fileName = '') {
       const hasCellMarkers = rawText.includes('\x07');
-      const normWithBell = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      const normWithBell = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\x0b/g, '\n');
       const normPlain = normWithBell.replace(/\x07+/g, '\t');
 
       let mainPart = normPlain;
@@ -935,24 +954,30 @@ window.SkBuilderMixin = {
         }
       }
 
-      // 5. Titi Mangsa, Pejabat Penandatangan & Tembusan
-      const tempatMatch = mainPart.match(/Ditetapkan\s+di\s*[:\t]*([^\n\r]+)/i);
+      // 5. Titi Mangsa, Pejabat Penandatangan & Tembusan (cari khusus dari blok Ditetapkan di ke bawah)
+      const ditetapkanPos = mainPart.search(/Ditetapkan\s+di\b/i);
+      const footerPart = ditetapkanPos !== -1 ? mainPart.slice(ditetapkanPos) : mainPart;
+
+      const tempatMatch = footerPart.match(/Ditetapkan\s+di\s*[:\t]*([^\n\r]+)/i);
       if (tempatMatch && tempatMatch[1].trim()) {
         nu.tempat_sk = tempatMatch[1].trim();
       }
-      const tglMatch = mainPart.match(/Pada\s+tanggal\s*[:\t]*([^\n\r]+)/i);
+      const tglMatch = footerPart.match(/Pada\s+tanggal\s*[:\t]*([^\n\r]+)/i);
       if (tglMatch && tglMatch[1].trim()) {
-        nu.tgl_sk_teks = tglMatch[1].trim();
+        nu.tgl_sk_teks = this.sanitizeSkPrintField(tglMatch[1].trim(), 'tgl_teks', nu.tgl_sk_teks || '');
         const isoFromDoc = this.parseIndoDateToIso(nu.tgl_sk_teks);
         if (isoFromDoc) this.skBuilderDoc.tgl_sk = isoFromDoc;
       }
 
       const sigDefault = this.getDefaultSignatoryByIssuer(nu.pejabat_pembuat);
-      const ttdBlockMatch = mainPart.match(/Pada\s+tanggal\s*[:\t]*[^\n]+\n+([\s\S]*?)(?=\n\s*(?:Salinan|Tembusan)\b|$)/i);
+      const ttdBlockMatch = footerPart.match(/Pada\s+tanggal\s*[:\t]*[^\n]+\n+([\s\S]*?)(?=\n\s*(?:Salinan|Tembusan)\b|$)/i);
       if (ttdBlockMatch) {
-        const ttdLines = ttdBlockMatch[1].split(/\n+/).map(l => l.trim()).filter(Boolean);
+        const ttdLines = ttdBlockMatch[1]
+          .split(/\n+/)
+          .map(l => l.replace(/[\x00-\x1F]+/g, '').trim())
+          .filter(l => l && !/^M\s*E\s*M\s*U\s*T\s*U\s*S\s*K\s*A\s*N\b/i.test(l));
         if (ttdLines.length >= 1) {
-          nu.pejabat.jabatan = ttdLines[0];
+          nu.pejabat.jabatan = this.sanitizeSkPrintField(ttdLines[0], 'jabatan', sigDefault.jabatan);
         }
         if (ttdLines.length >= 2) {
           const rawPejabatNama = ttdLines[ttdLines.length - 1];
@@ -1433,25 +1458,25 @@ window.SkBuilderMixin = {
       const doc = this.skBuilderDoc || {};
       const nu = doc.naskah_utama || {};
       const issuer = this.computedIssuerMeta || this.resolveIssuerMeta(nu.pejabat_pembuat, doc.no_sk, nu.pejabat_penerbit_kode);
-      const paper = String(nu.ukuran_kertas || 'F4').toUpperCase() === 'A4' ? 'A4' : 'F4';
-      const pagePortrait = paper === 'A4' ? '210mm 297mm' : '215mm 330mm';
-      const pageLandscape = paper === 'A4' ? '297mm 210mm' : '330mm 215mm';
+      const pagePortrait = '215mm 330mm';
+      const pageLandscape = '330mm 215mm';
 
       const esc = (v) => this.escapeHtmlSkClient(v);
       const pejabatUpper = String(nu.pejabat_pembuat || issuer.upper).trim();
       const noSkStr = String(doc.no_sk || '').trim() || this.computedNomorSkPreview || '....................';
       const judulClean = String(doc.judul_sk || '[JUDUL KEPUTUSAN]').replace(/\.(pdf|docx?)$/i, '').trim();
       const tempatSk = String(nu.tempat_sk || 'Indramayu').trim();
-      const tglIndo = this.computedTglSkIndo || '....................';
+      const tglIndo = this.sanitizeSkPrintField(this.computedTglSkIndo, 'tgl_teks', this.formatIsoToIndoDate(doc.tgl_sk)) || '....................';
       const pjTtd = nu.pejabat || {};
-      const jabTtd = String(pjTtd.jabatan || issuer.jabatanTtd || 'Ketua,').trim();
+      const jabTtd = this.sanitizeSkPrintField(pjTtd.jabatan, 'jabatan', issuer.jabatanTtd || 'Ketua,');
       const namaTtd = String(pjTtd.nama || '-').trim();
       const nipTtd = String(pjTtd.nip || '').trim();
 
       const originUrl = (typeof location !== 'undefined' && location.origin && location.protocol && location.protocol.startsWith('http')) ? location.origin : '';
-      const logoUrl = originUrl ? (originUrl + '/img/Logo_PA_Imy.png') : '';
-      const logoHtml = (mode === 'print' && logoUrl)
-        ? `<img src="${esc(logoUrl)}" alt="Logo PA" style="width:58px;height:72px;object-fit:contain;display:block;margin:0 auto 6px auto;" />`
+      const bwLogoUrl = originUrl ? (originUrl + '/img/logo_pa_indramayu_bw.png') : '';
+      const fallbackLogoUrl = originUrl ? (originUrl + '/img/Logo_PA_Imy.png') : '';
+      const logoHtml = (mode === 'print' && bwLogoUrl)
+        ? `<img src="${esc(bwLogoUrl)}" onerror="this.onerror=null;this.src='${esc(fallbackLogoUrl)}';this.style.filter='grayscale(100%) contrast(1.25)';" alt="Logo PA" style="width:21mm;height:25.5mm;object-fit:contain;display:block;margin:0 auto;" />`
         : '';
 
       const renderList = (arr, listMode) => {
@@ -1477,23 +1502,30 @@ window.SkBuilderMixin = {
 
       let rowsHtml = '';
       const pushRow = (lbl, valHtml, bLbl, bVal) => {
-        rowsHtml += `<tr><td style="width:118px;vertical-align:top;padding:3px 0;${bLbl ? 'font-weight:bold;' : ''}">${esc(lbl)}</td><td style="width:14px;vertical-align:top;text-align:center;padding:3px 0;">:</td><td style="vertical-align:top;text-align:justify;padding:3px 0;${bVal ? 'font-weight:bold;text-transform:uppercase;' : ''}">${valHtml}</td></tr>`;
+        rowsHtml += `<tr><td style="width:118px;vertical-align:top;padding:0 0 12pt 0;${bLbl ? 'font-weight:bold;' : ''}">${esc(lbl)}</td><td style="width:14px;vertical-align:top;text-align:center;padding:0 0 12pt 0;">:</td><td style="vertical-align:top;text-align:justify;padding:0 0 12pt 0;${bVal ? 'font-weight:bold;text-transform:uppercase;' : ''}">${valHtml}</td></tr>`;
       };
       if (membacaArr.length) pushRow('Membaca', renderList(membacaArr, 'num_auto'), false, false);
       if (menimbangArr.length) pushRow('Menimbang', renderList(menimbangArr, 'alpha'), false, false);
       if (mengingatArr.length) pushRow('Mengingat', renderList(mengingatArr, 'num_always'), false, false);
       if (memperhatikanArr.length) pushRow('Memperhatikan', renderList(memperhatikanArr, 'num_auto'), false, false);
-      rowsHtml += '<tr><td colspan="3" style="text-align:center;font-weight:bold;letter-spacing:1.5px;padding:10px 0 8px 0;">MEMUTUSKAN :</td></tr>';
+      rowsHtml += '<tr><td colspan="3" style="text-align:center;font-weight:bold;letter-spacing:3px;padding:14pt 0 14pt 0;">MEMUTUSKAN :</td></tr>';
       pushRow('Menetapkan', esc(menetapkanStr), true, true);
       diktumArr.forEach(d => {
         if (!d) return;
         pushRow(d.label || 'KESATU', esc(d.isi || '').replace(/\n/g, '<br>'), true, false);
       });
 
-      const ttdMainHtml = `<table style="width:100%;border-collapse:collapse;margin-top:18px;page-break-inside:avoid;"><tr><td></td><td style="width:265px;vertical-align:top;"><table style="width:100%;border-collapse:collapse;"><tr><td style="width:95px;">Ditetapkan di</td><td>: ${esc(tempatSk)}</td></tr><tr><td>Pada tanggal</td><td>: ${esc(tglIndo)}</td></tr></table><div style="font-weight:bold;margin-top:8px;">${esc(jabTtd)}</div><div style="height:58px;"></div><div style="font-weight:bold;">${esc(namaTtd)}</div>${nipTtd ? `<div style="font-size:10pt;">NIP. ${esc(nipTtd)}</div>` : ''}</td></tr></table>`;
+      const ttdMainHtml = `<table style="width:100%;border-collapse:collapse;margin-top:42pt;page-break-inside:avoid;"><tr><td></td><td style="width:270px;vertical-align:top;"><table style="width:100%;border-collapse:collapse;"><tr><td style="width:105px;white-space:nowrap;vertical-align:top;padding:1px 0;">Ditetapkan di</td><td style="width:12px;text-align:center;vertical-align:top;padding:1px 0;">:</td><td style="vertical-align:top;padding:1px 0;">${esc(tempatSk)}</td></tr><tr><td style="white-space:nowrap;vertical-align:top;padding:1px 0;">Pada tanggal</td><td style="text-align:center;vertical-align:top;padding:1px 0;">:</td><td style="vertical-align:top;padding:1px 0;">${esc(tglIndo)}</td></tr></table><div style="font-weight:bold;margin-top:15pt;">${esc(jabTtd)}</div><div style="height:60pt;"></div><div style="font-weight:bold;">${esc(namaTtd)}</div>${nipTtd ? `<div style="font-size:10pt;">NIP. ${esc(nipTtd)}</div>` : ''}</td></tr></table>`;
       const tembusanHtml = tembusanArr.length
-        ? `<div style="margin-top:14px;font-size:10pt;page-break-inside:avoid;"><div style="margin-bottom:2px;">Salinan Keputusan ini disampaikan kepada :</div>${renderList(tembusanArr, 'num_always')}</div>`
+        ? `<div style="margin-top:24pt;font-size:10pt;page-break-inside:avoid;"><div style="margin-bottom:2px;">Salinan Keputusan ini disampaikan kepada :</div>${renderList(tembusanArr, 'num_always')}</div>`
         : '';
+
+      const wrapSheet = (innerContent, pageClass = 'sk-page-portrait', extraStyle = '') => {
+        if (mode === 'print') {
+          return `<div class="${pageClass}" style="${extraStyle}"><table class="sk-sheet-wrap"><thead><tr><td class="sk-sheet-top"></td></tr></thead><tbody><tr><td class="sk-sheet-body">${innerContent}</td></tr></tbody><tfoot><tr><td class="sk-sheet-bottom"></td></tr></tfoot></table></div>`;
+        }
+        return `<div class="${pageClass}" style="${extraStyle}">${innerContent}</div>`;
+      };
 
       const renderBaganHtml = (b) => {
         const bg = (b && typeof b === 'object') ? b : {};
@@ -1531,32 +1563,49 @@ window.SkBuilderMixin = {
           inner = renderBaganHtml(lamp.data);
         }
 
-        const lampTtd = `<table style="width:100%;border-collapse:collapse;margin-top:22px;page-break-inside:avoid;"><tr><td></td><td style="width:245px;"><div style="font-weight:bold;">${esc(jabTtd)}</div><div style="height:56px;"></div><div style="font-weight:bold;">${esc(namaTtd)}</div>${nipTtd ? `<div style="font-size:10pt;">NIP. ${esc(nipTtd)}</div>` : ''}</td></tr></table>`;
-        lampHtml += `${brk}<div class="${isLs ? 'sk-page-landscape' : 'sk-page-portrait'}" style="page-break-before:always;">` +
-          `<table style="width:100%;border-collapse:collapse;font-size:10.5pt;margin-bottom:10px;"><tr><td></td><td style="width:340px;"><table style="width:100%;border-collapse:collapse;"><tr><td style="width:96px;font-weight:bold;vertical-align:top;">Lampiran ${this.toRoman(idx + 1)}</td><td>: Keputusan ${esc(issuer.title)}</td></tr><tr><td>Nomor</td><td>: ${esc(noSkStr)}</td></tr><tr><td>Tanggal</td><td>: ${esc(tglIndo)}</td></tr></table></td></tr></table>` +
-          `<div style="text-align:center;font-weight:bold;text-transform:uppercase;font-size:11pt;margin:8px auto 12px auto;">${esc(lamp.judul || '')}</div>` +
-          inner + lampTtd + '</div>';
+        const lampTtd = `<table style="width:100%;border-collapse:collapse;margin-top:38pt;page-break-inside:avoid;"><tr><td></td><td style="width:245px;"><div style="font-weight:bold;">${esc(jabTtd)}</div><div style="height:60pt;"></div><div style="font-weight:bold;">${esc(namaTtd)}</div>${nipTtd ? `<div style="font-size:10pt;">NIP. ${esc(nipTtd)}</div>` : ''}</td></tr></table>`;
+        const lampInner =
+          `<table style="width:100%;border-collapse:collapse;font-size:10.5pt;margin-bottom:0;"><tr><td></td><td style="width:340px;vertical-align:top;"><div style="font-weight:bold;">Lampiran ${this.toRoman(idx + 1)}</div><div>Keputusan ${esc(issuer.title)}</div><table style="width:100%;border-collapse:collapse;margin-top:1px;"><tr><td style="width:68px;white-space:nowrap;vertical-align:top;">Nomor</td><td style="width:12px;text-align:center;vertical-align:top;">:</td><td style="vertical-align:top;">${esc(noSkStr)}</td></tr><tr><td style="white-space:nowrap;vertical-align:top;">Tanggal</td><td style="text-align:center;vertical-align:top;">:</td><td style="vertical-align:top;">${esc(tglIndo)}</td></tr></table></td></tr></table>` +
+          `<div style="text-align:center;font-weight:bold;text-transform:uppercase;font-size:11pt;margin:28pt auto 15pt auto;">${esc(lamp.judul || '')}</div>` +
+          inner + lampTtd;
+        lampHtml += brk + wrapSheet(lampInner, isLs ? 'sk-page-landscape' : 'sk-page-portrait', 'page-break-before:always;');
       });
 
       const nsAttr = mode === 'word'
         ? 'xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"'
         : '';
+      const pageRules = mode === 'print'
+        ? `@page { size: ${pagePortrait}; margin: 0; }
+        @page sk_landscape { size: ${pageLandscape}; margin: 0; }
+        html, body { margin: 0; padding: 0; }
+        .sk-sheet-wrap { width: 100%; border-collapse: collapse; }
+        .sk-sheet-wrap thead { display: table-header-group; }
+        .sk-sheet-wrap tfoot { display: table-footer-group; }
+        .sk-sheet-top { height: 15mm; }
+        .sk-sheet-bottom { height: 18mm; }
+        .sk-sheet-body { padding: 0 18mm 0 22mm; vertical-align: top; }
+        .sk-page-landscape .sk-sheet-top { height: 14mm; }
+        .sk-page-landscape .sk-sheet-bottom { height: 15mm; }
+        .sk-page-landscape .sk-sheet-body { padding: 0 16mm 0 18mm; }`
+        : `@page { size: ${pagePortrait}; margin: 15mm 18mm 18mm 22mm; }
+        @page sk_landscape { size: ${pageLandscape}; margin: 14mm 16mm 15mm 18mm; }`;
       const styleBlock = `<style>
-        @page { size: ${pagePortrait}; margin: 16mm 18mm 18mm 22mm; }
-        @page sk_landscape { size: ${pageLandscape}; margin: 14mm 16mm 16mm 18mm; }
+        ${pageRules}
         .sk-page-landscape { page: sk_landscape; }
-        body { font-family: "Bookman Old Style", "Times New Roman", Times, serif; font-size: 11pt; color: #000; line-height: 1.45; }
+        body { font-family: "Bookman Old Style", "Times New Roman", Times, serif; font-size: 11pt; color: #000; line-height: 1.4; }
         .sk-table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-top: 6px; }
         .sk-table th, .sk-table td { border: 1px solid #000; padding: 5px 7px; vertical-align: top; }
         .sk-table th { background: #f2f2f2; font-weight: bold; text-align: center; }
       </style>`;
+      const docTitle = mode === 'print' ? '' : esc(judulClean);
 
-      return `<!DOCTYPE html><html ${nsAttr}><head><meta charset="utf-8"><title>${esc(judulClean)}</title>${styleBlock}</head><body>` +
-        `<div class="sk-page-portrait">` +
-          `<div style="text-align:center;margin-bottom:10px;">${logoHtml}<div style="font-weight:bold;text-transform:uppercase;font-size:12pt;">${esc(pejabatUpper)}</div><div style="font-weight:bold;text-transform:uppercase;font-size:11.5pt;margin-top:8px;">KEPUTUSAN ${esc(pejabatUpper)}</div><div style="font-weight:bold;font-size:11pt;margin-top:2px;">Nomor : ${esc(noSkStr)}</div><div style="font-weight:bold;text-transform:uppercase;font-size:11pt;margin-top:8px;">TENTANG</div><div style="font-weight:bold;text-transform:uppercase;font-size:11pt;max-width:92%;margin:2px auto 0 auto;line-height:1.35;">${esc(judulClean)}</div><div style="font-weight:bold;text-transform:uppercase;font-size:11pt;margin-top:10px;">${esc(pejabatUpper)}</div></div>` +
-          `<table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:11pt;line-height:1.45;">${rowsHtml}</table>` +
-          ttdMainHtml + tembusanHtml +
-        `</div>` +
+      const mainInner =
+        `<div style="text-align:center;">${logoHtml}<div style="font-weight:bold;text-transform:uppercase;font-size:12pt;margin-top:15pt;">${esc(pejabatUpper)}</div><div style="font-weight:bold;text-transform:uppercase;font-size:11.5pt;margin-top:45pt;">KEPUTUSAN ${esc(pejabatUpper)}</div><div style="font-weight:bold;font-size:11pt;margin-top:15pt;">Nomor : ${esc(noSkStr)}</div><div style="font-weight:bold;text-transform:uppercase;font-size:11pt;margin-top:28pt;">TENTANG</div><div style="font-weight:bold;text-transform:uppercase;font-size:11pt;max-width:92%;margin:15pt auto 0 auto;line-height:1.35;">${esc(judulClean)}</div><div style="font-weight:bold;text-transform:uppercase;font-size:11pt;margin-top:28pt;">${esc(pejabatUpper)}</div></div>` +
+        `<table style="width:100%;border-collapse:collapse;margin-top:28pt;font-size:11pt;line-height:1.4;">${rowsHtml}</table>` +
+        ttdMainHtml + tembusanHtml;
+
+      return `<!DOCTYPE html><html ${nsAttr}><head><meta charset="utf-8"><title>${docTitle}</title>${styleBlock}</head><body>` +
+        wrapSheet(mainInner, 'sk-page-portrait') +
         lampHtml +
       `</body></html>`;
     },

@@ -1,10 +1,10 @@
 // =========================================================================
 // FILE: sw.js (TRANSKEP Progressive Web App Service Worker)
 // DESKRIPSI: Offline Asset Caching, Fast Load & Network Pass-Through
-// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.33 - Tahap 186: Fix Cetak SK Keluar 2 Kali via Safe Hidden Iframe Print Mode)
+// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.34 - Tahap 187: Standarisasi Form Cetak SK Resmi F4, Anti-Tag Chrome, Logo Hitam Putih Besar & Jarak Enter Baku)
 // =========================================================================
 
-const CACHE_NAME = 'transkep-v3.9.33';
+const CACHE_NAME = 'transkep-v3.9.34';
 
 // Daftar aset inti yang di-cache saat Service Worker dipasang (Install)
 const PRECACHE_ASSETS = [
@@ -23,6 +23,7 @@ const PRECACHE_ASSETS = [
   './img/logo.png',
   './img/logo_pengadilan.png',
   './img/Logo_PA_Imy.png',
+  './img/logo_pa_indramayu_bw.png',
   './img/gedung_pa.png',
   './img/Logo_WBK.png',
   './img/berakhlak.png',
