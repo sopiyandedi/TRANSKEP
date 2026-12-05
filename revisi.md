@@ -7558,3 +7558,13 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 ### 1. Rincian Perubahan
 - [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js) & [`modules/sk/view_sk.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk.html): Menambahkan tombol ikon printer (**Cetak / Simpan PDF SK**) langsung di kolom **Aksi Operasi** tabel SK yang memanggil `printSkRecord(sk)` secara non-destruktif tanpa mengubah state editor Studio SK.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah regression guard & bump versi 3-titik PWA ke **`v3.9.32`**.
+
+
+---
+
+## REVISI TAHAP 186: FIX CETAK SK KELUAR 2 JENDELA — HIDDEN IFRAME PRINT MODE & ANTI-DOUBLE-CLICK (`v3.9.33`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js): Mengubah `printSkDocument()` dari popup `window.open` menjadi **Safe Hidden Iframe Print Mode** (`#transkep-sk-print-frame`, standar `cetak_cuti.js`) lengkap dengan pengunci anti-double-click `_isPrintingSk` serta pembersihan otomatis via `afterprint`, sehingga dialog cetak Chrome hanya muncul **1 kali rapi** tanpa jendela `about:blank` tambahan.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah regression guard hidden iframe + bump versi 3-titik PWA ke **`v3.9.33`**.

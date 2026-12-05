@@ -1562,20 +1562,67 @@ window.SkBuilderMixin = {
     },
 
     printSkDocument() {
+      if (this._isPrintingSk) return;
+      this._isPrintingSk = true;
+      const html = this.buildSkPrintableHtml({ mode: 'print' });
+
+      const cleanupLock = () => {
+        this._isPrintingSk = false;
+      };
+
+      if (typeof document !== 'undefined' && document.body && typeof document.createElement === 'function') {
+        try {
+          const oldFrame = document.getElementById('transkep-sk-print-frame');
+          if (oldFrame && oldFrame.parentNode) oldFrame.parentNode.removeChild(oldFrame);
+
+          const iframe = document.createElement('iframe');
+          iframe.id = 'transkep-sk-print-frame';
+          iframe.style.position = 'fixed';
+          iframe.style.right = '0';
+          iframe.style.bottom = '0';
+          iframe.style.width = '0';
+          iframe.style.height = '0';
+          iframe.style.border = '0';
+          iframe.style.visibility = 'hidden';
+          document.body.appendChild(iframe);
+
+          const frameWin = iframe.contentWindow;
+          const doc = frameWin && frameWin.document;
+          if (doc) {
+            doc.open();
+            doc.write(html);
+            doc.close();
+
+            const removeFrame = () => {
+              cleanupLock();
+              setTimeout(() => {
+                try {
+                  if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+                } catch (eRm) {}
+              }, 500);
+            };
+
+            if (typeof frameWin.addEventListener === 'function') {
+              frameWin.addEventListener('afterprint', removeFrame, { once: true });
+            }
+
+            setTimeout(() => {
+              try {
+                frameWin.focus();
+                frameWin.print();
+              } catch (ePr) {}
+              setTimeout(removeFrame, 2500);
+            }, 350);
+            return;
+          }
+        } catch (eIframe) {}
+      }
+
       try {
-        const html = this.buildSkPrintableHtml({ mode: 'print' });
-        const win = (typeof window !== 'undefined' && typeof window.open === 'function') ? window.open('', '_blank', 'width=960,height=780') : null;
-        if (win && win.document) {
-          win.document.open();
-          win.document.write(html);
-          win.document.close();
-          setTimeout(() => {
-            try { win.focus(); win.print(); } catch (e) {}
-          }, 300);
-          return;
-        }
-      } catch (e) {}
-      if (typeof window !== 'undefined' && typeof window.print === 'function') window.print();
+        if (typeof window !== 'undefined' && typeof window.print === 'function') window.print();
+      } finally {
+        setTimeout(cleanupLock, 1000);
+      }
     },
 
     printSkRecord(sk) {
