@@ -3,8 +3,8 @@
 <!-- MODAL STUDIO STEPPER: SMART SK BUILDER & ATTACHMENT ENGINE     -->
 <!-- ============================================================== -->
 <transition enter-active-class="transition-opacity duration-300" enter-from-class="opacity-0" enter-to-class="opacity-100" leave-active-class="transition-opacity duration-200" leave-from-class="opacity-100" leave-to-class="opacity-0">
-  <div id="modalSkBuilder" v-if="showModalSkBuilder" class="fixed inset-0 bg-black/80 z-[300] flex items-center justify-center p-2 sm:p-4">
-    <div class="w-full max-w-5xl bg-slate-950/95 border border-slate-800 p-4 sm:p-6 rounded-3xl shadow-2xl h-[95vh] flex flex-col transform transition-transform duration-300 scale-100">
+  <div id="modalSkBuilder" v-if="showModalSkBuilder" class="fixed inset-0 bg-black/80 z-[300] flex items-center justify-center transition-all duration-200" :class="isSkBuilderFullscreen ? 'p-0' : 'p-2 sm:p-4'">
+    <div class="w-full bg-slate-950/95 p-4 sm:p-6 shadow-2xl flex flex-col transform transition-all duration-200 scale-100" :class="isSkBuilderFullscreen ? 'max-w-none h-screen rounded-none border-0' : 'max-w-5xl border border-slate-800 rounded-3xl h-[95vh]'">
       
       <!-- HEADER, WORD IMPORTER & STEPPER -->
       <div class="flex flex-col lg:flex-row lg:items-center justify-between pb-4 border-b border-slate-800 shrink-0 gap-3 no-print">
@@ -32,22 +32,19 @@
             </div>
           </div>
 
-          <button type="button" @click="closeSkBuilder" class="lg:hidden text-slate-400 hover:text-slate-100 p-2 hover:bg-slate-800/50 rounded-xl transition">
-            <i class="fa-solid fa-xmark text-lg"></i>
-          </button>
+          <div class="flex items-center gap-1 lg:hidden shrink-0">
+            <button type="button" @click="toggleSkBuilderFullscreen" class="text-slate-400 hover:text-indigo-300 p-2 hover:bg-slate-800/50 rounded-xl transition" :title="isSkBuilderFullscreen ? 'Perkecil Tampilan (Minimize)' : 'Perbesar Layar Penuh (Maximize)'" :aria-label="isSkBuilderFullscreen ? 'Perkecil Tampilan (Minimize)' : 'Perbesar Layar Penuh (Maximize)'">
+              <i :class="isSkBuilderFullscreen ? 'fa-solid fa-compress text-base' : 'fa-solid fa-expand text-base'"></i>
+            </button>
+            <button type="button" @click="closeSkBuilder" class="text-slate-400 hover:text-slate-100 p-2 hover:bg-slate-800/50 rounded-xl transition" title="Tutup">
+              <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+          </div>
         </div>
 
         <!-- ACTION & STEPPER BAR -->
         <div class="flex items-center justify-between sm:justify-end gap-2 flex-wrap">
-          <!-- FITUR IKON IMPORT WORD (.DOCX / .DOC) OTOMATIS -->
           <input type="file" ref="skDocxInput" accept=".docx,.doc" @change="handleSkDocxUpload" class="hidden">
-          <button type="button" @click="triggerSkDocxUpload" :disabled="isParsingSkDocx"
-            class="px-3 py-2 bg-gradient-to-r from-blue-600/25 to-indigo-600/25 hover:from-blue-600 hover:to-indigo-600 text-blue-300 hover:text-white border border-blue-500/40 rounded-xl text-xs font-bold transition shadow-md flex items-center gap-2 shrink-0"
-            title="Upload file MS Word (.docx / .doc) SK untuk mengisi seluruh kolom & lampiran secara otomatis">
-            <i v-if="isParsingSkDocx" class="fa-solid fa-circle-notch fa-spin text-sm"></i>
-            <i v-else class="fa-solid fa-file-word text-sm text-blue-400 group-hover:text-white"></i>
-            <span>{{ isParsingSkDocx ? 'Mengekstrak Word...' : 'Import Word SK' }}</span>
-          </button>
 
           <!-- STEPPER TABS -->
           <div class="flex items-center gap-1 bg-slate-950/80 p-1 rounded-2xl border border-slate-800/80">
@@ -66,7 +63,10 @@
             </button>
           </div>
 
-          <button type="button" @click="closeSkBuilder" class="hidden lg:flex text-slate-400 hover:text-slate-100 p-2 hover:bg-slate-800/50 rounded-xl transition">
+          <button type="button" @click="toggleSkBuilderFullscreen" class="hidden lg:flex text-slate-400 hover:text-indigo-300 p-2 hover:bg-slate-800/50 rounded-xl transition" :title="isSkBuilderFullscreen ? 'Perkecil Tampilan (Minimize)' : 'Perbesar Layar Penuh (Maximize)'" :aria-label="isSkBuilderFullscreen ? 'Perkecil Tampilan (Minimize)' : 'Perbesar Layar Penuh (Maximize)'">
+            <i :class="isSkBuilderFullscreen ? 'fa-solid fa-compress text-base' : 'fa-solid fa-expand text-base'"></i>
+          </button>
+          <button type="button" @click="closeSkBuilder" class="hidden lg:flex text-slate-400 hover:text-slate-100 p-2 hover:bg-slate-800/50 rounded-xl transition" title="Tutup">
             <i class="fa-solid fa-xmark text-lg"></i>
           </button>
         </div>
@@ -80,15 +80,22 @@
         <!-- ======================================================== -->
         <div v-show="builderStep === 1" class="space-y-5 no-print">
           
-          <!-- Banner Pintasan Import Word & Duplikat Format SK -->
-          <div class="p-3 bg-gradient-to-r from-blue-950/50 via-indigo-950/40 to-slate-900/60 border border-blue-500/30 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <!-- Banner Pintasan Drag & Drop / Pilih Word & Duplikat Format SK -->
+          <div @dragover.prevent="isDraggingSkWord = true" @dragleave.prevent="isDraggingSkWord = false" @drop.prevent="handleSkDocxDrop($event)"
+            :class="isDraggingSkWord ? 'border-blue-400 bg-blue-900/40 ring-2 ring-blue-400/50' : 'border-blue-500/30 from-blue-950/50 via-indigo-950/40 to-slate-900/60'"
+            class="p-3 bg-gradient-to-r border border-dashed rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-3 transition-all duration-150">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center justify-center shrink-0">
-                <i class="fa-solid fa-file-word text-sm"></i>
+                <i v-if="isParsingSkDocx" class="fa-solid fa-circle-notch fa-spin text-sm"></i>
+                <i v-else class="fa-solid fa-file-word text-sm"></i>
               </div>
               <div>
-                <div class="font-bold text-slate-200 text-xs">Punya Contoh Word (.docx/.doc) atau Duplikat dari SK Sebelumnya?</div>
-                <div class="text-[10px] text-slate-400">Import Word otomatis atau salin format kertas, kolom lampiran &amp; konsiderans dari SK lain dalam 1 klik!</div>
+                <div class="font-bold text-slate-200 text-xs">
+                  {{ isDraggingSkWord ? 'Lepaskan file Word (.docx/.doc) di sini untuk diekstrak otomatis!' : 'Punya Contoh Word (.docx/.doc) atau Duplikat dari SK Sebelumnya?' }}
+                </div>
+                <div class="text-[10px] text-slate-400">
+                  Tarik &amp; lepas (drag &amp; drop) file Word langsung ke kotak ini, pilih file, atau salin format kertas, kolom lampiran &amp; konsiderans dari SK lain dalam 1 klik!
+                </div>
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -96,8 +103,10 @@
                 <option value="">-- Duplikat Format dari SK --</option>
                 <option v-for="src in groupedSkData" :key="'dup-' + src.id" :value="src.id">{{ src.judul_sk }}</option>
               </select>
-              <button type="button" @click="triggerSkDocxUpload" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-[11px] transition shadow-md shrink-0 flex items-center gap-1.5">
-                <i class="fa-solid fa-upload text-[10px]"></i> Pilih File Word
+              <button type="button" @click="triggerSkDocxUpload" :disabled="isParsingSkDocx" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-[11px] transition shadow-md shrink-0 flex items-center gap-1.5 disabled:opacity-50">
+                <i v-if="isParsingSkDocx" class="fa-solid fa-circle-notch fa-spin text-[10px]"></i>
+                <i v-else class="fa-solid fa-upload text-[10px]"></i>
+                <span>{{ isParsingSkDocx ? 'Mengekstrak Word...' : 'Pilih File Word' }}</span>
               </button>
             </div>
           </div>

@@ -7535,3 +7535,16 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 ### 1. Rincian Perubahan
 - [`modules/sk/view_sk.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk.html): Mengubah tombol **Folder Drive** dan **Minta Nomor Massal** menjadi tombol *icon-only* ringkas (`w-10 h-10`) lengkap dengan tooltip + badge floating jumlah draf SK, sehingga tabulasi kategori SK di sebelah kiri kembali lega tanpa scrollbar.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Bump versi 3-titik PWA ke **`v3.9.30`**.
+
+
+---
+
+## REVISI TAHAP 184: SMART SK STUDIO — HAPUS TOMBOL IMPORT DUPLIKAT, DRAG & DROP FILE WORD, DAN MAXIMIZE/MINIMIZE (`v3.9.31`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js) & [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html):
+  - Menghapus tombol duplikat **Import Word SK** di header atas (karena fungsinya sama 100% dengan tombol **Pilih File Word** di banner Step 1) sehingga header Stepper tampil rapi 1 baris.
+  - Menambahkan dukungan **Drag & Drop file Word (`.docx`/`.doc`)** (`handleSkDocxDrop`, `isDraggingSkWord`) langsung ke kotak banner Duplikat Format SK / Pilih File Word.
+  - Menambahkan tombol **Maximize / Minimize** (`toggleSkBuilderFullscreen`, `isSkBuilderFullscreen`) di samping tombol tutup (`×`) pada header Smart SK Studio Builder.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah regression guard & bump versi 3-titik PWA ke **`v3.9.31`**.
