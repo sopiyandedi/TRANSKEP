@@ -6,7 +6,7 @@
 // ==========================================
 
 const SopDataService = {
-  _hasSubscribed: false,
+  _subscribedEpoch: -1,
 
   /**
    * Validasi dan Konversi File PDF lokal ke Base64 murni (Promise)
@@ -179,9 +179,10 @@ const SopDataService = {
    * TAHAP 82: Inisialisasi Real-time Synchronization Firestore untuk SOP & Acknowledgment
    */
   initRealtimeSync() {
-    if (this._hasSubscribed) return;
     if (typeof TranskepFirebase !== 'undefined' && TranskepFirebase.isReady && TranskepFirebase.isReady()) {
-      this._hasSubscribed = true;
+      const curEpoch = (typeof TranskepFirebase._authEpoch === 'number') ? TranskepFirebase._authEpoch : 0;
+      if (this._subscribedEpoch === curEpoch) return;
+      this._subscribedEpoch = curEpoch;
       console.log("🔥 [TRANSKEP SOP] Menghubungkan listener realtime Firestore SOP...");
 
       TranskepFirebase.subscribeFirestoreSops((list) => {

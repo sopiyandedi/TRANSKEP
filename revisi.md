@@ -7465,3 +7465,21 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 - [`core/particles.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/core/particles.js):
   - Menghapus pembatas 30 FPS (`< 33ms`) pada `animate()` dan menambahkan normalisasi delta-time (`dt` terhadap patokan 60 FPS `16.667ms`) di `Particle.update(dt)` sehingga partikel kembali bergerak mulus pada kecepatan normal native 60 FPS di layar Login & Dashboard, sambil tetap mempertahankan batas maks `45` titik dan auto-pause universal (0% beban canvas) saat popup terbuka.
 - [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Memperbarui uji simulasi VM `particles.js` untuk memastikan frame `16ms` native 60 FPS aktif bergerak + tetap auto-pause saat popup terbuka dan auto-resume saat ditutup, serta bump 3-titik PWA ke **`v3.9.25`**.
+
+
+---
+
+## REVISI TAHAP 179: FIX SEMUA SK TAMPIL UTUH, MERGE NON-DESTRUKTIF SK/SOP/JOBDES & AUTO-RESUBSCRIBE PASCA LOGIN ULANG (`v3.9.26`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`core/core.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/core/core.js) & [`modules/sk/sk_data.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_data.js):
+  - Mengubah blok sinkronisasi `syncBackgroundData()` (`jobdesList`, `skList`/`skAckList`, dan `sopList`/`sopAckList`) dari logika overwrite/ignore menjadi **merge non-destruktif**: dokumen yang sudah dimigrasi ke Cloud Firestore dipertahankan penuh, sedangkan dokumen legacy Google Sheets yang belum dimigrasi tetap disisipkan tanpa duplikasi (`normLegacySkBaseId` untuk SK).
+  - Menyelaraskan normalisasi ID SK pada `updateSidebarBadges()` dan `SkDataService.initRealtimeSync()` agar hanya memotong akhiran `-1`/`-2` pada ID legacy epoch panjang (`/^(SK-\d{10,})-\d{1,3}$/`), tidak memotong ID Studio SK `SK-2026-xxxx`.
+- [`modules/sk/sk.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk.js) & [`modules/sk/view_sk.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk.html):
+  - Memperbaiki `groupedSkData()` agar item `is_firebase: true` mempertahankan ID utuh & struktur `members`-nya tanpa tabrakan `SK-2026-xxxx`, dan item legacy tetap dikelompokkan rapi.
+  - Menambahkan badge penghitung `{{ filteredSkData.length }} / {{ groupedSkData.length }} SK` di header tabel SK.
+- [`core/firebase.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/core/firebase.js), [`modules/sop/sop_data.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sop/sop_data.js), [`modules/sop/sop.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sop/sop.js), & [`modules/jobdes/jobdes.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/jobdes/jobdes.js):
+  - Menambahkan fallback `id: doc.id` (serta `nip` pada Jobdes) di getter & realtime listener SK, SOP, dan Jobdes.
+  - Menambahkan pelacakan `_authEpoch` di `signOutFirebase()` agar `renderSkView()`, `renderSopView()`, dan `renderJobdesView()` otomatis menyambung ulang listener realtime jika user logout lalu login kembali tanpa reload browser.
+- [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menambahkan simulasi VM anti-tabrakan `SK-2026-xxxx` + merge legacy Sheets + auto-resubscribe serta bump 3-titik PWA ke **`v3.9.26`**.

@@ -4256,8 +4256,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.25'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.25'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.26'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.26'"));
     // Tahap 174: Uji Searchable + Arrow/Enter pada Mode Bypass Cuti (view_permohonan.html & cuti.js)
     const viewPerm174 = fs.readFileSync(path.join(repoRoot158, 'modules/permohonan/view_permohonan.html'), 'utf8');
     assert.ok(
@@ -4545,6 +4545,94 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     stepRaf177(700);
     stepRaf177(716);
     assert.strictEqual(clearCount177, 5, 'Partikel wajib otomatis jalan kembali pada 60 FPS setelah popup modal ditutup');
+    // Tahap 179: Fix Semua SK tampil utuh (anti-tabrak SK-2026-xxxx, merge legacy Sheets vs Firestore, doc.id fallback & auto-resubscribe SK/SOP/Jobdes)
+    const core179 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
+    const fb179 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
+    const viewSk179 = fs.readFileSync(path.join(repoRoot158, 'modules/sk/view_sk.html'), 'utf8');
+    assert.ok(
+      viewSk179.includes('{{ filteredSkData.length }} / {{ groupedSkData.length }} SK'),
+      'view_sk.html wajib menampilkan penghitung total SK di header tabel'
+    );
+    assert.ok(
+      fb179.includes('_authEpoch: 0') &&
+      fb179.includes('this._authEpoch = (this._authEpoch || 0) + 1;') &&
+      fb179.includes('const resolvedId = String(d.id || doc.id || \'\').trim();'),
+      'core/firebase.js wajib melacak _authEpoch saat signOut dan fallback doc.id pada getter/listener SK/SOP/Jobdes'
+    );
+    assert.ok(
+      core179.includes('normLegacySkBaseId') &&
+      core179.includes('state.skList = [...fSkList, ...legacySk]') &&
+      core179.includes('state.sopList = [...fSopList, ...legacySop]') &&
+      core179.includes('state.jobdesList = [...fJdList, ...legacyJd]'),
+      'core/core.js wajib me-merge data legacy Sheets yang belum dimigrasi dengan Firestore untuk SK, SOP, & Jobdes'
+    );
+
+    const skListeners179 = [];
+    const skMounts179 = {};
+    let skSubCount179 = 0;
+    let skSubCb179 = null;
+    const skGlobalState179 = {
+      user: { nip: '198001012005011001', nama: 'Admin', role: 'Admin' },
+      usersList: [
+        { nip: '199001012015011001', nama: 'Pegawai Satu', jabatan: 'Staf', role: 'User' },
+        { nip: '199102022016012002', nama: 'Pegawai Dua', jabatan: 'Staf', role: 'User' }
+      ],
+      skList: [
+        { id: 'SK-2026-1001', judul_sk: 'SK Studio A', no_sk: '101', pj_sk: 'PJ. Manajemen', is_firebase: true, members: [{ nip: '199001012015011001', peran: 'Ketua' }] },
+        { id: 'SK-2026-1002', judul_sk: 'SK Studio B', no_sk: '102', pj_sk: 'PJ. Kepaniteraan', is_firebase: true, members: [{ nip: '199102022016012002', peran: 'Anggota' }] },
+        { id: 'SK-1740000000-1', judul_sk: 'SK Legacy Sheet', link_drive: 'https://drive.google.com/file/d/abc/view', tgl_input: '2025-01-01', pj_sk: 'PJ. Kesekretariatan', tugas_sk: '{"no_sk":"01","tgl_sk":"2025-01-01","pj":"PJ. Kesekretariatan","peran":"Ketua"}', nip: '199001012015011001' },
+        { id: 'SK-1740000000-2', judul_sk: 'SK Legacy Sheet', link_drive: 'https://drive.google.com/file/d/abc/view', tgl_input: '2025-01-01', pj_sk: 'PJ. Kesekretariatan', tugas_sk: '{"no_sk":"01","tgl_sk":"2025-01-01","pj":"PJ. Kesekretariatan","peran":"Anggota"}', nip: '199102022016012002' }
+      ],
+      skAckList: []
+    };
+    const skSb179 = {
+      console, Date, Math, Array, Object, String, Number, Boolean, JSON, Error, RegExp, parseInt, Promise, Set, Map,
+      state: skGlobalState179,
+      vueState: skGlobalState179,
+      SkBuilderMixin: {},
+      SkDataService: { initRealtimeSync: () => { skSubCount179++; } },
+      TranskepFirebase: {
+        _authEpoch: 0,
+        isReady: () => true,
+        subscribeFirestoreSks: (cb) => { skSubCount179++; skSubCb179 = cb; }
+      },
+      document: {
+        addEventListener: (ev, cb) => { if (ev === 'DOMContentLoaded') skListeners179.push(cb); }
+      },
+      Vue: {
+        createApp: (opt) => ({
+          mount: (sel) => {
+            const inst = { ...(opt.data ? opt.data() : {}), ...(opt.methods || {}) };
+            Object.entries(opt.computed || {}).forEach(([k, fn]) => {
+              Object.defineProperty(inst, k, { get: () => fn.call(inst), configurable: true });
+            });
+            if (typeof opt.mounted === 'function') opt.mounted.call(inst);
+            skMounts179[sel] = inst;
+            return inst;
+          }
+        })
+      },
+      window: {}
+    };
+    skSb179.window = skSb179;
+    vm.createContext(skSb179);
+    vm.runInContext(fs.readFileSync(path.join(repoRoot158, 'modules/sk/sk.js'), 'utf8'), skSb179);
+    skListeners179.forEach(cb => cb());
+    const vmSk179 = skMounts179['#vue-sk-app'];
+    assert.ok(vmSk179, 'sk.js wajib memount #vue-sk-app');
+    assert.strictEqual(skSubCount179, 1, 'Listener Firestore SK awal wajib terpasang 1x');
+    skSubCb179([
+      { id: 'SK-2026-1001', judul_sk: 'SK Studio A', no_sk: '101', pj_sk: 'PJ. Manajemen', members: [{ nip: '199001012015011001', peran: 'Ketua' }] },
+      { id: 'SK-2026-1002', judul_sk: 'SK Studio B', no_sk: '102', pj_sk: 'PJ. Kepaniteraan', members: [{ nip: '199102022016012002', peran: 'Anggota' }] },
+      { id: 'SK-1770000000', judul_sk: 'SK Firestore Upload', no_sk: '103', pj_sk: 'PJ. Manajemen', members: [{ nip: '199001012015011001', peran: 'Anggota' }] }
+    ]);
+    assert.strictEqual(vmSk179.groupedSkData.length, 4, 'groupedSkData wajib menampilkan ke-4 SK unik tanpa tabrakan SK-2026 atau membuang SK legacy');
+    assert.ok(vmSk179.groupedSkData.some(s => s.id === 'SK-2026-1001') && vmSk179.groupedSkData.some(s => s.id === 'SK-2026-1002'), 'ID SK-2026-1001 & SK-2026-1002 wajib tetap terpisah utuh');
+    const legacyGrouped179 = vmSk179.groupedSkData.find(s => s.id === 'SK-1740000000');
+    assert.ok(legacyGrouped179 && legacyGrouped179.members.length === 2, 'SK legacy Sheets wajib tergabung utuh dengan 2 anggotanya');
+    skSb179.TranskepFirebase._authEpoch = 1;
+    skSb179.window.renderSkView();
+    assert.strictEqual(skSubCount179, 3, 'renderSkView wajib menyambung ulang listener SK & SkDataService ketika _authEpoch berubah');
     // Tahap 173: Uji format rentang hari Surat Tugas (cetak_st.js & st_pdf_compiler.js)
     const stCetakCtx173 = vm.createContext({
       console, Date, String, Number, Math, RegExp, parseInt, isNaN

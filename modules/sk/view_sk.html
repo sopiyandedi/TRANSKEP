@@ -41,7 +41,10 @@
       <div class="glass border border-slate-900 rounded-3xl p-6 flex flex-col min-h-[580px]">
         <div class="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 mb-4">
           <div>
-            <h3 class="text-lg font-bold text-slate-200"><i class="fa-solid fa-folder-open text-indigo-400 mr-2"></i> Pusat Manajemen Dokumen SK</h3>
+            <h3 class="text-lg font-bold text-slate-200 flex items-center gap-2 flex-wrap">
+              <span><i class="fa-solid fa-folder-open text-indigo-400 mr-2"></i> Pusat Manajemen Dokumen SK</span>
+              <span v-if="currentSkTab !== 'Pegawai'" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">{{ filteredSkData.length }} / {{ groupedSkData.length }} SK</span>
+            </h3>
             <p class="text-slate-500 text-xs mt-1">Daftar Dokumen SK Keputusan Resmi Pengadilan Agama Indramayu.</p>
           </div>
           
