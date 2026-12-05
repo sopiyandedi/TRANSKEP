@@ -7636,3 +7636,15 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 ### 1. Rincian Perubahan
 - [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js): Mengubah aturan `@page` khusus `mode === 'print'` dari dimensi kustom `215mm 330mm` menjadi keyword standar CSS **`size: legal portrait; margin: 0;`** (dan **`size: legal landscape; margin: 0;`** saat ada lampiran landscape) serta menyesuaikan tinggi `.sk-sheet-top`/`.sk-sheet-bottom` ke **`10mm`** (`1 cm`), karena Chrome pada printer Legal mengabaikan `@page margin: 0` bila dimensi CSS (`215mm 330mm`) berbeda dengan ukuran form printer Legal sehingga tag tanggal/URL/halaman muncul kembali; ekspor MS Word & compiler PDF server tetap memakai `215mm 330mm`.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah verifikasi Tahap 191 & bump versi 3-titik PWA ke **`v3.9.38`**.
+
+
+---
+
+## REVISI TAHAP 192: NON-BOLD MENETAPKAN & DIKTUM SERTA GARIS BAWAH TANGGAL FIT SEJAJAR AKHIR HURUF (`v3.9.39`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js), [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html), & [`sk/sk_pdf_compiler.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sk/sk_pdf_compiler.js):
+  - Menghapus cetak tebal (`font-weight: bold` / `font-bold`) pada baris **`Menetapkan`** beserta isinya, serta label diktum **`KESATU`**, **`KEDUA`**, **`KETIGA`**, dan seterusnya di pratinjau, cetak Chrome/Word, dan compiler PDF server.
+  - Mengubah pembungkus garis bawah `Ditetapkan di` / `Pada tanggal` menjadi `display: inline-block` (`inline-block border-b border-black pb-1`) dan menghapus `width: 100%` agar garis bawah berhenti persis sejajar akhir huruf tanggal tanpa melebar ke kanan.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah verifikasi Tahap 192 & bump versi 3-titik PWA ke **`v3.9.39`**.

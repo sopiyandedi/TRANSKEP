@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.38'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.38'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.39'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.39'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5207,6 +5207,33 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'Cetak browser Chrome wajib memakai keyword standar CSS "size: legal portrait; margin: 0;" agar tag Chrome terhapus, sementara ekspor Word & PDF server tetap memakai F4 215mm 330mm'
     );
     console.log('[PASS] Tahap 191 Keyword kertas standar Chrome (size: legal portrait; margin: 0;) verified.');
+
+    // =========================================================================
+    // TAHAP 192: NON-BOLD MENETAPKAN & DIKTUM + GARIS BAWAH TANGGAL FIT HURUF
+    // =========================================================================
+    assert.ok(
+      printHtml187.includes('width:118px;vertical-align:top;padding:0 0 12pt 0;">Menetapkan</td>') &&
+      printHtml187.includes('width:118px;vertical-align:top;padding:0 0 12pt 0;">Kesatu</td>') &&
+      !printHtml187.includes('padding:0 0 12pt 0;font-weight:bold;">Menetapkan</td>') &&
+      !printHtml187.includes('padding:0 0 12pt 0;font-weight:bold;">Kesatu</td>') &&
+      printHtml187.includes('display:inline-block;border-bottom:1px solid #000;padding-bottom:4px;'),
+      'Cetak SK wajib menampilkan Menetapkan & Diktum tanpa bold, serta garis bawah tanggal fit hanya selebar teks'
+    );
+    assert.ok(
+      serverPdfHtml187.includes('padding: 0 0 12pt 0;">Menetapkan</td>') &&
+      !serverPdfHtml187.includes('font-weight: bold;">Menetapkan</td>') &&
+      !serverPdfHtml187.includes('font-weight: bold;">Kesatu</td>') &&
+      serverPdfHtml187.includes('display: inline-block; border-bottom: 1px solid #000; padding-bottom: 4px;'),
+      'Compiler PDF server wajib menampilkan Menetapkan & Diktum tanpa bold serta garis bawah tanggal fit lebar teks'
+    );
+    assert.ok(
+      skBuilderHtml180.includes('<div class="sk-legal-label">Menetapkan</div>') &&
+      skBuilderHtml180.includes('<div class="sk-legal-content uppercase">{{ computedMenetapkanText }}</div>') &&
+      skBuilderHtml180.includes('<div class="sk-legal-label">{{ d.label }}</div>') &&
+      skBuilderHtml180.includes('inline-block border-b border-black pb-1'),
+      'Pratinjau Smart SK Studio wajib menonaktifkan bold pada Menetapkan/Diktum & memakai inline-block border-b pada titi mangsa'
+    );
+    console.log('[PASS] Tahap 192 Non-bold Menetapkan/Diktum & garis bawah tanggal presisi fit huruf verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

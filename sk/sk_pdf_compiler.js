@@ -311,12 +311,12 @@ function buildSkLegalHtml_(skDoc, opts) {
   if (memperhatikanArr.length > 0) addRow('Memperhatikan', renderBulletItems(memperhatikanArr, 'num_auto'), false, false);
 
   konsideransHtml += '<tr><td colspan="3" style="text-align: center; font-weight: bold; letter-spacing: 3px; padding: 14pt 0 14pt 0;">MEMUTUSKAN :</td></tr>';
-  addRow('Menetapkan', escapeHtmlSkPdf_(menetapkanStr), true, true);
+  addRow('Menetapkan', '<span style="text-transform: uppercase;">' + escapeHtmlSkPdf_(menetapkanStr) + '</span>', false, false);
 
   diktumArr.forEach(function (d) {
     if (!d) return;
     const isiHtml = escapeHtmlSkPdf_(d.isi || '').replace(/\n/g, '<br>');
-    addRow(d.label || 'KESATU', isiHtml, true, false);
+    addRow(d.label || 'KESATU', isiHtml, false, false);
   });
   konsideransHtml += '</table>';
 
@@ -324,10 +324,10 @@ function buildSkLegalHtml_(skDoc, opts) {
     '<tr>' +
       '<td></td>' +
       '<td style="width: 270px; vertical-align: top;">' +
-        '<div style="border-bottom: 1px solid #000; padding-bottom: 4px;">' +
-          '<table style="width: 100%; border-collapse: collapse;">' +
-            '<tr><td style="width: 105px; white-space: nowrap; vertical-align: top; padding: 1px 0;">Ditetapkan di</td><td style="width: 12px; text-align: center; vertical-align: top; padding: 1px 0;">:</td><td style="vertical-align: top; padding: 1px 0;">' + escapeHtmlSkPdf_(tempatSk) + '</td></tr>' +
-            '<tr><td style="white-space: nowrap; vertical-align: top; padding: 1px 0;">Pada tanggal</td><td style="text-align: center; vertical-align: top; padding: 1px 0;">:</td><td style="vertical-align: top; padding: 1px 0;">' + escapeHtmlSkPdf_(tglIndo) + '</td></tr>' +
+        '<div style="display: inline-block; border-bottom: 1px solid #000; padding-bottom: 4px;">' +
+          '<table style="border-collapse: collapse;">' +
+            '<tr><td style="width: 105px; white-space: nowrap; vertical-align: top; padding: 1px 0;">Ditetapkan di</td><td style="width: 12px; text-align: center; vertical-align: top; padding: 1px 0;">:</td><td style="white-space: nowrap; vertical-align: top; padding: 1px 0;">' + escapeHtmlSkPdf_(tempatSk) + '</td></tr>' +
+            '<tr><td style="white-space: nowrap; vertical-align: top; padding: 1px 0;">Pada tanggal</td><td style="text-align: center; vertical-align: top; padding: 1px 0;">:</td><td style="white-space: nowrap; vertical-align: top; padding: 1px 0;">' + escapeHtmlSkPdf_(tglIndo) + '</td></tr>' +
           '</table>' +
         '</div>' +
         '<div style="font-weight: bold; margin-top: 4pt;">' + escapeHtmlSkPdf_(jabTtd) + '</div>' +
