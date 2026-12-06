@@ -1,10 +1,10 @@
 // =========================================================================
 // FILE: sw.js (TRANSKEP Progressive Web App Service Worker)
 // DESKRIPSI: Offline Asset Caching, Fast Load & Network Pass-Through
-// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.46 - Tahap 199: Generator Native OpenXML MS Word .docx Legal Presisi + Logo Embedded Offline)
+// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.47 - Tahap 200: Perbaikan Skema OOXML .docx Flat Header Lampiran & Pemisah Tabel Anti-Unreadable Content)
 // =========================================================================
 
-const CACHE_NAME = 'transkep-v3.9.46';
+const CACHE_NAME = 'transkep-v3.9.47';
 
 // Daftar aset inti yang di-cache saat Service Worker dipasang (Install)
 const PRECACHE_ASSETS = [
