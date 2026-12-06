@@ -182,7 +182,8 @@
     const spBefore = o.before !== undefined ? o.before : 0;
     const spAfter = o.after !== undefined ? o.after : 0;
     const spLine = o.line !== undefined ? o.line : 336;
-    pPrParts.push(`<w:spacing w:before="${spBefore}" w:after="${spAfter}" w:line="${spLine}" w:lineRule="auto"/>`);
+    const spRule = o.lineRule || 'auto';
+    pPrParts.push(`<w:spacing w:before="${spBefore}" w:after="${spAfter}" w:line="${spLine}" w:lineRule="${spRule}"/>`);
     if (o.indentLeft) {
       pPrParts.push(`<w:ind w:left="${o.indentLeft}"/>`);
     }
@@ -219,7 +220,11 @@
       pr.push(`<w:tcMar><w:top w:w="${m.top || 0}" w:type="dxa"/><w:left w:w="${m.left || 0}" w:type="dxa"/><w:bottom w:w="${m.bottom || 0}" w:type="dxa"/><w:right w:w="${m.right || 0}" w:type="dxa"/></w:tcMar>`);
     }
     pr.push(`<w:vAlign w:val="${o.vAlign || 'top'}"/>`);
-    const safeInner = innerParaXml && innerParaXml.trim() ? innerParaXml : makePara('');
+    let safeInner = innerParaXml && innerParaXml.trim() ? innerParaXml : makePara('');
+    // OOXML §17.4.66: setiap <w:tc> wajib diakhiri oleh elemen blok <w:p>, tidak boleh langsung </w:tbl></w:tc>
+    if (safeInner.trim().endsWith('</w:tbl>')) {
+      safeInner += makePara('', { line: 20, lineRule: 'exact' });
+    }
     return `<w:tc><w:tcPr>${pr.join('')}</w:tcPr>${safeInner}</w:tc>`;
   }
 
@@ -285,8 +290,7 @@
     if (isMain) {
       const placeStr = String(o.tempatSk || 'Indramayu');
       const tglStr = String(o.tglIndo || '....................');
-      const maxRightTxtLen = Math.max(('Ditetapkan di : ' + placeStr).length, ('Pada tanggal : ' + tglStr).length);
-      const dateColW = Math.min(3100, Math.max(1950, (maxRightTxtLen - 12) * 125));
+      const dateColW = Math.min(2900, Math.max(1650, Math.max(placeStr.length, tglStr.length) * 118));
       const leftPad = Math.max(4600, pageW - 1750 - 200 - dateColW - 300);
       const tailPad = Math.max(120, pageW - leftPad - 1750 - 200 - dateColW);
       const colWidths = [leftPad, 1750, 200, dateColW, tailPad];
@@ -594,36 +598,35 @@
       }
       prevIsLs = isLs;
 
-      // Header Lampiran kanan atas (11pt + 9pt)
+      // Header Lampiran kanan atas datar 4 kolom (tanpa nested table agar valid OOXML)
       const hLeftW = isLs ? 12000 : 5353;
       const hRightW = pageW - hLeftW;
       const hLblW = 900;
       const hColW = 160;
       const hValW = hRightW - hLblW - hColW;
-      const hdrInnerTable = makeTable([hLblW, hColW, hValW],
+      const roman = romans[idx] || String(idx + 1);
+      const lampHdrRows =
         `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
+          makeCell(makePara(''), { w: hLeftW }) +
+          makeCell(makePara(makeRun('Lampiran ' + roman, { bold: true, sz: 22 }), { line: 280 }), { w: hRightW, gridSpan: 3 }) +
+        `</w:tr>` +
+        `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
+          makeCell(makePara(''), { w: hLeftW }) +
+          makeCell(makePara(makeRun('Keputusan ' + issuerTitle, { sz: 18 }), { after: 20, line: 260 }), { w: hRightW, gridSpan: 3 }) +
+        `</w:tr>` +
+        `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
+          makeCell(makePara(''), { w: hLeftW }) +
           makeCell(makePara(makeRun('Nomor', { sz: 18 }), { line: 260 }), { w: hLblW }) +
           makeCell(makePara(makeRun(':', { sz: 18 }), { jc: 'center', line: 260 }), { w: hColW }) +
           makeCell(makePara(makeRun(noSkStr, { sz: 18 }), { line: 260 }), { w: hValW }) +
         `</w:tr>` +
         `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
+          makeCell(makePara(''), { w: hLeftW }) +
           makeCell(makePara(makeRun('Tanggal', { sz: 18 }), { line: 260 }), { w: hLblW }) +
           makeCell(makePara(makeRun(':', { sz: 18 }), { jc: 'center', line: 260 }), { w: hColW }) +
           makeCell(makePara(makeRun(p.tglIndo || '....................', { sz: 18 }), { line: 260 }), { w: hValW }) +
-        `</w:tr>`
-      );
-
-      const roman = romans[idx] || String(idx + 1);
-      const lampHdrRow = `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
-        makeCell(makePara(''), { w: hLeftW }) +
-        makeCell(
-          makePara(makeRun('Lampiran ' + roman, { bold: true, sz: 22 }), { line: 280 }) +
-          makePara(makeRun('Keputusan ' + issuerTitle, { sz: 18 }), { after: 20, line: 260 }) +
-          hdrInnerTable,
-          { w: hRightW }
-        ) +
-      `</w:tr>`;
-      bodyChunks.push(makeTable([hLeftW, hRightW], lampHdrRow));
+        `</w:tr>`;
+      bodyChunks.push(makeTable([hLeftW, hLblW, hColW, hValW], lampHdrRows));
 
       // Judul Lampiran tengah (11pt bold uppercase)
       const lampJudulLines = Array.isArray(lamp.judulLines) && lamp.judulLines.length ? lamp.judulLines : [String(lamp.judul || '')];
@@ -689,11 +692,15 @@
       }));
     });
 
+    // Pisahkan setiap dua <w:tbl> yang bersebelahan agar Microsoft Word tidak menggabungkan tabel dan menghilangkan border
+    const tableSepPara = makePara('', { line: 20, lineRule: 'exact' });
+    const rawBodyXml = bodyChunks.join('').replace(/<\/w:tbl>(?=<w:tbl[\s>])/g, '</w:tbl>' + tableSepPara);
+
     const documentXml =
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
         '<w:body>' +
-          bodyChunks.join('') +
+          rawBodyXml +
           sectPrXml(prevIsLs) +
         '</w:body>' +
       '</w:document>';

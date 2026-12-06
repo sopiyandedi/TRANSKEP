@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.46'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.46'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.47'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.47'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5600,6 +5600,20 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'word/document.xml wajib mematuhi ukuran Legal Portrait/Landscape, margin presisi, tabel datar 4 kolom, Bookman 12pt, logo embedded, garis titi mangsa, Lampiran I-III, escaping XML anti-XSS, dan tanpa sel kosong'
     );
     console.log('[PASS] Tahap 199 Generator Native OpenXML MS Word (.docx) Legal + Logo Embedded Offline verified.');
+
+    // =========================================================================
+    // TAHAP 200: VALIDASI SKEMA OOXML .DOCX ANTI-UNREADABLE-CONTENT & BORDER UTUH
+    // =========================================================================
+    assert.ok(
+      !docXml199.includes('</w:tbl></w:tc>') &&
+      !docXml199.includes('</w:tbl><w:tbl') &&
+      docXml199.includes('<w:gridSpan w:val="3"/>') &&
+      docXml199.includes('<w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>') &&
+      docXml199.includes('<w:tblBorders>') &&
+      docXml199.includes('w:val="double"'),
+      'word/document.xml wajib bebas dari </w:tbl></w:tc>, bebas dari <w:tbl> bersebelahan tanpa pemisah <w:p>, memakai header Lampiran datar 4 kolom (<w:gridSpan w:val="3"/>), serta menjaga border tabel Lampiran I & kotak ganda Bagan tetap utuh'
+    );
+    console.log('[PASS] Tahap 200 Skema OOXML .docx (Flat Lampiran Header & Pemisah Tabel) verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
