@@ -7819,3 +7819,15 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   - Menambahkan method **`applySmartJudulLines()`** untuk menata langsung teks `judul_sk` di formulir menjadi susunan multi-baris rapi dengan 1 klik.
 - [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html): Menambahkan tombol **`✨ Tata Baris Otomatis`** & petunjuk singkat pada input *Judul / Tentang Keputusan*, serta menormalkan `\n` menjadi spasi saat menekan *Sesuaikan Otomatis dari Judul* di blok `MENETAPKAN`.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan pengujian **Tahap 206** (kasus Bendahara 4 baris, judul panjang bebas orphan/konjungsi menggantung, override Enter manual, `applySmartJudulLines`, dan paritas compiler PDF) serta bump versi 3-titik PWA ke **`v3.9.53`**.
+
+---
+
+## REVISI TAHAP 207: RAPIKAN HEADER POPUP SMART SK STUDIO BUILDER (`v3.9.54`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html):
+  - Mengubah header modal *Smart SK Studio Builder* menjadi tata letak 2 baris anti-overflow (`overflow-hidden`, `min-w-0 flex-1` pada judul panjang yang otomatis *truncate*).
+  - Menempatkan 1 pasang tombol **Maximize/Minimize** & **Close** tetap di pojok kanan atas baris pertama untuk seluruh ukuran layar (menghapus duplikasi `lg:hidden` / `hidden lg:flex`).
+  - Memindahkan pill *Stepper Tabs* (`1 Naskah Utama`, `2 Lampiran (I-III)`, `3 Pratinjau & Cetak`) ke baris kedua rata kanan (`flex items-center justify-end gap-2 min-w-0`) dengan `whitespace-nowrap` sehingga sejajar 1 baris rapi dan tidak meluber keluar dari popup.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan uji **Tahap 207** (struktur header anti-overflow & 1 pasang tombol Maximize/Close) serta bump versi 3-titik PWA ke **`v3.9.54`**.
