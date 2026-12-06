@@ -714,37 +714,33 @@
                 Format naskah otomatis mengikuti tata naskah dinas Pengadilan Agama Indramayu (Lengkap dengan Lampiran aktif).
               </p>
             </div>
-            <div class="flex items-center gap-2 flex-wrap">
+            <div class="flex items-center gap-2 shrink-0">
               <button type="button" @click="showKamusPlaceholder = !showKamusPlaceholder"
-                :class="showKamusPlaceholder ? 'px-3.5 py-2.5 bg-amber-600 text-white font-bold rounded-xl text-xs flex items-center gap-2 shadow' : 'px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold rounded-xl text-xs flex items-center gap-2 border border-amber-500/30'">
-                <i class="fa-solid fa-code"></i>
-                <span>{{ showKamusPlaceholder ? 'Tutup Kamus Placeholder' : 'Placeholder Google Docs' }}</span>
+                :title="showKamusPlaceholder ? 'Tutup Kamus Placeholder' : 'Placeholder Google Docs'"
+                :aria-label="showKamusPlaceholder ? 'Tutup Kamus Placeholder' : 'Placeholder Google Docs'"
+                :class="showKamusPlaceholder ? 'w-10 h-10 bg-amber-600 text-white rounded-xl flex items-center justify-center shrink-0 transition shadow' : 'w-10 h-10 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-xl flex items-center justify-center shrink-0 transition border border-amber-500/30'">
+                <i class="fa-solid fa-code text-base"></i>
               </button>
 
-              <button type="button" @click="triggerGenerateSkGoogleDoc" class="px-3.5 py-2.5 bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white font-bold rounded-xl transition text-xs flex items-center gap-2 border border-blue-500/40 shadow">
-                <i class="fa-solid fa-file-lines"></i>
-                <span>Generate ke Google Docs</span>
+              <button type="button" @click="triggerGenerateSkGoogleDoc" title="Generate ke Google Docs" aria-label="Generate ke Google Docs" class="w-10 h-10 bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white rounded-xl flex items-center justify-center shrink-0 transition border border-blue-500/40 shadow">
+                <i class="fa-solid fa-file-lines text-base"></i>
               </button>
 
-              <button v-if="isSkMysimsLocked && skBuilderDoc.naskah_utama && skBuilderDoc.naskah_utama.mysims_meta && skBuilderDoc.naskah_utama.mysims_meta.idp" type="button" @click="refreshSkPdfToMysims" :disabled="isRefreshingSkPdfMysims" class="px-3.5 py-2.5 bg-teal-600/20 hover:bg-teal-600 text-teal-300 hover:text-white font-bold rounded-xl transition text-xs flex items-center gap-2 border border-teal-500/40 shadow disabled:opacity-50" title="Perbarui file PDF resmi pada surat keluar MYSIMS yang sama tanpa membuat nomor baru">
-                <i :class="isRefreshingSkPdfMysims ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
-                <span>{{ isRefreshingSkPdfMysims ? 'Memperbarui PDF...' : 'Perbarui PDF di MYSIMS' }}</span>
+              <button v-if="isSkMysimsLocked && skBuilderDoc.naskah_utama && skBuilderDoc.naskah_utama.mysims_meta && skBuilderDoc.naskah_utama.mysims_meta.idp" type="button" @click="refreshSkPdfToMysims" :disabled="isRefreshingSkPdfMysims" title="Perbarui PDF di MYSIMS — perbarui file PDF resmi pada surat keluar MYSIMS yang sama tanpa membuat nomor baru" :aria-label="isRefreshingSkPdfMysims ? 'Memperbarui PDF di MYSIMS...' : 'Perbarui PDF di MYSIMS'" class="w-10 h-10 bg-teal-600/20 hover:bg-teal-600 text-teal-300 hover:text-white rounded-xl flex items-center justify-center shrink-0 transition border border-teal-500/40 shadow disabled:opacity-50">
+                <i :class="isRefreshingSkPdfMysims ? 'fa-solid fa-circle-notch fa-spin text-base' : 'fa-solid fa-cloud-arrow-up text-base'"></i>
               </button>
 
-              <button type="button" @click="downloadSkWordDoc" class="px-3.5 py-2.5 bg-sky-600/20 hover:bg-sky-600 text-sky-300 hover:text-white font-bold rounded-xl transition text-xs flex items-center gap-2 border border-sky-500/40 shadow">
-                <i class="fa-solid fa-file-word"></i>
-                <span>Unduh MS Word (.docx)</span>
+              <button type="button" @click="downloadSkWordDoc" title="Unduh MS Word (.docx)" aria-label="Unduh MS Word (.docx)" class="w-10 h-10 bg-sky-600/20 hover:bg-sky-600 text-sky-300 hover:text-white rounded-xl flex items-center justify-center shrink-0 transition border border-sky-500/40 shadow">
+                <i class="fa-solid fa-file-word text-base"></i>
               </button>
 
-              <button type="button" @click="printSkDocument" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl transition text-xs flex items-center gap-2 border border-slate-700 shadow">
-                <i class="fa-solid fa-print text-indigo-400"></i>
-                <span>Cetak / PDF (F4)</span>
+              <button type="button" @click="printSkDocument" title="Cetak / PDF (F4)" aria-label="Cetak / PDF (F4)" class="w-10 h-10 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl flex items-center justify-center shrink-0 transition border border-slate-700 shadow">
+                <i class="fa-solid fa-print text-base text-indigo-400"></i>
               </button>
 
-              <button type="button" @click="saveSkFromBuilder" :disabled="isSavingBuilder" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/30 transition text-xs flex items-center gap-2 disabled:opacity-50">
-                <i v-if="isSavingBuilder" class="fa-solid fa-circle-notch fa-spin"></i>
-                <i v-else class="fa-solid fa-floppy-disk"></i>
-                <span>{{ isSavingBuilder ? 'Menyimpan...' : 'Simpan ke Baris SK' }}</span>
+              <button type="button" @click="saveSkFromBuilder" :disabled="isSavingBuilder" :title="isSavingBuilder ? 'Menyimpan...' : 'Simpan ke Baris SK'" :aria-label="isSavingBuilder ? 'Menyimpan...' : 'Simpan ke Baris SK'" class="w-10 h-10 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl flex items-center justify-center shrink-0 shadow-lg shadow-indigo-600/30 transition disabled:opacity-50">
+                <i v-if="isSavingBuilder" class="fa-solid fa-circle-notch fa-spin text-base"></i>
+                <i v-else class="fa-solid fa-floppy-disk text-base"></i>
               </button>
             </div>
           </div>
