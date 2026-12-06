@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.50'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.50'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.51'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.51'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5724,6 +5724,21 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'OOXML .docx wajib memakai spasi rapat header Lampiran (220/260 exact), spasi default konsiderans 276, <w:noWrap/> & <w:keepNext/> pada Titi Mangsa, kolom Nama adaptif >=4400 twips, serta 12pt (sz=24) untuk judul/tabel/kotak/TTD Lampiran'
     );
     console.log('[PASS] Tahap 203 Presisi Tipografi .docx (Header Rapat, 12pt Lampiran/Tabel/TTD, Anti-Tumpuk Nama, Anti-Potong Titi Mangsa & Spasi Konsiderans) verified.');
+
+    // =========================================================================
+    // TAHAP 204: TOOLBAR PRATINJAU & CETAK SK RINGKAS KHUSUS IKON (ICON-ONLY)
+    // =========================================================================
+    const skBuilderHtml204 = fs.readFileSync(path.join(repoRoot158, 'modules/sk/view_sk_builder.html'), 'utf8');
+    assert.ok(
+      !skBuilderHtml204.includes('<span>Unduh MS Word (.docx)</span>') &&
+      !skBuilderHtml204.includes('<span>Cetak / PDF (F4)</span>') &&
+      skBuilderHtml204.includes('title="Unduh MS Word (.docx)"') &&
+      skBuilderHtml204.includes('title="Cetak / PDF (F4)"') &&
+      skBuilderHtml204.includes('title="Generate ke Google Docs"') &&
+      skBuilderHtml204.includes('w-10 h-10'),
+      'Toolbar Pratinjau & Cetak SK wajib berbentuk tombol ikon ringkas w-10 h-10 tanpa span label panjang dan lengkap dengan tooltip title/aria-label'
+    );
+    console.log('[PASS] Tahap 204 Toolbar Pratinjau & Cetak SK Icon-Only verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

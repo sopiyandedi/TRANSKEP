@@ -7787,3 +7787,12 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   5. **Merapatkan Spasi Baris Konsiderans & Diktum:** Menyesuaikan *line pitch* default & `Menimbang` / `Mengingat` / `KESATU` dst. dari `336` (`1.4x`) ke **`276` (`1.15x`)**, `after` `40/160`, serta spacer `c1`/`c2` lanjutan `w:line="20" w:lineRule="exact"`.
 - [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js): Paritas cetak PDF `12pt` pada Judul Lampiran, `.sk-table`, kotak Bagan Struktur, dan TTD Lampiran + kolom `Nama` `45%` (`38%` dengan kolom ekstra).
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan pengujian **Tahap 203** (spasi rapat `220/260 exact`, konsiderans `276`, `<w:noWrap/>` & `<w:keepNext/>`, `colNama >= 4400`, serta `12pt` seluruh Lampiran) dan bump versi 3-titik PWA ke **`v3.9.50`**.
+
+---
+
+## REVISI TAHAP 204: TOOLBAR PRATINJAU & CETAK SK RINGKAS KHUSUS IKON (`ICON-ONLY`) (`v3.9.51`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html): Menyederhanakan seluruh 6 tombol aksi di toolbar atas Step 3 (*Placeholder Google Docs*, *Generate ke Google Docs*, *Perbarui PDF di MYSIMS*, *Unduh MS Word (.docx)*, *Cetak / PDF (F4)*, dan *Simpan ke Baris SK*) menjadi **tombol kotak ikon ringkas (`w-10 h-10`) dalam 1 baris `shrink-0`** tanpa teks label menumpuk, lengkap dengan atribut tooltip `title` dan aksesibilitas `aria-label`.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan uji **Tahap 204** (`w-10 h-10`, penghapusan `<span>` label toolbar, & kelengkapan tooltip `title`) dan bump versi 3-titik PWA ke **`v3.9.51`**.
