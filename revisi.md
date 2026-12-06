@@ -7708,3 +7708,17 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   - Menstandarkan ukuran huruf seluruh bagian Naskah Utama SK menjadi **`12pt`** (**Judul Keputusan `KEPUTUSAN ...`**, **Nomor SK**, **`TENTANG`**, **Judul SK**, **Jabatan Pembuat SK bawah**, serta **Isi Naskah Utama** `Membaca`, `Menimbang`, `Mengingat`, `MEMUTUSKAN`, `Menetapkan`, `KESATU` dst., Titi Mangsa, & TTD) di pratinjau, cetak browser/Word, dan compiler PDF server.
   - Mempertahankan ukuran huruf **Tembusan** (`10pt`), **Header Lampiran** (`11pt` / `9pt`), dan isi Lampiran (serta mengunci `font-size:10.5pt;` pada TTD Lampiran cetak agar konsisten dengan PDF server).
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah pengujian **Tahap 197** (`12pt` seragam Naskah Utama vs Lampiran/Tembusan tetap) dan bump versi 3-titik PWA ke **`v3.9.44`**.
+
+
+---
+
+## REVISI TAHAP 198: PRESISI EKSPOR MS WORD LEGAL, TABEL DATAR ANTI-PECAH & LOGO MHTML OFFLINE (`v3.9.45`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js):
+  - Memperbaiki **`buildSkPrintableHtml({ mode: 'word' })`** agar Microsoft Word langsung membuka ukuran kertas **Legal (`8.5in × 14.0in` Portrait & `14.0in × 8.5in` Landscape)** dengan margin presisi (`10mm 15mm 10mm 19mm`) via **`@page WordSection1`** / **`@page WordSection2`**, **`div.WordSection1`** / **`div.WordSection2`**, `<w:View>Print</w:View>`, dan `<w:DoNotOptimizeForBrowser/>`.
+  - Merombak tabel Konsiderans & Diktum khusus `mode === 'word'` menjadi **tabel datar 4 kolom (`<colgroup>` `3.25cm`, `0.45cm`, `0.7cm`, `13.7cm`, `table-layout:fixed`) tanpa tabel bersarang** dan lengkap `valign="top"`, sehingga `Menimbang : a.`, `Mengingat : 1.`, dan diktum tidak lagi menyempit atau rata tengah vertikal di Word; jarak header SK dan garis bawah `Pada tanggal` memakai atribut `<p>` / `border-bottom:1pt solid #000000;` asli Office.
+  - Memperbarui **`renderLampiranTeksHtml(rawText, { forWord: true })`** agar bebas CSS `calc()` saat ekspor Word (mengganti indentasi menjadi sel spacer `<td>` penuh `width="100%"` + `<p align="justify">`).
+  - Menambahkan **`wrapWordMhtmlDoc`** dan memperbarui **`async downloadSkWordDoc()`** untuk menyematkan **logo hitam putih (`logo_pa_indramayu_bw.png`) sebagai bagian base64 MHTML offline** di dalam `.doc`.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Memperbarui ekspektasi Word Legal (`@page WordSection1`), menambah verifikasi **Tahap 198** (tabel datar 4-kolom, `WordSection2` landscape, bebas `calc()`, & format MHTML), dan bump versi 3-titik PWA ke **`v3.9.45`**.
