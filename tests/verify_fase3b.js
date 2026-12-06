@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.43'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.43'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.44'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.44'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5159,7 +5159,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       printHtml187.includes('margin: 0;') &&
       !printHtml187.includes('@top-left') &&
       printHtml187.includes('Nomor :') &&
-      printHtml187.includes('font-size:11pt;margin-top:15pt;">TENTANG</div>') &&
+      printHtml187.includes('font-size:12pt;margin-top:15pt;">TENTANG</div>') &&
       printHtml187.includes('border-bottom:1px solid #000;padding-bottom:4px;') &&
       printHtml187.includes('<div style="font-weight:bold;margin-top:4pt;">Ketua,</div>') &&
       !printHtml187.includes('NIP. 197309081998031001'),
@@ -5429,6 +5429,40 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'sanitizeBaganJudul wajib mempertahankan judul Bagan kustom yang sah'
     );
     console.log('[PASS] Tahap 196 Auto-Sanitasi Judul Bagan Struktur Tercemar Uraian Tugas verified.');
+
+    // =========================================================================
+    // TAHAP 197: STANDARISASI UKURAN HURUF NASKAH UTAMA SK MENJADI 12 PT
+    // =========================================================================
+    const skBuilderCss197 = fs.readFileSync(path.join(repoRoot158, 'css/sk_builder.css'), 'utf8');
+    assert.ok(
+      skBuilderCss197.includes('font-size: 12pt;') &&
+      skBuilderHtml180.includes('text-[12pt]') &&
+      !skBuilderHtml180.includes('text-[11.5pt]'),
+      'Pratinjau Smart SK Studio wajib memakai ukuran 12pt seragam untuk Judul Keputusan, Nomor, TENTANG, Judul SK & isi Naskah Utama'
+    );
+    assert.ok(
+      printHtml187.includes('font-size: 12pt;') &&
+      !printHtml187.includes('font-size:11.5pt;') &&
+      printHtml187.includes('font-size:12pt;margin-top:45pt;">KEPUTUSAN ') &&
+      printHtml187.includes('font-size:12pt;line-height:1.4;">') &&
+      printHtml187.includes('font-size:11pt;font-weight:bold;line-height:1.3;">Lampiran I</div>'),
+      'Cetak SK wajib memakai 12pt pada seluruh Naskah Utama & mempertahankan 11pt/9pt pada Lampiran'
+    );
+    const serverPdf197 = skPdfCompSb180.buildSkLegalHtml_({
+      ...pollutedSk187,
+      naskah_utama: { ...pollutedSk187.naskah_utama, tembusan: ['Yth. Ketua PTA Bandung;'] }
+    }, { logoSrc: '' });
+    assert.ok(
+      serverPdf197.includes('font-size: 12pt;') &&
+      !serverPdf197.includes('font-size: 11.5pt;') &&
+      serverPdf197.includes('font-size: 12pt; margin-top: 45pt;">KEPUTUSAN ') &&
+      serverPdf197.includes('font-size: 12pt; line-height: 1.4;">') &&
+      serverPdf197.includes('font-size: 12pt;">') &&
+      serverPdf197.includes('font-size: 10pt; page-break-inside: avoid;">') &&
+      serverPdf197.includes('font-size: 11pt; font-weight: bold; line-height: 1.3;">Lampiran I</div>'),
+      'Compiler PDF server wajib memakai 12pt pada Naskah Utama & mempertahankan Tembusan 10pt serta Lampiran 11pt/9pt'
+    );
+    console.log('[PASS] Tahap 197 Standarisasi Ukuran Huruf Naskah Utama SK 12pt verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
