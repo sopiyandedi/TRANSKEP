@@ -2084,7 +2084,7 @@ window.SkBuilderMixin = {
 
       const renderBaganHtml = (b) => {
         const bg = (b && typeof b === 'object') ? b : {};
-        const box = (t, body, st) => `<table cellspacing="0" cellpadding="0" style="border:3px double #000;border-collapse:collapse;margin:0 auto;background:#fff;${st || ''}"><tr><td valign="top" align="center" style="padding:5px 14px;border-bottom:1px solid #000;font-weight:bold;text-align:center;text-transform:uppercase;font-size:10pt;">${esc(t)}</td></tr><tr><td valign="top" align="center" style="padding:6px 14px;text-align:center;font-size:10pt;">${body}</td></tr></table>`;
+        const box = (t, body, st) => `<table cellspacing="0" cellpadding="0" style="border:3px double #000;border-collapse:collapse;margin:0 auto;background:#fff;${st || ''}"><tr><td valign="top" align="center" style="padding:5px 14px;border-bottom:1px solid #000;font-weight:bold;text-align:center;text-transform:uppercase;font-size:12pt;">${esc(t)}</td></tr><tr><td valign="top" align="center" style="padding:6px 14px;text-align:center;font-size:12pt;">${body}</td></tr></table>`;
         const pg = Array.isArray(bg.pengarah_list) ? bg.pengarah_list.filter(x => x && (x.nama || x.role)) : [];
         let bh = '<div style="margin-top:12px;text-align:center;">';
         if (pg.length) {
@@ -2107,7 +2107,7 @@ window.SkBuilderMixin = {
         if (lamp.tipe === 'tabel') {
           const hdr = lamp.kolom_headers || {};
           const rows = Array.isArray(lamp.data) ? lamp.data : [];
-          inner = `<table width="100%" cellspacing="0" cellpadding="0" class="sk-table"><thead><tr><th style="width:34px;text-align:center;">${esc(hdr.no || 'No')}</th><th>${esc(hdr.nama || 'Nama')}</th><th>${esc(hdr.jabatan_dinas || 'Jabatan Dalam Dinas')}</th><th>${esc(hdr.jabatan_tim || 'Jabatan Tim')}</th>${lamp.show_extra_col ? `<th>${esc(hdr.extra || 'Keterangan')}</th>` : ''}</tr></thead><tbody>`;
+          inner = `<table width="100%" cellspacing="0" cellpadding="0" class="sk-table"><thead><tr><th style="width:34px;text-align:center;">${esc(hdr.no || 'No')}</th><th style="width:${lamp.show_extra_col ? '38%' : '45%'};">${esc(hdr.nama || 'Nama')}</th><th>${esc(hdr.jabatan_dinas || 'Jabatan Dalam Dinas')}</th><th>${esc(hdr.jabatan_tim || 'Jabatan Tim')}</th>${lamp.show_extra_col ? `<th>${esc(hdr.extra || 'Keterangan')}</th>` : ''}</tr></thead><tbody>`;
           inner += rows.length
             ? rows.map((r, ri) => `<tr style="page-break-inside:avoid;"><td valign="top" align="center" style="text-align:center;">${ri + 1}</td><td valign="top"><div>${esc((r && r.nama) || '-')}</div>${(lamp.show_nip && r && r.nip) ? `<div style="font-size:9.5pt;">NIP. ${esc(r.nip)}</div>` : ''}</td><td valign="top">${esc((r && r.jabatan_dinas) || '-')}</td><td valign="top">${esc((r && r.jabatan_tim) || '-')}</td>${lamp.show_extra_col ? `<td valign="top">${esc((r && r.extra) || '-')}</td>` : ''}</tr>`).join('')
             : `<tr><td colspan="${lamp.show_extra_col ? 5 : 4}" style="text-align:center;font-style:italic;">Belum ada anggota tim terdaftar.</td></tr>`;
@@ -2121,14 +2121,14 @@ window.SkBuilderMixin = {
         const rawLampJudul = (lamp.tipe === 'bagan_struktur') ? this.sanitizeBaganJudul(lamp.judul, doc.judul_sk, '') : (lamp.judul || '');
         const lampJudulHtml = this.splitSkJudulLines(rawLampJudul).map(line => esc(line)).join('<br>');
         const lampTtd = isWord
-          ? `<table width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;margin-top:38pt;page-break-inside:avoid;font-size:10.5pt;"><tr><td style="width:52%;"></td><td valign="top" style="width:48%;vertical-align:top;font-size:10.5pt;"><p style="margin:0;font-weight:bold;font-size:10.5pt;">${esc(jabTtd)}</p><p style="margin:60pt 0 0 0;mso-margin-top-alt:60pt;font-weight:bold;font-size:10.5pt;">${esc(namaTtd)}</p>${ttdNipHtml}</td></tr></table>`
-          : `<table style="width:100%;border-collapse:collapse;margin-top:38pt;page-break-inside:avoid;font-size:10.5pt;"><tr><td></td><td style="width:245px;"><div style="font-weight:bold;">${esc(jabTtd)}</div><div style="height:60pt;"></div><div style="font-weight:bold;">${esc(namaTtd)}</div>${ttdNipHtml}</td></tr></table>`;
+          ? `<table width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;margin-top:38pt;page-break-inside:avoid;font-size:12pt;"><tr><td style="width:52%;"></td><td valign="top" style="width:48%;vertical-align:top;font-size:12pt;"><p style="margin:0;font-weight:bold;font-size:12pt;">${esc(jabTtd)}</p><p style="margin:60pt 0 0 0;mso-margin-top-alt:60pt;font-weight:bold;font-size:12pt;">${esc(namaTtd)}</p>${ttdNipHtml}</td></tr></table>`
+          : `<table style="width:100%;border-collapse:collapse;margin-top:38pt;page-break-inside:avoid;font-size:12pt;"><tr><td></td><td style="width:245px;"><div style="font-weight:bold;">${esc(jabTtd)}</div><div style="height:60pt;"></div><div style="font-weight:bold;">${esc(namaTtd)}</div>${ttdNipHtml}</td></tr></table>`;
 
         const lampHeaderHtml = isWord
           ? `<table width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;margin-bottom:0;"><tr><td style="width:52%;"></td><td valign="top" style="width:48%;vertical-align:top;"><p style="margin:0;font-size:11pt;font-weight:bold;line-height:1.3;">Lampiran ${this.toRoman(idx + 1)}</p><p style="margin:0;font-size:9pt;line-height:1.35;">Keputusan ${esc(issuer.title)}</p><table width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;margin-top:1px;font-size:9pt;line-height:1.35;"><tr><td nowrap="nowrap" valign="top" style="width:56px;white-space:nowrap;vertical-align:top;font-size:9pt;">Nomor</td><td valign="top" align="center" style="width:10px;text-align:center;vertical-align:top;font-size:9pt;">:</td><td valign="top" style="vertical-align:top;font-size:9pt;">${esc(noSkStr)}</td></tr><tr><td nowrap="nowrap" valign="top" style="white-space:nowrap;vertical-align:top;font-size:9pt;">Tanggal</td><td valign="top" align="center" style="text-align:center;vertical-align:top;font-size:9pt;">:</td><td valign="top" style="vertical-align:top;font-size:9pt;">${esc(tglIndo)}</td></tr></table></td></tr></table>` +
-            `<p align="center" style="margin:28pt 0 15pt 0;mso-margin-top-alt:28pt;mso-margin-bottom-alt:15pt;text-align:center;font-weight:bold;text-transform:uppercase;font-size:11pt;line-height:1.35;">${lampJudulHtml}</p>`
+            `<p align="center" style="margin:28pt 0 15pt 0;mso-margin-top-alt:28pt;mso-margin-bottom-alt:15pt;text-align:center;font-weight:bold;text-transform:uppercase;font-size:12pt;line-height:1.35;">${lampJudulHtml}</p>`
           : `<table style="width:100%;border-collapse:collapse;margin-bottom:0;"><tr><td></td><td style="width:320px;vertical-align:top;"><div style="font-size:11pt;font-weight:bold;line-height:1.3;">Lampiran ${this.toRoman(idx + 1)}</div><div style="font-size:9pt;line-height:1.35;">Keputusan ${esc(issuer.title)}</div><table style="width:100%;border-collapse:collapse;margin-top:1px;font-size:9pt;line-height:1.35;"><tr><td style="width:56px;white-space:nowrap;vertical-align:top;">Nomor</td><td style="width:10px;text-align:center;vertical-align:top;">:</td><td style="vertical-align:top;">${esc(noSkStr)}</td></tr><tr><td style="white-space:nowrap;vertical-align:top;">Tanggal</td><td style="text-align:center;vertical-align:top;">:</td><td style="vertical-align:top;">${esc(tglIndo)}</td></tr></table></td></tr></table>` +
-            `<div style="text-align:center;font-weight:bold;text-transform:uppercase;font-size:11pt;margin:28pt auto 15pt auto;line-height:1.35;">${lampJudulHtml}</div>`;
+            `<div style="text-align:center;font-weight:bold;text-transform:uppercase;font-size:12pt;margin:28pt auto 15pt auto;line-height:1.35;">${lampJudulHtml}</div>`;
 
         const lampInner = lampHeaderHtml + inner + lampTtd;
         if (isWord) {
@@ -2187,8 +2187,8 @@ window.SkBuilderMixin = {
         ${pageRules}
         body, p, td, th { font-family: "Bookman Old Style", "Times New Roman", Times, serif; mso-ascii-font-family: "Bookman Old Style"; mso-hansi-font-family: "Bookman Old Style"; color: #000000; }
         body { font-size: 12pt; line-height: 1.4; }
-        .sk-table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-top: 6px; }
-        .sk-table th, .sk-table td { border: 1px solid #000; padding: 5px 7px; vertical-align: top; }
+        .sk-table { width: 100%; border-collapse: collapse; font-size: 12pt; margin-top: 6px; }
+        .sk-table th, .sk-table td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; }
         .sk-table th { background: #f2f2f2; font-weight: bold; text-align: center; }
       </style>`;
       const docTitle = mode === 'print' ? '&#8203;' : esc(judulClean);

@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.49'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.49'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.50'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.50'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5654,6 +5654,76 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'word/settings.xml wajib mendeklarasikan <w:view w:val="print"/> sebelum <w:zoom>, header Lampiran rapat (hLblW=780), lebar kotak SEKRETARIS terbatasi (3600), dan konektor vertikal bagan memakai tabel solid bukan karakter "|"'
     );
     console.log('[PASS] Tahap 202 Print Layout (<w:view w:val="print"/>) & Presisi Bagan/Header Lampiran .docx verified.');
+
+    // =========================================================================
+    // TAHAP 203: PRESISI TIPOGRAFI .DOCX (HEADER RAPAT, 12PT LAMPIRAN/TABEL/TTD, ANTI-TUMPUK NAMA & TITI MANGSA)
+    // =========================================================================
+    const docxBytes203 = SkDocxExporter.buildSkDocxBytes({
+      pejabatUpper: 'KETUA PENGADILAN AGAMA INDRAMAYU',
+      issuerTitle: 'Ketua Pengadilan Agama Indramayu',
+      noSkStr: '901/KPA.W10-A2/SK.KP5.4/IX/2026',
+      judulLines: ['TIM PENGELOLA DANA SOSIAL PEGAWAI', 'PADA PENGADILAN AGAMA INDRAMAYU'],
+      tempatSk: 'Indramayu',
+      tglIndo: '8 September 2026',
+      jabTtd: 'Ketua,',
+      namaTtd: 'Zulkifli',
+      nipTtd: '',
+      showTtdNip: false,
+      logoBytes: realLogoBytes199,
+      menimbangArr: ['bahwa a;', 'bahwa b;'],
+      mengingatArr: ['UU 1;', 'UU 2;'],
+      menetapkanStr: 'KEPUTUSAN KETUA.',
+      diktumArr: [{ label: 'KESATU', isi: 'Membentuk Tim;' }],
+      tembusanArr: ['Yth. Ketua PTA Bandung;'],
+      activeLamps: [
+        {
+          tipe: 'tabel',
+          isLandscape: false,
+          judulLines: ['SUSUNAN TIM PENGELOLA DANA SOSIAL', 'PADA PENGADILAN AGAMA INDRAMAYU'],
+          show_nip: false,
+          show_extra_col: false,
+          kolom_headers: {},
+          data: [
+            { nama: 'H. Zulkifli, S.Ag., S.H., M.H.', jabatan_dinas: 'Ketua', jabatan_tim: 'Penanggung Jawab' },
+            { nama: 'Maurizka Ainur Rahmadhani, S.T.', jabatan_dinas: 'Pranata Komputer Ahli Pertama', jabatan_tim: 'Bendahara' }
+          ]
+        },
+        {
+          tipe: 'bagan_struktur',
+          isLandscape: false,
+          judulLines: ['STRUKTUR TIM'],
+          data: { pengarah_list: [{ role: 'PENGARAH', nama: 'H. Zulkifli' }], ketua: { role: 'KETUA', nama: 'Dra. Hj. Sunaeah, M.H.' }, sekretaris: { role: 'SEKRETARIS', nama: '-' }, anggota_list: [{ nama: 'Maurizka Ainur Rahmadhani, S.T.' }] }
+        }
+      ]
+    });
+    const zipEntries203 = new Map();
+    const dv203 = new DataView(docxBytes203.buffer, docxBytes203.byteOffset, docxBytes203.byteLength);
+    let zp203 = 0;
+    while (zp203 + 30 <= docxBytes203.length && dv203.getUint32(zp203, true) === 0x04034B50) {
+      const compSize = dv203.getUint32(zp203 + 18, true);
+      const nameLen = dv203.getUint16(zp203 + 26, true);
+      const extraLen = dv203.getUint16(zp203 + 28, true);
+      const nameStr = Buffer.from(docxBytes203.subarray(zp203 + 30, zp203 + 30 + nameLen)).toString('utf8');
+      const dataStart = zp203 + 30 + nameLen + extraLen;
+      zipEntries203.set(nameStr, docxBytes203.subarray(dataStart, dataStart + compSize));
+      zp203 = dataStart + compSize;
+    }
+    const docXml203 = Buffer.from(zipEntries203.get('word/document.xml')).toString('utf8');
+    const colMatches203 = [...docXml203.matchAll(/<w:gridCol w:w="(\d+)"\/>/g)].map((m) => Number(m[1]));
+    const hasWideNamaCol203 = colMatches203.some((w) => w >= 4400 && w <= 5100);
+    assert.ok(
+      docXml199.includes('w:line="220" w:lineRule="exact"') &&
+      docXml199.includes('w:line="260" w:lineRule="exact"') &&
+      stylesXml199.includes('w:line="276"') &&
+      docXml199.includes('<w:noWrap/>') &&
+      docXml199.includes('<w:keepNext/>') &&
+      hasWideNamaCol203 &&
+      docXml203.includes('<w:sz w:val="24"/>') &&
+      !docXml203.includes('>Belum ada anggota') &&
+      docXml203.includes('Maurizka Ainur Rahmadhani, S.T.'),
+      'OOXML .docx wajib memakai spasi rapat header Lampiran (220/260 exact), spasi default konsiderans 276, <w:noWrap/> & <w:keepNext/> pada Titi Mangsa, kolom Nama adaptif >=4400 twips, serta 12pt (sz=24) untuk judul/tabel/kotak/TTD Lampiran'
+    );
+    console.log('[PASS] Tahap 203 Presisi Tipografi .docx (Header Rapat, 12pt Lampiran/Tabel/TTD, Anti-Tumpuk Nama, Anti-Potong Titi Mangsa & Spasi Konsiderans) verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
