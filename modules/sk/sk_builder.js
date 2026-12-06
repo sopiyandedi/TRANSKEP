@@ -1843,7 +1843,8 @@ window.SkBuilderMixin = {
       return blocks;
     },
 
-    renderLampiranTeksHtml(rawText) {
+    renderLampiranTeksHtml(rawText, opts = {}) {
+      const forWord = Boolean(opts && opts.forWord);
       const blocks = this.parseLampiranTeksBlocks(rawText);
       const esc = (v) => this.escapeHtmlSkClient(v);
       const renderSegs = (segs) => (segs || []).map(s => s.bold ? `<strong>${esc(s.text)}</strong>` : esc(s.text)).join('');
@@ -1856,27 +1857,59 @@ window.SkBuilderMixin = {
       let html = '<div style="font-size:10.5pt;line-height:1.45;">';
       blocks.forEach((b) => {
         if (b.type === 'spacer') {
-          html += '<div style="height:6pt;"></div>';
+          html += forWord ? '<p style="margin:0;line-height:6pt;font-size:6pt;">&nbsp;</p>' : '<div style="height:6pt;"></div>';
         } else if (b.type === 'section') {
-          html += `<table style="width:100%;border-collapse:collapse;margin-top:8pt;margin-bottom:2pt;page-break-inside:avoid;"><tr><td style="width:16pt;font-weight:bold;vertical-align:top;">${esc(b.marker)}</td><td style="font-weight:bold;vertical-align:top;">${esc(b.title)}</td></tr></table>`;
+          html += forWord
+            ? `<table width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;margin-top:8pt;margin-bottom:2pt;page-break-inside:avoid;font-size:10.5pt;"><tr><td valign="top" style="width:18pt;font-weight:bold;vertical-align:top;font-size:10.5pt;">${esc(b.marker)}</td><td valign="top" style="font-weight:bold;vertical-align:top;font-size:10.5pt;">${esc(b.title)}</td></tr></table>`
+            : `<table style="width:100%;border-collapse:collapse;margin-top:8pt;margin-bottom:2pt;page-break-inside:avoid;"><tr><td style="width:16pt;font-weight:bold;vertical-align:top;">${esc(b.marker)}</td><td style="font-weight:bold;vertical-align:top;">${esc(b.title)}</td></tr></table>`;
         } else if (b.type === 'bullet') {
-          html += `<table style="width:100%;border-collapse:collapse;margin-top:4pt;margin-bottom:2pt;margin-left:${indentMargin(b.indent)};width:calc(100% - ${indentMargin(b.indent)});"><tr><td style="width:13pt;vertical-align:top;font-weight:bold;">&bull;</td><td style="vertical-align:top;text-align:justify;">${renderSegs(b.segments)}</td></tr></table>`;
+          const ml = indentMargin(b.indent);
+          if (forWord) {
+            const leadCell = ml !== '0' ? `<td valign="top" style="width:${ml};font-size:10.5pt;"></td>` : '';
+            html += `<table width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;margin-top:4pt;margin-bottom:2pt;font-size:10.5pt;"><tr>${leadCell}<td valign="top" style="width:14pt;vertical-align:top;font-weight:bold;font-size:10.5pt;">&bull;</td><td valign="top" align="justify" style="vertical-align:top;text-align:justify;font-size:10.5pt;">${renderSegs(b.segments)}</td></tr></table>`;
+          } else {
+            html += `<table style="width:calc(100% - ${ml});border-collapse:collapse;margin-top:4pt;margin-bottom:2pt;margin-left:${ml};"><tr><td style="width:13pt;vertical-align:top;font-weight:bold;">&bull;</td><td style="vertical-align:top;text-align:justify;">${renderSegs(b.segments)}</td></tr></table>`;
+          }
         } else if (b.type === 'list') {
-          html += `<table style="width:100%;border-collapse:collapse;margin-bottom:1.5pt;margin-left:${indentMargin(b.indent)};width:calc(100% - ${indentMargin(b.indent)});"><tr><td style="width:16pt;vertical-align:top;">${esc(b.marker)}</td><td style="vertical-align:top;text-align:justify;">${renderSegs(b.segments)}</td></tr></table>`;
+          const ml = indentMargin(b.indent);
+          if (forWord) {
+            const leadCell = ml !== '0' ? `<td valign="top" style="width:${ml};font-size:10.5pt;"></td>` : '';
+            html += `<table width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;margin-bottom:1.5pt;font-size:10.5pt;"><tr>${leadCell}<td valign="top" style="width:18pt;vertical-align:top;font-size:10.5pt;">${esc(b.marker)}</td><td valign="top" align="justify" style="vertical-align:top;text-align:justify;font-size:10.5pt;">${renderSegs(b.segments)}</td></tr></table>`;
+          } else {
+            html += `<table style="width:calc(100% - ${ml});border-collapse:collapse;margin-bottom:1.5pt;margin-left:${ml};"><tr><td style="width:16pt;vertical-align:top;">${esc(b.marker)}</td><td style="vertical-align:top;text-align:justify;">${renderSegs(b.segments)}</td></tr></table>`;
+          }
         } else if (b.type === 'kv_table') {
           const ml = indentMargin(b.indent);
-          html += `<table style="width:calc(100% - ${ml});margin-left:${ml};border-collapse:collapse;margin-top:2pt;margin-bottom:3pt;">`;
-          b.rows.forEach((r) => {
-            html += `<tr style="page-break-inside:avoid;">` +
-              (r.marker ? `<td style="width:16pt;vertical-align:top;">${esc(r.marker)}</td>` : '') +
-              `<td style="width:52%;vertical-align:top;padding-right:6pt;">${renderSegs(r.labelSegments)}</td>` +
-              `<td style="width:10pt;vertical-align:top;text-align:center;">:</td>` +
-              `<td style="vertical-align:top;white-space:nowrap;">${renderSegs(r.valueSegments)}</td>` +
-            `</tr>`;
-          });
-          html += '</table>';
+          if (forWord) {
+            const leadCell = ml !== '0' ? `<td valign="top" style="width:${ml};font-size:10.5pt;"></td>` : '';
+            html += `<table width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;margin-top:2pt;margin-bottom:3pt;font-size:10.5pt;">`;
+            b.rows.forEach((r) => {
+              html += `<tr style="page-break-inside:avoid;">` +
+                leadCell +
+                (r.marker ? `<td valign="top" style="width:18pt;vertical-align:top;font-size:10.5pt;">${esc(r.marker)}</td>` : '') +
+                `<td valign="top" style="width:52%;vertical-align:top;padding-right:6pt;font-size:10.5pt;">${renderSegs(r.labelSegments)}</td>` +
+                `<td valign="top" align="center" style="width:10pt;vertical-align:top;text-align:center;font-size:10.5pt;">:</td>` +
+                `<td valign="top" nowrap="nowrap" style="vertical-align:top;white-space:nowrap;font-size:10.5pt;">${renderSegs(r.valueSegments)}</td>` +
+              `</tr>`;
+            });
+            html += '</table>';
+          } else {
+            html += `<table style="width:calc(100% - ${ml});margin-left:${ml};border-collapse:collapse;margin-top:2pt;margin-bottom:3pt;">`;
+            b.rows.forEach((r) => {
+              html += `<tr style="page-break-inside:avoid;">` +
+                (r.marker ? `<td style="width:16pt;vertical-align:top;">${esc(r.marker)}</td>` : '') +
+                `<td style="width:52%;vertical-align:top;padding-right:6pt;">${renderSegs(r.labelSegments)}</td>` +
+                `<td style="width:10pt;vertical-align:top;text-align:center;">:</td>` +
+                `<td style="vertical-align:top;white-space:nowrap;">${renderSegs(r.valueSegments)}</td>` +
+              `</tr>`;
+            });
+            html += '</table>';
+          }
         } else if (b.type === 'paragraph') {
-          html += `<div style="margin-left:${indentMargin(b.indent)};margin-bottom:3pt;text-align:justify;">${renderSegs(b.segments)}</div>`;
+          const ml = indentMargin(b.indent);
+          html += forWord
+            ? `<p align="justify" style="margin:0 0 3pt ${ml};text-align:justify;font-size:10.5pt;line-height:1.45;">${renderSegs(b.segments)}</p>`
+            : `<div style="margin-left:${ml};margin-bottom:3pt;text-align:justify;">${renderSegs(b.segments)}</div>`;
         }
       });
       html += '</div>';
@@ -1931,11 +1964,10 @@ window.SkBuilderMixin = {
 
     buildSkPrintableHtml(opts = {}) {
       const mode = opts.mode || 'print';
+      const isWord = mode === 'word';
       const doc = this.skBuilderDoc || {};
       const nu = doc.naskah_utama || {};
       const issuer = this.computedIssuerMeta || this.resolveIssuerMeta(nu.pejabat_pembuat, doc.no_sk, nu.pejabat_penerbit_kode);
-      const pagePortrait = '215mm 330mm';
-      const pageLandscape = '330mm 215mm';
 
       const esc = (v) => this.escapeHtmlSkClient(v);
       const pejabatUpper = String(nu.pejabat_pembuat || issuer.upper).trim();
@@ -1950,24 +1982,29 @@ window.SkBuilderMixin = {
       const namaTtd = String(pjTtd.nama || '-').trim();
       const nipTtd = String(pjTtd.nip || '').trim();
       const showTtdNip = issuer.kode !== 'ketua' && !/^ketua\b/i.test(jabTtd);
-      const ttdNipHtml = (showTtdNip && nipTtd) ? `<div style="font-size:10pt;">NIP. ${esc(nipTtd)}</div>` : '';
+      const ttdNipHtml = (showTtdNip && nipTtd)
+        ? (isWord ? `<p style="margin:0;font-size:10pt;">NIP. ${esc(nipTtd)}</p>` : `<div style="font-size:10pt;">NIP. ${esc(nipTtd)}</div>`)
+        : '';
 
       const originUrl = (typeof location !== 'undefined' && location.origin && location.protocol && location.protocol.startsWith('http')) ? location.origin : '';
       const bwLogoUrl = originUrl ? (originUrl + '/img/logo_pa_indramayu_bw.png') : '';
       const fallbackLogoUrl = originUrl ? (originUrl + '/img/Logo_PA_Imy.png') : '';
-      const logoHtml = (mode === 'print' && bwLogoUrl)
-        ? `<img src="${esc(bwLogoUrl)}" onerror="this.onerror=null;this.src='${esc(fallbackLogoUrl)}';this.style.filter='grayscale(100%) contrast(1.25)';" alt="Logo PA" style="width:25mm;height:30.5mm;object-fit:contain;display:block;margin:0 auto;" />`
-        : '';
+      const wordLogoSrc = opts.logoSrc || bwLogoUrl;
+      const logoHtml = isWord
+        ? (wordLogoSrc ? `<p align="center" style="margin:0;text-align:center;"><img src="${esc(wordLogoSrc)}" width="94" height="115" style="width:25mm;height:30.5mm;" alt="Logo PA" /></p>` : '')
+        : ((mode === 'print' && bwLogoUrl)
+          ? `<img src="${esc(bwLogoUrl)}" onerror="this.onerror=null;this.src='${esc(fallbackLogoUrl)}';this.style.filter='grayscale(100%) contrast(1.25)';" alt="Logo PA" style="width:25mm;height:30.5mm;object-fit:contain;display:block;margin:0 auto;" />`
+          : '');
 
       const renderList = (arr, listMode) => {
         const clean = (Array.isArray(arr) ? arr : []).filter(x => String(x || '').trim() !== '');
         if (!clean.length) return '';
-        let s = '<table style="width:100%;border-collapse:collapse;">';
+        let s = '<table width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;">';
         clean.forEach((v, idx) => {
           let mark = '';
           if (listMode === 'alpha') mark = String.fromCharCode(97 + idx) + '.';
           else if (listMode === 'num_always' || clean.length > 1) mark = (idx + 1) + '.';
-          s += `<tr>${mark ? `<td style="width:22px;vertical-align:top;padding:0 4px 3px 0;">${mark}</td>` : ''}<td style="vertical-align:top;text-align:justify;padding:0 0 3px 0;">${esc(v)}</td></tr>`;
+          s += `<tr>${mark ? `<td valign="top" style="width:22px;vertical-align:top;padding:0 4px 3px 0;">${mark}</td>` : ''}<td valign="top" align="justify" style="vertical-align:top;text-align:justify;padding:0 0 3px 0;">${esc(v)}</td></tr>`;
         });
         return s + '</table>';
       };
@@ -1981,23 +2018,61 @@ window.SkBuilderMixin = {
       const menetapkanStr = this.computedMenetapkanText || (`KEPUTUSAN ${pejabatUpper} TENTANG ${judulClean}.`).toUpperCase();
 
       let rowsHtml = '';
-      const pushRow = (lbl, valHtml, bLbl, bVal) => {
-        rowsHtml += `<tr><td style="width:118px;vertical-align:top;padding:0 0 12pt 0;${bLbl ? 'font-weight:bold;' : ''}">${esc(lbl)}</td><td style="width:14px;vertical-align:top;text-align:center;padding:0 0 12pt 0;">:</td><td style="vertical-align:top;text-align:justify;padding:0 0 12pt 0;${bVal ? 'font-weight:bold;text-transform:uppercase;' : ''}">${valHtml}</td></tr>`;
-      };
-      if (membacaArr.length) pushRow('Membaca', renderList(membacaArr, 'num_auto'), false, false);
-      if (menimbangArr.length) pushRow('Menimbang', renderList(menimbangArr, 'alpha'), false, false);
-      if (mengingatArr.length) pushRow('Mengingat', renderList(mengingatArr, 'num_always'), false, false);
-      if (memperhatikanArr.length) pushRow('Memperhatikan', renderList(memperhatikanArr, 'num_auto'), false, false);
-      rowsHtml += '<tr><td colspan="3" style="text-align:center;font-weight:bold;letter-spacing:3px;padding:14pt 0 14pt 0;">MEMUTUSKAN :</td></tr>';
-      pushRow('Menetapkan', esc(menetapkanStr), false, true);
-      diktumArr.forEach(d => {
-        if (!d) return;
-        pushRow(d.label || 'KESATU', esc(d.isi || '').replace(/\n/g, '<br>'), false, false);
-      });
+      if (isWord) {
+        const pushFlatItems = (lbl, arr, listMode) => {
+          const clean = (Array.isArray(arr) ? arr : []).filter(x => String(x || '').trim() !== '');
+          if (!clean.length) return;
+          clean.forEach((val, idx) => {
+            const isLast = idx === clean.length - 1;
+            const pb = isLast ? '12pt' : '3pt';
+            let mark = '';
+            if (listMode === 'alpha') mark = String.fromCharCode(97 + idx) + '.';
+            else if (listMode === 'num_always' || clean.length > 1) mark = (idx + 1) + '.';
+            const col1 = idx === 0 ? esc(lbl) : '';
+            const col2 = idx === 0 ? ':' : '';
+            const contentCells = mark
+              ? `<td valign="top" style="width:0.7cm;vertical-align:top;font-size:12pt;padding:0 2pt ${pb} 0;">${mark}</td><td valign="top" align="justify" style="vertical-align:top;text-align:justify;font-size:12pt;padding:0 0 ${pb} 0;">${esc(val)}</td>`
+              : `<td colspan="2" valign="top" align="justify" style="vertical-align:top;text-align:justify;font-size:12pt;padding:0 0 ${pb} 0;">${esc(val)}</td>`;
+            rowsHtml += `<tr><td valign="top" style="width:3.25cm;vertical-align:top;font-size:12pt;padding:0 0 ${pb} 0;">${col1}</td><td valign="top" align="center" style="width:0.45cm;vertical-align:top;text-align:center;font-size:12pt;padding:0 0 ${pb} 0;">${col2}</td>${contentCells}</tr>`;
+          });
+        };
+        const pushFlatRow = (lbl, valHtml, bVal) => {
+          rowsHtml += `<tr><td valign="top" style="width:3.25cm;vertical-align:top;font-size:12pt;padding:0 0 12pt 0;">${esc(lbl)}</td><td valign="top" align="center" style="width:0.45cm;vertical-align:top;text-align:center;font-size:12pt;padding:0 0 12pt 0;">:</td><td colspan="2" valign="top" align="justify" style="vertical-align:top;text-align:justify;font-size:12pt;padding:0 0 12pt 0;${bVal ? 'font-weight:bold;text-transform:uppercase;' : ''}">${valHtml}</td></tr>`;
+        };
+        if (membacaArr.length) pushFlatItems('Membaca', membacaArr, 'num_auto');
+        if (menimbangArr.length) pushFlatItems('Menimbang', menimbangArr, 'alpha');
+        if (mengingatArr.length) pushFlatItems('Mengingat', mengingatArr, 'num_always');
+        if (memperhatikanArr.length) pushFlatItems('Memperhatikan', memperhatikanArr, 'num_auto');
+        rowsHtml += '<tr><td colspan="4" align="center" style="text-align:center;font-weight:bold;letter-spacing:3px;font-size:12pt;padding:14pt 0 14pt 0;">MEMUTUSKAN :</td></tr>';
+        pushFlatRow('Menetapkan', esc(menetapkanStr), true);
+        diktumArr.forEach(d => {
+          if (!d) return;
+          pushFlatRow(d.label || 'KESATU', esc(d.isi || '').replace(/\n/g, '<br>'), false);
+        });
+      } else {
+        const pushRow = (lbl, valHtml, bLbl, bVal) => {
+          rowsHtml += `<tr><td style="width:118px;vertical-align:top;padding:0 0 12pt 0;${bLbl ? 'font-weight:bold;' : ''}">${esc(lbl)}</td><td style="width:14px;vertical-align:top;text-align:center;padding:0 0 12pt 0;">:</td><td style="vertical-align:top;text-align:justify;padding:0 0 12pt 0;${bVal ? 'font-weight:bold;text-transform:uppercase;' : ''}">${valHtml}</td></tr>`;
+        };
+        if (membacaArr.length) pushRow('Membaca', renderList(membacaArr, 'num_auto'), false, false);
+        if (menimbangArr.length) pushRow('Menimbang', renderList(menimbangArr, 'alpha'), false, false);
+        if (mengingatArr.length) pushRow('Mengingat', renderList(mengingatArr, 'num_always'), false, false);
+        if (memperhatikanArr.length) pushRow('Memperhatikan', renderList(memperhatikanArr, 'num_auto'), false, false);
+        rowsHtml += '<tr><td colspan="3" style="text-align:center;font-weight:bold;letter-spacing:3px;padding:14pt 0 14pt 0;">MEMUTUSKAN :</td></tr>';
+        pushRow('Menetapkan', esc(menetapkanStr), false, true);
+        diktumArr.forEach(d => {
+          if (!d) return;
+          pushRow(d.label || 'KESATU', esc(d.isi || '').replace(/\n/g, '<br>'), false, false);
+        });
+      }
 
-      const ttdMainHtml = `<table style="width:100%;border-collapse:collapse;margin-top:42pt;page-break-inside:avoid;"><tr><td></td><td style="width:270px;vertical-align:top;"><div style="display:inline-block;border-bottom:1px solid #000;padding-bottom:4px;"><table style="border-collapse:collapse;"><tr><td style="width:105px;white-space:nowrap;vertical-align:top;padding:1px 0;">Ditetapkan di</td><td style="width:12px;text-align:center;vertical-align:top;padding:1px 0;">:</td><td style="white-space:nowrap;vertical-align:top;padding:1px 0;">${esc(tempatSk)}</td></tr><tr><td style="white-space:nowrap;vertical-align:top;padding:1px 0;">Pada tanggal</td><td style="text-align:center;vertical-align:top;padding:1px 0;">:</td><td style="white-space:nowrap;vertical-align:top;padding:1px 0;">${esc(tglIndo)}</td></tr></table></div><div style="font-weight:bold;margin-top:4pt;">${esc(jabTtd)}</div><div style="height:60pt;"></div><div style="font-weight:bold;">${esc(namaTtd)}</div>${ttdNipHtml}</td></tr></table>`;
+      const ttdMainHtml = isWord
+        ? `<table width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;margin-top:42pt;page-break-inside:avoid;font-size:12pt;"><tr><td style="width:52%;"></td><td valign="top" style="width:48%;vertical-align:top;font-size:12pt;"><table cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;font-size:12pt;"><tr><td nowrap="nowrap" valign="top" style="width:3.1cm;white-space:nowrap;vertical-align:top;font-size:12pt;padding:1pt 0;">Ditetapkan di</td><td valign="top" align="center" style="width:0.4cm;text-align:center;vertical-align:top;font-size:12pt;padding:1pt 0;">:</td><td nowrap="nowrap" valign="top" style="white-space:nowrap;vertical-align:top;font-size:12pt;padding:1pt 0;">${esc(tempatSk)}</td></tr><tr><td nowrap="nowrap" valign="top" style="white-space:nowrap;vertical-align:top;font-size:12pt;padding:1pt 0 3pt 0;border-bottom:1pt solid #000000;">Pada tanggal</td><td valign="top" align="center" style="text-align:center;vertical-align:top;font-size:12pt;padding:1pt 0 3pt 0;border-bottom:1pt solid #000000;">:</td><td nowrap="nowrap" valign="top" style="white-space:nowrap;vertical-align:top;font-size:12pt;padding:1pt 0 3pt 0;border-bottom:1pt solid #000000;">${esc(tglIndo)}</td></tr></table><p style="margin:4pt 0 0 0;mso-margin-top-alt:4pt;font-weight:bold;font-size:12pt;">${esc(jabTtd)}</p><p style="margin:60pt 0 0 0;mso-margin-top-alt:60pt;font-weight:bold;font-size:12pt;">${esc(namaTtd)}</p>${ttdNipHtml}</td></tr></table>`
+        : `<table style="width:100%;border-collapse:collapse;margin-top:42pt;page-break-inside:avoid;"><tr><td></td><td style="width:270px;vertical-align:top;"><div style="display:inline-block;border-bottom:1px solid #000;padding-bottom:4px;"><table style="border-collapse:collapse;"><tr><td style="width:105px;white-space:nowrap;vertical-align:top;padding:1px 0;">Ditetapkan di</td><td style="width:12px;text-align:center;vertical-align:top;padding:1px 0;">:</td><td style="white-space:nowrap;vertical-align:top;padding:1px 0;">${esc(tempatSk)}</td></tr><tr><td style="white-space:nowrap;vertical-align:top;padding:1px 0;">Pada tanggal</td><td style="text-align:center;vertical-align:top;padding:1px 0;">:</td><td style="white-space:nowrap;vertical-align:top;padding:1px 0;">${esc(tglIndo)}</td></tr></table></div><div style="font-weight:bold;margin-top:4pt;">${esc(jabTtd)}</div><div style="height:60pt;"></div><div style="font-weight:bold;">${esc(namaTtd)}</div>${ttdNipHtml}</td></tr></table>`;
+
       const tembusanHtml = tembusanArr.length
-        ? `<div style="margin-top:24pt;font-size:10pt;page-break-inside:avoid;"><div style="margin-bottom:2px;">Salinan Keputusan ini disampaikan kepada :</div>${renderList(tembusanArr, 'num_always')}</div>`
+        ? (isWord
+          ? `<div style="margin-top:24pt;font-size:10pt;page-break-inside:avoid;"><p style="margin:0 0 2pt 0;font-size:10pt;">Salinan Keputusan ini disampaikan kepada :</p>${renderList(tembusanArr, 'num_always')}</div>`
+          : `<div style="margin-top:24pt;font-size:10pt;page-break-inside:avoid;"><div style="margin-bottom:2px;">Salinan Keputusan ini disampaikan kepada :</div>${renderList(tembusanArr, 'num_always')}</div>`)
         : '';
 
       const wrapSheet = (innerContent, pageClass = 'sk-page-portrait', extraStyle = '') => {
@@ -2009,53 +2084,72 @@ window.SkBuilderMixin = {
 
       const renderBaganHtml = (b) => {
         const bg = (b && typeof b === 'object') ? b : {};
-        const box = (t, body, st) => `<table style="border:3px double #000;border-collapse:collapse;margin:0 auto;background:#fff;${st || ''}"><tr><td style="padding:5px 14px;border-bottom:1px solid #000;font-weight:bold;text-align:center;text-transform:uppercase;font-size:10pt;">${esc(t)}</td></tr><tr><td style="padding:6px 14px;text-align:center;font-size:10pt;">${body}</td></tr></table>`;
+        const box = (t, body, st) => `<table cellspacing="0" cellpadding="0" style="border:3px double #000;border-collapse:collapse;margin:0 auto;background:#fff;${st || ''}"><tr><td valign="top" align="center" style="padding:5px 14px;border-bottom:1px solid #000;font-weight:bold;text-align:center;text-transform:uppercase;font-size:10pt;">${esc(t)}</td></tr><tr><td valign="top" align="center" style="padding:6px 14px;text-align:center;font-size:10pt;">${body}</td></tr></table>`;
         const pg = Array.isArray(bg.pengarah_list) ? bg.pengarah_list.filter(x => x && (x.nama || x.role)) : [];
         let bh = '<div style="margin-top:12px;text-align:center;">';
         if (pg.length) {
-          bh += '<table style="margin:0 auto;border-collapse:collapse;"><tr>' + pg.map(p => `<td style="padding:0 8px;">${box(p.role || 'PENGARAH', esc(p.nama || '-'), 'min-width:190px;')}</td>`).join('') + '</tr></table><div style="width:2px;height:18px;background:#000;margin:0 auto;"></div>';
+          bh += '<table style="margin:0 auto;border-collapse:collapse;"><tr>' + pg.map(p => `<td valign="top" style="padding:0 8px;">${box(p.role || 'PENGARAH', esc(p.nama || '-'), 'min-width:190px;')}</td>`).join('') + '</tr></table><div style="width:2px;height:18px;background:#000;margin:0 auto;"></div>';
         }
         bh += box((bg.ketua && bg.ketua.role) || 'KETUA TIM', esc((bg.ketua && bg.ketua.nama) || '-'), 'min-width:240px;');
         bh += `<table style="width:100%;border-collapse:collapse;margin:0 auto;"><tr><td style="width:50%;height:20px;"></td><td style="width:50%;border-left:2px solid #000;height:20px;"></td></tr><tr><td style="width:50%;"></td><td style="width:50%;border-left:2px solid #000;padding:0;"><table style="width:100%;border-collapse:collapse;"><tr><td style="width:26px;padding:0;"><div style="height:2px;background:#000;"></div></td><td style="padding:0;">${box((bg.sekretaris && bg.sekretaris.role) || 'SEKRETARIS', esc((bg.sekretaris && bg.sekretaris.nama) || '-'), 'min-width:200px;width:100%;')}</td></tr></table></td></tr><tr><td style="width:50%;height:20px;"></td><td style="width:50%;border-left:2px solid #000;height:20px;"></td></tr></table>`;
         const ags = Array.isArray(bg.anggota_list) ? bg.anggota_list : [];
-        const agHtml = ags.length ? ('<table style="width:100%;border-collapse:collapse;text-align:left;">' + ags.map((a, i) => `<tr><td style="width:22px;vertical-align:top;">${i + 1}.</td><td>${esc((a && a.nama) || '-')}</td></tr>`).join('') + '</table>') : '-';
+        const agHtml = ags.length ? ('<table style="width:100%;border-collapse:collapse;text-align:left;">' + ags.map((a, i) => `<tr><td valign="top" style="width:22px;vertical-align:top;">${i + 1}.</td><td valign="top">${esc((a && a.nama) || '-')}</td></tr>`).join('') + '</table>') : '-';
         bh += box('ANGGOTA', agHtml, 'min-width:300px;width:65%;') + '</div>';
         return bh;
       };
 
       const activeLamps = this.activeLampiranList || [];
       let lampHtml = '';
+      let prevWordIsLs = false;
       activeLamps.forEach((lamp, idx) => {
         const isLs = String(lamp.orientasi || 'portrait').toLowerCase() === 'landscape';
-        const brk = mode === 'word' ? '<br clear="all" style="page-break-before:always" />' : '';
         let inner = '';
         if (lamp.tipe === 'tabel') {
           const hdr = lamp.kolom_headers || {};
           const rows = Array.isArray(lamp.data) ? lamp.data : [];
-          inner = `<table class="sk-table"><thead><tr><th style="width:34px;text-align:center;">${esc(hdr.no || 'No')}</th><th>${esc(hdr.nama || 'Nama')}</th><th>${esc(hdr.jabatan_dinas || 'Jabatan Dalam Dinas')}</th><th>${esc(hdr.jabatan_tim || 'Jabatan Tim')}</th>${lamp.show_extra_col ? `<th>${esc(hdr.extra || 'Keterangan')}</th>` : ''}</tr></thead><tbody>`;
+          inner = `<table width="100%" cellspacing="0" cellpadding="0" class="sk-table"><thead><tr><th style="width:34px;text-align:center;">${esc(hdr.no || 'No')}</th><th>${esc(hdr.nama || 'Nama')}</th><th>${esc(hdr.jabatan_dinas || 'Jabatan Dalam Dinas')}</th><th>${esc(hdr.jabatan_tim || 'Jabatan Tim')}</th>${lamp.show_extra_col ? `<th>${esc(hdr.extra || 'Keterangan')}</th>` : ''}</tr></thead><tbody>`;
           inner += rows.length
-            ? rows.map((r, ri) => `<tr style="page-break-inside:avoid;"><td style="text-align:center;">${ri + 1}</td><td><div>${esc((r && r.nama) || '-')}</div>${(lamp.show_nip && r && r.nip) ? `<div style="font-size:9.5pt;">NIP. ${esc(r.nip)}</div>` : ''}</td><td>${esc((r && r.jabatan_dinas) || '-')}</td><td>${esc((r && r.jabatan_tim) || '-')}</td>${lamp.show_extra_col ? `<td>${esc((r && r.extra) || '-')}</td>` : ''}</tr>`).join('')
+            ? rows.map((r, ri) => `<tr style="page-break-inside:avoid;"><td valign="top" align="center" style="text-align:center;">${ri + 1}</td><td valign="top"><div>${esc((r && r.nama) || '-')}</div>${(lamp.show_nip && r && r.nip) ? `<div style="font-size:9.5pt;">NIP. ${esc(r.nip)}</div>` : ''}</td><td valign="top">${esc((r && r.jabatan_dinas) || '-')}</td><td valign="top">${esc((r && r.jabatan_tim) || '-')}</td>${lamp.show_extra_col ? `<td valign="top">${esc((r && r.extra) || '-')}</td>` : ''}</tr>`).join('')
             : `<tr><td colspan="${lamp.show_extra_col ? 5 : 4}" style="text-align:center;font-style:italic;">Belum ada anggota tim terdaftar.</td></tr>`;
           inner += '</tbody></table>';
         } else if (lamp.tipe === 'teks') {
-          inner = this.renderLampiranTeksHtml(lamp.data || 'Belum ada uraian tugas tertulis.');
+          inner = this.renderLampiranTeksHtml(lamp.data || 'Belum ada uraian tugas tertulis.', { forWord: isWord });
         } else if (lamp.tipe === 'bagan_struktur') {
           inner = renderBaganHtml(lamp.data);
         }
 
         const rawLampJudul = (lamp.tipe === 'bagan_struktur') ? this.sanitizeBaganJudul(lamp.judul, doc.judul_sk, '') : (lamp.judul || '');
         const lampJudulHtml = this.splitSkJudulLines(rawLampJudul).map(line => esc(line)).join('<br>');
-        const lampTtd = `<table style="width:100%;border-collapse:collapse;margin-top:38pt;page-break-inside:avoid;font-size:10.5pt;"><tr><td></td><td style="width:245px;"><div style="font-weight:bold;">${esc(jabTtd)}</div><div style="height:60pt;"></div><div style="font-weight:bold;">${esc(namaTtd)}</div>${ttdNipHtml}</td></tr></table>`;
-        const lampInner =
-          `<table style="width:100%;border-collapse:collapse;margin-bottom:0;"><tr><td></td><td style="width:320px;vertical-align:top;"><div style="font-size:11pt;font-weight:bold;line-height:1.3;">Lampiran ${this.toRoman(idx + 1)}</div><div style="font-size:9pt;line-height:1.35;">Keputusan ${esc(issuer.title)}</div><table style="width:100%;border-collapse:collapse;margin-top:1px;font-size:9pt;line-height:1.35;"><tr><td style="width:56px;white-space:nowrap;vertical-align:top;">Nomor</td><td style="width:10px;text-align:center;vertical-align:top;">:</td><td style="vertical-align:top;">${esc(noSkStr)}</td></tr><tr><td style="white-space:nowrap;vertical-align:top;">Tanggal</td><td style="text-align:center;vertical-align:top;">:</td><td style="vertical-align:top;">${esc(tglIndo)}</td></tr></table></td></tr></table>` +
-          `<div style="text-align:center;font-weight:bold;text-transform:uppercase;font-size:11pt;margin:28pt auto 15pt auto;line-height:1.35;">${lampJudulHtml}</div>` +
-          inner + lampTtd;
-        lampHtml += brk + wrapSheet(lampInner, isLs ? 'sk-page-landscape' : 'sk-page-portrait', 'page-break-before:always;');
+        const lampTtd = isWord
+          ? `<table width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;margin-top:38pt;page-break-inside:avoid;font-size:10.5pt;"><tr><td style="width:52%;"></td><td valign="top" style="width:48%;vertical-align:top;font-size:10.5pt;"><p style="margin:0;font-weight:bold;font-size:10.5pt;">${esc(jabTtd)}</p><p style="margin:60pt 0 0 0;mso-margin-top-alt:60pt;font-weight:bold;font-size:10.5pt;">${esc(namaTtd)}</p>${ttdNipHtml}</td></tr></table>`
+          : `<table style="width:100%;border-collapse:collapse;margin-top:38pt;page-break-inside:avoid;font-size:10.5pt;"><tr><td></td><td style="width:245px;"><div style="font-weight:bold;">${esc(jabTtd)}</div><div style="height:60pt;"></div><div style="font-weight:bold;">${esc(namaTtd)}</div>${ttdNipHtml}</td></tr></table>`;
+
+        const lampHeaderHtml = isWord
+          ? `<table width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;margin-bottom:0;"><tr><td style="width:52%;"></td><td valign="top" style="width:48%;vertical-align:top;"><p style="margin:0;font-size:11pt;font-weight:bold;line-height:1.3;">Lampiran ${this.toRoman(idx + 1)}</p><p style="margin:0;font-size:9pt;line-height:1.35;">Keputusan ${esc(issuer.title)}</p><table width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;margin-top:1px;font-size:9pt;line-height:1.35;"><tr><td nowrap="nowrap" valign="top" style="width:56px;white-space:nowrap;vertical-align:top;font-size:9pt;">Nomor</td><td valign="top" align="center" style="width:10px;text-align:center;vertical-align:top;font-size:9pt;">:</td><td valign="top" style="vertical-align:top;font-size:9pt;">${esc(noSkStr)}</td></tr><tr><td nowrap="nowrap" valign="top" style="white-space:nowrap;vertical-align:top;font-size:9pt;">Tanggal</td><td valign="top" align="center" style="text-align:center;vertical-align:top;font-size:9pt;">:</td><td valign="top" style="vertical-align:top;font-size:9pt;">${esc(tglIndo)}</td></tr></table></td></tr></table>` +
+            `<p align="center" style="margin:28pt 0 15pt 0;mso-margin-top-alt:28pt;mso-margin-bottom-alt:15pt;text-align:center;font-weight:bold;text-transform:uppercase;font-size:11pt;line-height:1.35;">${lampJudulHtml}</p>`
+          : `<table style="width:100%;border-collapse:collapse;margin-bottom:0;"><tr><td></td><td style="width:320px;vertical-align:top;"><div style="font-size:11pt;font-weight:bold;line-height:1.3;">Lampiran ${this.toRoman(idx + 1)}</div><div style="font-size:9pt;line-height:1.35;">Keputusan ${esc(issuer.title)}</div><table style="width:100%;border-collapse:collapse;margin-top:1px;font-size:9pt;line-height:1.35;"><tr><td style="width:56px;white-space:nowrap;vertical-align:top;">Nomor</td><td style="width:10px;text-align:center;vertical-align:top;">:</td><td style="vertical-align:top;">${esc(noSkStr)}</td></tr><tr><td style="white-space:nowrap;vertical-align:top;">Tanggal</td><td style="text-align:center;vertical-align:top;">:</td><td style="vertical-align:top;">${esc(tglIndo)}</td></tr></table></td></tr></table>` +
+            `<div style="text-align:center;font-weight:bold;text-transform:uppercase;font-size:11pt;margin:28pt auto 15pt auto;line-height:1.35;">${lampJudulHtml}</div>`;
+
+        const lampInner = lampHeaderHtml + inner + lampTtd;
+        if (isWord) {
+          if (isLs !== prevWordIsLs || isLs) {
+            const secCls = isLs ? 'WordSection2' : 'WordSection1';
+            lampHtml += `</div><br clear="all" style="page-break-before:always;mso-break-type:section-break" /><div class="${secCls}">${lampInner}`;
+          } else {
+            lampHtml += `<br clear="all" style="mso-special-character:line-break;page-break-before:always" />${lampInner}`;
+          }
+          prevWordIsLs = isLs;
+        } else {
+          lampHtml += wrapSheet(lampInner, isLs ? 'sk-page-landscape' : 'sk-page-portrait', 'page-break-before:always;');
+        }
       });
 
       const hasLandscapeLampiran = activeLamps.some(l => String((l && l.orientasi) || 'portrait').toLowerCase() === 'landscape');
-      const nsAttr = mode === 'word'
-        ? 'xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"'
+      const nsAttr = isWord
+        ? 'xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns:m="http://schemas.microsoft.com/office/2004/12/omml" xmlns="http://www.w3.org/TR/REC-html40"'
+        : '';
+      const wordXmlHead = isWord
+        ? `<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->`
         : '';
       const pageRules = mode === 'print'
         ? `@media print {
@@ -2084,27 +2178,41 @@ window.SkBuilderMixin = {
         .sk-page-landscape .sk-sheet-top { height: 10mm; }
         .sk-page-landscape .sk-sheet-bottom { height: 10mm; }
         .sk-page-landscape .sk-sheet-body { padding: 0 14mm 0 16mm; }`
-        : `@page { size: ${pagePortrait}; margin: 7mm 15mm 7mm 19mm; }
-        @page sk_landscape { size: ${pageLandscape}; margin: 7mm 14mm 7mm 16mm; }
-        .sk-page-landscape { page: sk_landscape; }`;
+        : `@page WordSection1 { size: 8.5in 14.0in; margin: 10mm 15mm 10mm 19mm; mso-header-margin: 5mm; mso-footer-margin: 5mm; mso-paper-source: 0; }
+        div.WordSection1 { page: WordSection1; }
+        @page WordSection2 { size: 14.0in 8.5in; mso-page-orientation: landscape; margin: 10mm 14mm 10mm 16mm; mso-header-margin: 5mm; mso-footer-margin: 5mm; mso-paper-source: 0; }
+        div.WordSection2 { page: WordSection2; }
+        p { margin: 0; padding: 0; }`;
       const styleBlock = `<style>
         ${pageRules}
-        body { font-family: "Bookman Old Style", "Times New Roman", Times, serif; font-size: 12pt; color: #000; line-height: 1.4; }
+        body, p, td, th { font-family: "Bookman Old Style", "Times New Roman", Times, serif; mso-ascii-font-family: "Bookman Old Style"; mso-hansi-font-family: "Bookman Old Style"; color: #000000; }
+        body { font-size: 12pt; line-height: 1.4; }
         .sk-table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-top: 6px; }
         .sk-table th, .sk-table td { border: 1px solid #000; padding: 5px 7px; vertical-align: top; }
         .sk-table th { background: #f2f2f2; font-weight: bold; text-align: center; }
       </style>`;
       const docTitle = mode === 'print' ? '&#8203;' : esc(judulClean);
 
-      const mainInner =
-        `<div style="text-align:center;">${logoHtml}<div style="font-weight:bold;text-transform:uppercase;font-size:12pt;margin-top:15pt;">${esc(pejabatUpper)}</div><div style="font-weight:bold;text-transform:uppercase;font-size:12pt;margin-top:45pt;">KEPUTUSAN ${esc(pejabatUpper)}</div><div style="font-weight:bold;font-size:12pt;margin-top:15pt;">Nomor : ${esc(noSkStr)}</div><div style="font-weight:bold;text-transform:uppercase;font-size:12pt;margin-top:15pt;">TENTANG</div><div style="font-weight:bold;text-transform:uppercase;font-size:12pt;max-width:92%;margin:15pt auto 0 auto;line-height:1.35;">${judulHtml}</div><div style="font-weight:bold;text-transform:uppercase;font-size:12pt;margin-top:28pt;">${esc(pejabatUpper)}</div></div>` +
-        `<table style="width:100%;border-collapse:collapse;margin-top:28pt;font-size:12pt;line-height:1.4;">${rowsHtml}</table>` +
-        ttdMainHtml + tembusanHtml;
+      const mainHeaderHtml = isWord
+        ? `${logoHtml}<p align="center" style="margin:15pt 0 0 0;mso-margin-top-alt:15pt;mso-margin-bottom-alt:0pt;text-align:center;font-weight:bold;text-transform:uppercase;font-size:12pt;">${esc(pejabatUpper)}</p>` +
+          `<p align="center" style="margin:45pt 0 0 0;mso-margin-top-alt:45pt;mso-margin-bottom-alt:0pt;text-align:center;font-weight:bold;text-transform:uppercase;font-size:12pt;">KEPUTUSAN ${esc(pejabatUpper)}</p>` +
+          `<p align="center" style="margin:15pt 0 0 0;mso-margin-top-alt:15pt;mso-margin-bottom-alt:0pt;text-align:center;font-weight:bold;font-size:12pt;">Nomor : ${esc(noSkStr)}</p>` +
+          `<p align="center" style="margin:15pt 0 0 0;mso-margin-top-alt:15pt;mso-margin-bottom-alt:0pt;text-align:center;font-weight:bold;text-transform:uppercase;font-size:12pt;">TENTANG</p>` +
+          `<p align="center" style="margin:15pt 0 0 0;mso-margin-top-alt:15pt;mso-margin-bottom-alt:0pt;text-align:center;font-weight:bold;text-transform:uppercase;font-size:12pt;line-height:1.35;">${judulHtml}</p>` +
+          `<p align="center" style="margin:28pt 0 0 0;mso-margin-top-alt:28pt;mso-margin-bottom-alt:0pt;text-align:center;font-weight:bold;text-transform:uppercase;font-size:12pt;">${esc(pejabatUpper)}</p>`
+        : `<div style="text-align:center;">${logoHtml}<div style="font-weight:bold;text-transform:uppercase;font-size:12pt;margin-top:15pt;">${esc(pejabatUpper)}</div><div style="font-weight:bold;text-transform:uppercase;font-size:12pt;margin-top:45pt;">KEPUTUSAN ${esc(pejabatUpper)}</div><div style="font-weight:bold;font-size:12pt;margin-top:15pt;">Nomor : ${esc(noSkStr)}</div><div style="font-weight:bold;text-transform:uppercase;font-size:12pt;margin-top:15pt;">TENTANG</div><div style="font-weight:bold;text-transform:uppercase;font-size:12pt;max-width:92%;margin:15pt auto 0 auto;line-height:1.35;">${judulHtml}</div><div style="font-weight:bold;text-transform:uppercase;font-size:12pt;margin-top:28pt;">${esc(pejabatUpper)}</div></div>`;
 
-      return `<!DOCTYPE html><html ${nsAttr}><head><meta charset="utf-8"><title>${docTitle}</title>${styleBlock}</head><body>` +
-        wrapSheet(mainInner, 'sk-page-portrait') +
-        lampHtml +
-      `</body></html>`;
+      const konsideransTableHtml = isWord
+        ? `<table width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:28pt;font-size:12pt;line-height:1.4;"><colgroup><col style="width:3.25cm;"><col style="width:0.45cm;"><col style="width:0.7cm;"><col style="width:13.7cm;"></colgroup>${rowsHtml}</table>`
+        : `<table style="width:100%;border-collapse:collapse;margin-top:28pt;font-size:12pt;line-height:1.4;">${rowsHtml}</table>`;
+
+      const mainInner = mainHeaderHtml + konsideransTableHtml + ttdMainHtml + tembusanHtml;
+
+      const bodyHtml = isWord
+        ? `<div class="WordSection1">${mainInner}${lampHtml}</div>`
+        : (wrapSheet(mainInner, 'sk-page-portrait') + lampHtml);
+
+      return `<!DOCTYPE html><html ${nsAttr}><head><meta charset="utf-8"><title>${docTitle}</title>${wordXmlHead}${styleBlock}</head><body>${bodyHtml}</body></html>`;
     },
 
     printSkDocument() {
@@ -2181,12 +2289,63 @@ window.SkBuilderMixin = {
       }
     },
 
-    downloadSkWordDoc() {
+    wrapWordMhtmlDoc(htmlStr, logoBase64, logoContentLocation = 'file:///C:/TRANSKEP/logo_pa_bw.png') {
+      const boundary = '----=_NextPart_TRANSKEP_SK_01';
+      const cleanB64 = String(logoBase64 || '').replace(/\s+/g, '');
+      const wrappedB64 = cleanB64.match(/.{1,76}/g) ? cleanB64.match(/.{1,76}/g).join('\r\n') : cleanB64;
+      return [
+        'MIME-Version: 1.0',
+        `Content-Type: multipart/related; boundary="${boundary}"`,
+        '',
+        `--${boundary}`,
+        'Content-Type: text/html; charset="utf-8"',
+        'Content-Transfer-Encoding: 8bit',
+        'Content-Location: file:///C:/TRANSKEP/dokumen_sk.htm',
+        '',
+        htmlStr,
+        '',
+        `--${boundary}`,
+        `Content-Location: ${logoContentLocation}`,
+        'Content-Transfer-Encoding: base64',
+        'Content-Type: image/png',
+        '',
+        wrappedB64,
+        '',
+        `--${boundary}--`
+      ].join('\r\n');
+    },
+
+    async downloadSkWordDoc() {
       if (!this.skBuilderDoc) return;
-      const html = this.buildSkPrintableHtml({ mode: 'word' });
+      let logoBase64 = '';
+      if (typeof fetch === 'function' && typeof FileReader !== 'undefined') {
+        const tryFetchLogo = async (url) => {
+          const res = await fetch(url);
+          if (!res.ok) return '';
+          const b = await res.blob();
+          return await new Promise((resolve) => {
+            const fr = new FileReader();
+            fr.onload = () => {
+              const s = String(fr.result || '');
+              const comma = s.indexOf(',');
+              resolve(comma !== -1 ? s.slice(comma + 1) : '');
+            };
+            fr.onerror = () => resolve('');
+            fr.readAsDataURL(b);
+          });
+        };
+        try {
+          logoBase64 = await tryFetchLogo('img/logo_pa_indramayu_bw.png');
+          if (!logoBase64) logoBase64 = await tryFetchLogo('img/Logo_PA_Imy.png');
+        } catch (eLogo) {}
+      }
+
+      const logoUri = 'file:///C:/TRANSKEP/logo_pa_bw.png';
+      const html = this.buildSkPrintableHtml({ mode: 'word', logoSrc: logoBase64 ? logoUri : '' });
+      const payload = logoBase64 ? this.wrapWordMhtmlDoc(html, logoBase64, logoUri) : ('\ufeff' + html);
       const rawTitle = String(this.skBuilderDoc.judul_sk || 'SK_PA_Indramayu').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48) || 'SK_PA_Indramayu';
       const fileName = `SK_${rawTitle}.doc`;
-      const blob = new Blob(['\ufeff' + html], { type: 'application/msword;charset=utf-8' });
+      const blob = new Blob([payload], { type: 'application/msword;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -2196,7 +2355,7 @@ window.SkBuilderMixin = {
       document.body.removeChild(a);
       setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
       if (window.showNotify) {
-        window.showNotify("File Word Siap! 📄", `Berkas "${fileName}" berhasil diunduh dalam format MS Word (.doc).`, "success");
+        window.showNotify("File Word Siap! 📄", `Berkas "${fileName}" berhasil diunduh dalam format MS Word Legal (.doc).`, "success");
       }
     },
 

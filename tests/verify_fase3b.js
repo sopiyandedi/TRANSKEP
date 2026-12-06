@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.44'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.44'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.45'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.45'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -4794,7 +4794,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.strictEqual(ctxB180.skBuilderDoc.naskah_utama.ukuran_kertas, 'F4', 'Standar cetak SK wajib dikunci tetap F4 meskipun sumber A4');
     assert.strictEqual(ctxB180.skBuilderDoc.lampiran[0].orientasi, 'landscape', 'Duplikat SK wajib menyalin orientasi landscape lampiran');
     const wordHtml180 = ctxB180.buildSkPrintableHtml({ mode: 'word' });
-    assert.ok(wordHtml180.includes('urn:schemas-microsoft-com:office:word') && wordHtml180.includes('215mm 330mm'), 'Ekspor Word (.doc) wajib menghasilkan HTML Office berorientasi F4 tetap');
+    assert.ok(wordHtml180.includes('urn:schemas-microsoft-com:office:word') && wordHtml180.includes('size: 8.5in 14.0in;'), 'Ekspor Word (.doc) wajib menghasilkan HTML Office berorientasi Legal portrait tetap');
     // Tahap 173: Uji format rentang hari Surat Tugas (cetak_st.js & st_pdf_compiler.js)
     const stCetakCtx173 = vm.createContext({
       console, Date, String, Number, Math, RegExp, parseInt, isNaN
@@ -5096,7 +5096,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       !printHtml187.includes('.sk-page-landscape { page: sk_landscape; }') &&
       printHtml187.includes('.sk-sheet-top { height: 10mm; }') &&
       printHtml187.includes('.sk-sheet-bottom { height: 10mm; }') &&
-      wordHtml180.includes('margin: 7mm 15mm 7mm 19mm;'),
+      wordHtml180.includes('margin: 10mm 15mm 10mm 19mm;'),
       'Mode print wajib memakai @page murni ala cetak_st.html (tanpa @top-left/@page sk_landscape pada portrait-only), serta margin sheet 10mm'
     );
 
@@ -5202,9 +5202,9 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.ok(
       !printHtml187.includes('215mm 330mm') &&
       printHtml187.includes('size: legal portrait;') &&
-      wordHtml180.includes('size: 215mm 330mm;') &&
+      wordHtml180.includes('size: 8.5in 14.0in;') &&
       skHtml180.includes('215mm 330mm'),
-      'Cetak browser Chrome wajib memakai keyword standar CSS "size: legal portrait; margin: 0;" agar tag Chrome terhapus, sementara ekspor Word & PDF server tetap memakai F4 215mm 330mm'
+      'Cetak browser Chrome wajib memakai keyword standar CSS "size: legal portrait; margin: 0;" agar tag Chrome terhapus, sementara ekspor Word memakai Legal Office 8.5in 14.0in & PDF server F4 215mm 330mm'
     );
     console.log('[PASS] Tahap 191 Keyword kertas standar Chrome (size: legal portrait; margin: 0;) verified.');
 
@@ -5463,6 +5463,52 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'Compiler PDF server wajib memakai 12pt pada Naskah Utama & mempertahankan Tembusan 10pt serta Lampiran 11pt/9pt'
     );
     console.log('[PASS] Tahap 197 Standarisasi Ukuran Huruf Naskah Utama SK 12pt verified.');
+
+    // =========================================================================
+    // TAHAP 198: PRESISI EKSPOR MS WORD LEGAL, TABEL DATAR ANTI-PECAH & LOGO MHTML OFFLINE
+    // =========================================================================
+    ctxB180.normalizeSkBuilderDoc({
+      id: 'SK-198-WORD',
+      judul_sk: 'TIM PENGELOLA DANA SOSIAL PEGAWAI PADA PENGADILAN AGAMA INDRAMAYU',
+      no_sk: '901/KPA.W10-A2/SK.KP5.4/IX/2026',
+      tgl_sk: '2026-09-08',
+      naskah_utama: {
+        pejabat_pembuat: 'KETUA PENGADILAN AGAMA INDRAMAYU',
+        menimbang: ['bahwa perlu dibentuk tim;', 'bahwa untuk tata kelola transparan;'],
+        mengingat: ['UU Nomor 7 Tahun 1989;', 'UU Nomor 5 Tahun 2014;'],
+        diktum: [{ label: 'KESATU', isi: 'Membentuk Tim;' }],
+        tempat_sk: 'Indramayu',
+        tgl_sk_teks: '8 September 2026',
+        pejabat: { jabatan: 'Ketua,', nama: 'Zulkifli', nip: '' }
+      },
+      lampiran: [
+        { id: 'lamp-1', judul: 'SUSUNAN TIM', tipe: 'tabel', orientasi: 'portrait', aktif: true, data: [{ nama: 'Zulkifli', jabatan_dinas: 'Ketua', jabatan_tim: 'Penanggung Jawab' }] },
+        { id: 'lamp-2', judul: 'URAIAN TUGAS', tipe: 'teks', orientasi: 'landscape', aktif: true, data: 'A. Uraian\n• **Sub**\n1. Item\t: Rp100.000,-' }
+      ]
+    });
+    const wordHtml198 = ctxB180.buildSkPrintableHtml({ mode: 'word', logoSrc: 'file:///C:/TRANSKEP/logo_pa_bw.png' });
+    assert.ok(
+      wordHtml198.includes('<w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument>') &&
+      wordHtml198.includes('@page WordSection1 { size: 8.5in 14.0in; margin: 10mm 15mm 10mm 19mm;') &&
+      wordHtml198.includes('@page WordSection2 { size: 14.0in 8.5in; mso-page-orientation: landscape; margin: 10mm 14mm 10mm 16mm;') &&
+      wordHtml198.includes('<div class="WordSection1">') &&
+      wordHtml198.includes('<div class="WordSection2">') &&
+      wordHtml198.includes('<colgroup><col style="width:3.25cm;"><col style="width:0.45cm;"><col style="width:0.7cm;"><col style="width:13.7cm;"></colgroup>') &&
+      wordHtml198.includes('valign="top"') &&
+      wordHtml198.includes('border-bottom:1pt solid #000000;') &&
+      wordHtml198.includes('src="file:///C:/TRANSKEP/logo_pa_bw.png" width="94" height="115"') &&
+      !wordHtml198.includes('calc(100% -'),
+      'Ekspor Word (.doc) wajib memakai WordSection1/2 Legal, tabel datar 4 kolom tanpa tabel bersarang, valign top, border-bottom titi mangsa, logo 94x115, dan bebas calc()'
+    );
+    const mhtml198 = ctxB180.wrapWordMhtmlDoc(wordHtml198, 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+    assert.ok(
+      mhtml198.includes('MIME-Version: 1.0') &&
+      mhtml198.includes('Content-Type: multipart/related;') &&
+      mhtml198.includes('Content-Location: file:///C:/TRANSKEP/logo_pa_bw.png') &&
+      mhtml198.includes('Content-Transfer-Encoding: base64'),
+      'wrapWordMhtmlDoc wajib membungkus HTML Word dan logo base64 menjadi berkas MHTML offline valid'
+    );
+    console.log('[PASS] Tahap 198 Presisi Ekspor MS Word Legal, Tabel Datar Anti-Pecah & Logo MHTML Offline verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
