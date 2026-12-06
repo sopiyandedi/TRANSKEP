@@ -7760,3 +7760,15 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   - Menyertakan **`docProps/core.xml`** & **`docProps/app.xml`** berisi metadata judul SK, `TRANSKEP Smart SK v3.9.48`, dan timestamp ISO agar versi generator tiap berkas `.docx` mudah diaudit dari *File -> Info -> Properties*, lengkap dengan override `[Content_Types].xml`, `_rels/.rels`, dan `word/_rels/document.xml.rels`.
 - [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Memperbarui strategi *network-first* untuk permintaan navigasi, root `/`, dan `.html` agar meneruskan `{ cache: 'no-cache' }` sehingga browser merevalidasi ETag ke server setelah rilis baru (menghindari tersangkut HTTP `max-age=600` yang menahan versi lama).
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html) & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan verifikasi **Tahap 201** (`word/settings.xml`, `docProps/core.xml`, `docProps/app.xml`, relasi OOXML, `compatibilityMode` `15`, penutup `</w:p><w:sectPr>`, & `cache: 'no-cache'` di `sw.js`) serta bump versi 3-titik PWA ke **`v3.9.48`**.
+
+---
+
+## REVISI TAHAP 202: DEKLARASI PRINT LAYOUT (`<w:view w:val="print"/>`) & PRESISI BAGAN STRUKTUR + HEADER LAMPIRAN `.docx` (`v3.9.49`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_docx_exporter.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_docx_exporter.js):
+  - **Deklarasi *Print Layout* pada `word/settings.xml`:** Menyisipkan `<w:view w:val="print"/>` tepat sebelum `<w:zoom w:percent="100"/>` (sesuai urutan `CT_Settings` OOXML) agar aplikasi pengolah kata menampilkan tata letak cetak kertas Legal alih-alih *Web Layout*.
+  - **Presisi Bagan Struktur Lampiran III (`renderBaganDocx`):** Mengganti konektor teks `|` di bawah kotak Pengarah dengan tabel garis vertikal solid `[halfW, rightHalfW]`, serta membatasi lebar kotak `SEKRETARIS` (`Math.min(3600, pageW - halfW - stemW)`) lengkap dengan kolom *spacer* kanan (`sekRightPad`) agar menyambung rapat ke garis cabang (`jc: 'left'`) tanpa melebar menabrak margin kanan.
+  - **Merapatkan Header Lampiran:** Menyesuaikan lebar kolom label `Nomor` / `Tanggal` (`hLblW`) dari `900` ke `780` twips agar jarak titik dua lebih rapat seperti hasil cetak PDF.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan verifikasi **Tahap 202** (`<w:view w:val="print"/>` sebelum `<w:zoom>`, `gridCol` `780` & `3600`, bebas konektor teks `|`) serta bump versi 3-titik PWA ke **`v3.9.49`**.

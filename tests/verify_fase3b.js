@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.48'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.48'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.49'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.49'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5641,6 +5641,19 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'OOXML wajib memakai compatibilityMode 15, override Content_Types & rels lengkap, paragraf penutup sebelum <w:sectPr>, dan sw.js revalidasi cache: no-cache untuk HTML/navigasi'
     );
     console.log('[PASS] Tahap 201 Mode Word Modern compat 15, docProps & Anti-Cache Index verified.');
+
+    // =========================================================================
+    // TAHAP 202: DEKLARASI PRINT LAYOUT (<w:view w:val="print"/>) & PRESISI BAGAN/HEADER LAMPIRAN
+    // =========================================================================
+    assert.ok(
+      settingsXml201.includes('<w:view w:val="print"/>') &&
+      settingsXml201.indexOf('<w:view w:val="print"/>') < settingsXml201.indexOf('<w:zoom') &&
+      docXml199.includes('<w:gridCol w:w="780"/>') &&
+      docXml199.includes('<w:gridCol w:w="3600"/>') &&
+      !docXml199.includes('>|<' ),
+      'word/settings.xml wajib mendeklarasikan <w:view w:val="print"/> sebelum <w:zoom>, header Lampiran rapat (hLblW=780), lebar kotak SEKRETARIS terbatasi (3600), dan konektor vertikal bagan memakai tabel solid bukan karakter "|"'
+    );
+    console.log('[PASS] Tahap 202 Print Layout (<w:view w:val="print"/>) & Presisi Bagan/Header Lampiran .docx verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
