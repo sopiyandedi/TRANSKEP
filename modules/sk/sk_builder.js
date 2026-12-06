@@ -2317,35 +2317,97 @@ window.SkBuilderMixin = {
 
     async downloadSkWordDoc() {
       if (!this.skBuilderDoc) return;
-      let logoBase64 = '';
-      if (typeof fetch === 'function' && typeof FileReader !== 'undefined') {
-        const tryFetchLogo = async (url) => {
+      const doc = this.skBuilderDoc || {};
+      const nu = doc.naskah_utama || {};
+      const issuer = this.computedIssuerMeta || this.resolveIssuerMeta(nu.pejabat_pembuat, doc.no_sk, nu.pejabat_penerbit_kode);
+      const pejabatUpper = String(nu.pejabat_pembuat || issuer.upper || 'KETUA PENGADILAN AGAMA INDRAMAYU').trim();
+      const noSkStr = String(doc.no_sk || '').trim() || this.computedNomorSkPreview || '....................';
+      const judulClean = this.sanitizeSkJudulText(doc.judul_sk || '[JUDUL KEPUTUSAN]').replace(/\n+/g, ' ').trim() || '[JUDUL KEPUTUSAN]';
+      const judulLines = this.splitSkJudulLines(doc.judul_sk || '[JUDUL KEPUTUSAN]');
+      const tempatSk = String(nu.tempat_sk || 'Indramayu').trim();
+      const tglIndo = this.sanitizeSkPrintField(this.computedTglSkIndo, 'tgl_teks', this.formatIsoToIndoDate(doc.tgl_sk)) || '....................';
+      const pjTtd = nu.pejabat || {};
+      const jabTtd = this.sanitizeSkPrintField(pjTtd.jabatan, 'jabatan', issuer.jabatanTtd || 'Ketua,');
+      const namaTtd = String(pjTtd.nama || '-').trim();
+      const nipTtd = String(pjTtd.nip || '').trim();
+      const showTtdNip = issuer.kode !== 'ketua' && !/^ketua\b/i.test(jabTtd);
+
+      let logoBytes = null;
+      if (typeof fetch === 'function') {
+        const tryFetchLogoBytes = async (url) => {
           const res = await fetch(url);
-          if (!res.ok) return '';
-          const b = await res.blob();
-          return await new Promise((resolve) => {
-            const fr = new FileReader();
-            fr.onload = () => {
-              const s = String(fr.result || '');
-              const comma = s.indexOf(',');
-              resolve(comma !== -1 ? s.slice(comma + 1) : '');
-            };
-            fr.onerror = () => resolve('');
-            fr.readAsDataURL(b);
-          });
+          if (!res.ok) return null;
+          const ab = await res.arrayBuffer();
+          return (ab && ab.byteLength > 0) ? new Uint8Array(ab) : null;
         };
         try {
-          logoBase64 = await tryFetchLogo('img/logo_pa_indramayu_bw.png');
-          if (!logoBase64) logoBase64 = await tryFetchLogo('img/Logo_PA_Imy.png');
+          logoBytes = await tryFetchLogoBytes('img/logo_pa_indramayu_bw.png');
+          if (!logoBytes) logoBytes = await tryFetchLogoBytes('img/Logo_PA_Imy.png');
         } catch (eLogo) {}
       }
 
-      const logoUri = 'file:///C:/TRANSKEP/logo_pa_bw.png';
-      const html = this.buildSkPrintableHtml({ mode: 'word', logoSrc: logoBase64 ? logoUri : '' });
-      const payload = logoBase64 ? this.wrapWordMhtmlDoc(html, logoBase64, logoUri) : ('\ufeff' + html);
-      const rawTitle = String(this.skBuilderDoc.judul_sk || 'SK_PA_Indramayu').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48) || 'SK_PA_Indramayu';
+      const rawTitle = String(doc.judul_sk || 'SK_PA_Indramayu').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48) || 'SK_PA_Indramayu';
+
+      if (typeof window !== 'undefined' && window.SkDocxExporter && typeof window.SkDocxExporter.buildSkDocxBytes === 'function') {
+        const activeLamps = (this.activeLampiranList || []).map((lamp) => {
+          const isLs = String((lamp && lamp.orientasi) || 'portrait').toLowerCase() === 'landscape';
+          const rawLampJudul = (lamp.tipe === 'bagan_struktur') ? this.sanitizeBaganJudul(lamp.judul, doc.judul_sk, '') : (lamp.judul || '');
+          const lampJudulLines = this.splitSkJudulLines(rawLampJudul);
+          return {
+            tipe: lamp.tipe,
+            isLandscape: isLs,
+            judul: rawLampJudul,
+            judulLines: lampJudulLines,
+            show_nip: Boolean(lamp.show_nip),
+            show_extra_col: Boolean(lamp.show_extra_col),
+            kolom_headers: lamp.kolom_headers || {},
+            data: lamp.data,
+            blocks: lamp.tipe === 'teks' ? this.parseLampiranTeksBlocks(lamp.data || 'Belum ada uraian tugas tertulis.') : null
+          };
+        });
+
+        const docxBytes = window.SkDocxExporter.buildSkDocxBytes({
+          pejabatUpper: pejabatUpper,
+          issuerTitle: issuer.title,
+          noSkStr: noSkStr,
+          judulClean: judulClean,
+          judulLines: judulLines,
+          tempatSk: tempatSk,
+          tglIndo: tglIndo,
+          jabTtd: jabTtd,
+          namaTtd: namaTtd,
+          nipTtd: nipTtd,
+          showTtdNip: showTtdNip,
+          logoBytes: logoBytes,
+          membacaArr: (Array.isArray(nu.membaca) ? nu.membaca : []).filter(x => { const t = String(x || '').trim(); return t && t !== '-'; }),
+          menimbangArr: Array.isArray(nu.menimbang) ? nu.menimbang : [],
+          mengingatArr: Array.isArray(nu.mengingat) ? nu.mengingat : [],
+          memperhatikanArr: (Array.isArray(nu.memperhatikan) ? nu.memperhatikan : []).filter(x => { const t = String(x || '').trim(); return t && t !== '-'; }),
+          menetapkanStr: this.computedMenetapkanText || (`KEPUTUSAN ${pejabatUpper} TENTANG ${judulClean}.`).toUpperCase(),
+          diktumArr: Array.isArray(nu.diktum) ? nu.diktum : [],
+          tembusanArr: (Array.isArray(nu.tembusan) ? nu.tembusan : []).filter(x => String(x || '').trim() !== ''),
+          activeLamps: activeLamps
+        });
+
+        const fileName = `SK_${rawTitle}.docx`;
+        const blob = new Blob([docxBytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+        if (window.showNotify) {
+          window.showNotify("File Word (.docx) Siap! 📄", `Berkas "${fileName}" berhasil diunduh dalam format Native OpenXML Legal (.docx).`, "success");
+        }
+        return;
+      }
+
+      const html = this.buildSkPrintableHtml({ mode: 'word', logoSrc: '' });
       const fileName = `SK_${rawTitle}.doc`;
-      const blob = new Blob([payload], { type: 'application/msword;charset=utf-8' });
+      const blob = new Blob(['\ufeff' + html], { type: 'application/msword;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -2355,7 +2417,7 @@ window.SkBuilderMixin = {
       document.body.removeChild(a);
       setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
       if (window.showNotify) {
-        window.showNotify("File Word Siap! 📄", `Berkas "${fileName}" berhasil diunduh dalam format MS Word Legal (.doc).`, "success");
+        window.showNotify("File Word Siap! 📄", `Berkas "${fileName}" berhasil diunduh dalam format MS Word (.doc).`, "success");
       }
     },
 

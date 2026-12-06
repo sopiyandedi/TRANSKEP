@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.45'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.45'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.46'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.46'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5509,6 +5509,97 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'wrapWordMhtmlDoc wajib membungkus HTML Word dan logo base64 menjadi berkas MHTML offline valid'
     );
     console.log('[PASS] Tahap 198 Presisi Ekspor MS Word Legal, Tabel Datar Anti-Pecah & Logo MHTML Offline verified.');
+
+    // =========================================================================
+    // TAHAP 199: GENERATOR NATIVE OPENXML MS WORD (.docx) LEGAL + LOGO EMBEDDED
+    // =========================================================================
+    assert.ok(
+      idxHtml158.includes('modules/sk/sk_docx_exporter.js') &&
+      swJs158.includes('./modules/sk/sk_docx_exporter.js') &&
+      skBuilderHtml180.includes('Unduh MS Word (.docx)'),
+      'index.html, sw.js & view_sk_builder.html wajib memuat dan menampilkan tombol Unduh MS Word (.docx)'
+    );
+
+    const SkDocxExporter = require(path.join(repoRoot158, 'modules/sk/sk_docx_exporter.js'));
+    const realLogoBytes199 = new Uint8Array(fs.readFileSync(path.join(repoRoot158, 'img/logo_pa_indramayu_bw.png')));
+    const sampleTeks199 = 'A. Uraian Tugas\n• **Tim Inti**\n1. Ketua & Wakil Ketua\t: **Rp100.000,-**\nParagraf uji <script>alert(1)</script>';
+    const docxBytes199 = SkDocxExporter.buildSkDocxBytes({
+      pejabatUpper: 'KETUA PENGADILAN AGAMA INDRAMAYU',
+      issuerTitle: 'Ketua Pengadilan Agama Indramayu',
+      noSkStr: '901/KPA.W10-A2/SK.KP5.4/IX/2026',
+      judulClean: 'TIM PENGELOLA DANA SOSIAL PEGAWAI PADA PENGADILAN AGAMA INDRAMAYU',
+      judulLines: ['TIM PENGELOLA DANA SOSIAL PEGAWAI', 'PADA PENGADILAN AGAMA INDRAMAYU'],
+      tempatSk: 'Indramayu',
+      tglIndo: '8 September 2026',
+      jabTtd: 'Ketua,',
+      namaTtd: 'Zulkifli',
+      nipTtd: '',
+      showTtdNip: false,
+      logoBytes: realLogoBytes199,
+      membacaArr: ['Surat Permohonan Tim;'],
+      menimbangArr: ['bahwa perlu dibentuk tim;', 'bahwa untuk tata kelola;'],
+      mengingatArr: ['UU Nomor 7 Tahun 1989;', 'UU Nomor 5 Tahun 2014;'],
+      memperhatikanArr: [],
+      menetapkanStr: 'KEPUTUSAN KETUA PENGADILAN AGAMA INDRAMAYU TENTANG TIM PENGELOLA.',
+      diktumArr: [{ label: 'KESATU', isi: 'Membentuk Tim;' }],
+      tembusanArr: ['Yth. Ketua PTA Bandung;'],
+      activeLamps: [
+        { tipe: 'tabel', isLandscape: false, judul: 'SUSUNAN TIM', judulLines: ['SUSUNAN TIM'], show_nip: false, show_extra_col: false, kolom_headers: {}, data: [{ nama: 'Zulkifli', jabatan_dinas: 'Ketua', jabatan_tim: 'Penanggung Jawab' }] },
+        { tipe: 'teks', isLandscape: false, judul: 'URAIAN TUGAS', judulLines: ['URAIAN TUGAS'], data: sampleTeks199, blocks: ctxB180.parseLampiranTeksBlocks(sampleTeks199) },
+        { tipe: 'bagan_struktur', isLandscape: true, judul: 'STRUKTUR TIM', judulLines: ['STRUKTUR TIM'], data: { pengarah_list: [{ role: 'PENGARAH', nama: 'Zulkifli' }], ketua: { role: 'KETUA', nama: 'Sunaeah' }, sekretaris: { role: 'SEKRETARIS', nama: '-' }, anggota_list: [{ nama: 'Ikin' }] } }
+      ]
+    });
+
+    assert.ok(docxBytes199 instanceof Uint8Array && docxBytes199.length > 2000 && docxBytes199[0] === 0x50 && docxBytes199[1] === 0x4B && docxBytes199[2] === 0x03 && docxBytes199[3] === 0x04,
+      'buildSkDocxBytes wajib menghasilkan biner ZIP OOXML valid ber-signature PK\\x03\\x04');
+
+    const zipEntries199 = new Map();
+    const dv199 = new DataView(docxBytes199.buffer, docxBytes199.byteOffset, docxBytes199.byteLength);
+    let zp199 = 0;
+    while (zp199 + 30 <= docxBytes199.length && dv199.getUint32(zp199, true) === 0x04034B50) {
+      const compSize = dv199.getUint32(zp199 + 18, true);
+      const nameLen = dv199.getUint16(zp199 + 26, true);
+      const extraLen = dv199.getUint16(zp199 + 28, true);
+      const nameStr = Buffer.from(docxBytes199.subarray(zp199 + 30, zp199 + 30 + nameLen)).toString('utf8');
+      const dataStart = zp199 + 30 + nameLen + extraLen;
+      zipEntries199.set(nameStr, docxBytes199.subarray(dataStart, dataStart + compSize));
+      zp199 = dataStart + compSize;
+    }
+    assert.ok(
+      zipEntries199.has('[Content_Types].xml') &&
+      zipEntries199.has('_rels/.rels') &&
+      zipEntries199.has('word/_rels/document.xml.rels') &&
+      zipEntries199.has('word/styles.xml') &&
+      zipEntries199.has('word/document.xml') &&
+      zipEntries199.has('word/media/logo.png'),
+      'Arsip .docx wajib berisi seluruh struktur OOXML lengkap termasuk word/media/logo.png'
+    );
+    assert.strictEqual(Buffer.compare(Buffer.from(zipEntries199.get('word/media/logo.png')), Buffer.from(realLogoBytes199)), 0,
+      'word/media/logo.png di dalam arsip .docx wajib identik 100% bit-demi-bit dengan img/logo_pa_indramayu_bw.png');
+
+    const docXml199 = Buffer.from(zipEntries199.get('word/document.xml')).toString('utf8');
+    const stylesXml199 = Buffer.from(zipEntries199.get('word/styles.xml')).toString('utf8');
+    assert.ok(
+      stylesXml199.includes('Bookman Old Style') &&
+      stylesXml199.includes('<w:sz w:val="24"/>') &&
+      docXml199.includes('<w:pgSz w:w="12240" w:h="20160"/>') &&
+      docXml199.includes('<w:pgSz w:w="20160" w:h="12240" w:orient="landscape"/>') &&
+      docXml199.includes('w:top="567" w:right="850" w:bottom="567" w:left="1077"') &&
+      docXml199.includes('r:embed="rIdLogo"') &&
+      docXml199.includes('<w:tblLayout w:type="fixed"/>') &&
+      docXml199.includes('<w:gridCol w:w="1900"/><w:gridCol w:w="260"/><w:gridCol w:w="400"/><w:gridCol w:w="7753"/>') &&
+      docXml199.includes('Pada tanggal') &&
+      docXml199.includes('<w:bottom w:val="single" w:sz="6" w:space="0" w:color="000000"/>') &&
+      docXml199.includes('Lampiran I') &&
+      docXml199.includes('Lampiran II') &&
+      docXml199.includes('Lampiran III') &&
+      docXml199.includes('w:val="double"') &&
+      docXml199.includes('&lt;script&gt;alert(1)&lt;/script&gt;') &&
+      !docXml199.includes('<script>') &&
+      !docXml199.includes('<w:tc></w:tc>'),
+      'word/document.xml wajib mematuhi ukuran Legal Portrait/Landscape, margin presisi, tabel datar 4 kolom, Bookman 12pt, logo embedded, garis titi mangsa, Lampiran I-III, escaping XML anti-XSS, dan tanpa sel kosong'
+    );
+    console.log('[PASS] Tahap 199 Generator Native OpenXML MS Word (.docx) Legal + Logo Embedded Offline verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

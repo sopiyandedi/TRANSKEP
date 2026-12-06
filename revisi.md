@@ -7722,3 +7722,16 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   - Memperbarui **`renderLampiranTeksHtml(rawText, { forWord: true })`** agar bebas CSS `calc()` saat ekspor Word (mengganti indentasi menjadi sel spacer `<td>` penuh `width="100%"` + `<p align="justify">`).
   - Menambahkan **`wrapWordMhtmlDoc`** dan memperbarui **`async downloadSkWordDoc()`** untuk menyematkan **logo hitam putih (`logo_pa_indramayu_bw.png`) sebagai bagian base64 MHTML offline** di dalam `.doc`.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Memperbarui ekspektasi Word Legal (`@page WordSection1`), menambah verifikasi **Tahap 198** (tabel datar 4-kolom, `WordSection2` landscape, bebas `calc()`, & format MHTML), dan bump versi 3-titik PWA ke **`v3.9.45`**.
+
+
+---
+
+## REVISI TAHAP 199: GENERATOR NATIVE OPENXML MS WORD (`.docx`) LEGAL PRESISI + LOGO EMBEDDED OFFLINE (`v3.9.46`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_docx_exporter.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_docx_exporter.js) *(Baru)*:
+  - Membangun generator **Native OpenXML `.docx`** tanpa dependensi eksternal (`buildZipBytes` PKZIP/CRC-32 + `buildSkDocxBytes`), menggantikan format MHTML `.doc` yang kerap dikonversi Microsoft Word *Protected View* menjadi teks mentah saat tombol **Enable Editing** ditekan.
+  - Menghasilkan paket OOXML lengkap (`[Content_Types].xml`, `_rels/.rels`, `word/_rels/document.xml.rels`, `word/styles.xml`, `word/document.xml`, dan `word/media/logo.png`) berstandar **Legal Portrait (`12240 × 20160` twips / `8.5in × 14.0in`)** & **Legal Landscape (`20160 × 12240`)** dengan margin presisi (`10mm / 15mm / 10mm / 19mm`), font **`Bookman Old Style` `12pt`**, logo hitam putih tersemat langsung (`25mm × 30.5mm`), tabel datar 4 kolom `<w:tblLayout w:type="fixed"/>`, garis bawah `Pada tanggal` selebar kolom tanggal, serta dukungan penuh **Lampiran I (Tabel)**, **Lampiran II (Teks terstruktur `A.` / `•` / `: Rp` / `**bold**`)**, dan **Lampiran III (Bagan Struktur double-border)**.
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js), [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html), [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), & [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Menghubungkan `downloadSkWordDoc()` ke `window.SkDocxExporter.buildSkDocxBytes`, mengubah label tombol menjadi **Unduh MS Word (.docx)**, memuat serta meng-cache `sk_docx_exporter.js`, dan membuang jalur MHTML dari unduhan utama (fallback HTML UTF-8 murni tanpa MHTML).
+- [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan pengujian **Tahap 199** (parsing biner ZIP `.docx`, paritas PNG logo, Legal Portrait/Landscape XML, tabel 4-kolom, anti-XSS XML escaping, serta precache) dan bump versi 3-titik PWA ke **`v3.9.46`**.
