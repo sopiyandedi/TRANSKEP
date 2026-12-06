@@ -165,6 +165,23 @@ function formatSkJudulHtmlPdf_(val) {
   return lines.map(escapeHtmlSkPdf_).join('<br>');
 }
 
+function sanitizeSkBaganJudulPdf_(judul, docJudul) {
+  const s = sanitizeSkJudulPdf_(judul || '').replace(/\n+/g, ' ').trim();
+  const isPollutedOrDefault = !s ||
+    /^STRUKTUR\s+TIM\s+KERJA\b/i.test(s) ||
+    /\b(?:URAIAN\s+TUGAS|TATA\s+KELOLA|URAIAN\s+JABATAN|PENERIMA\s+MANFAAT|SUMBER\s+DANA|MEMBERIKAN\s+ARAHAN|BERTANGGUNG\s+JAWAB)\b/i.test(s) ||
+    s.length > 160 ||
+    (/[;:]/.test(s) && !/^LAMPIRAN\s+[IVX0-9]+\s*:/i.test(s));
+  if (isPollutedOrDefault) {
+    const baseTitle = sanitizeSkJudulPdf_(docJudul || 'TIM KERJA')
+      .replace(/\n+/g, ' ')
+      .replace(/^\s*(?:SUSUNAN|STRUKTUR|URAIAN\s+TUGAS(?:\s+DAN\s+TATA\s+KELOLA)?)\s+/i, '')
+      .trim();
+    return ('STRUKTUR ' + (baseTitle || 'TIM KERJA')).toUpperCase();
+  }
+  return sanitizeSkJudulPdf_(judul).toUpperCase();
+}
+
 function parseInlineBoldSegsPdf_(text) {
   const str = String(text === null || text === undefined ? '' : text);
   if (!str) return [];
@@ -592,7 +609,7 @@ function buildSkLegalHtml_(skDoc, opts) {
           '</td>' +
         '</tr>' +
       '</table>' +
-      '<div style="text-align: center; font-weight: bold; text-transform: uppercase; font-size: 11pt; margin: 28pt auto 15pt auto; max-width: 92%; line-height: 1.35;">' + formatSkJudulHtmlPdf_(lamp.judul || '') + '</div>' +
+      '<div style="text-align: center; font-weight: bold; text-transform: uppercase; font-size: 11pt; margin: 28pt auto 15pt auto; max-width: 92%; line-height: 1.35;">' + formatSkJudulHtmlPdf_(lamp.tipe === 'bagan_struktur' ? sanitizeSkBaganJudulPdf_(lamp.judul, doc.judul_sk) : (lamp.judul || '')) + '</div>' +
       bodyHtml +
       lampTtd +
     '</div>';

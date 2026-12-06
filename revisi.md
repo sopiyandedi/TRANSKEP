@@ -7683,3 +7683,16 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 ### 1. Rincian Perubahan
 - [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js): Memindahkan pembaruan otomatis **`lampBagan.judul`** ke luar blok kondisional pada `parseAndApplySkWordData` bagian **6C** dengan menghapus prefiks duplikat `SUSUNAN`/`STRUKTUR` (`STRUKTUR <Judul SK>`), sehingga saat berkas Word tanpa bagan (mis. SK Pengelolaan Dana Sosial) diimpor, **Slot 3 — Struktur Tim** sudah terisi judul & bagan personelnya secara akurat dan langsung siap tercetak sebagai **Lampiran III** begitu toggle **Tampilkan di Cetak SK** diaktifkan.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah verifikasi Tahap 195 (`lBagan194.judul` + toggle aktif `Lampiran III`) & bump versi 3-titik PWA ke **`v3.9.42`**.
+
+
+---
+
+## REVISI TAHAP 196: AUTO-SANITASI JUDUL BAGAN STRUKTUR TERCEMAR URAIAN TUGAS (`v3.9.43`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js):
+  - Menambahkan helper **`sanitizeBaganJudul(judul, docJudul, tabelJudul)`** untuk mendeteksi judul lampiran `bagan_struktur` yang tercemar isi uraian tugas/kata kunci (`URAIAN TUGAS`, `TATA KELOLA`, `URAIAN JABATAN`, `PENERIMA MANFAAT`, `SUMBER DANA`, `MEMBERIKAN ARAHAN`, `BERTANGGUNG JAWAB`, panjang `> 160` karakter, atau tanda baca `;`/`:` non-header) maupun judul default `STRUKTUR TIM KERJA`, lalu memulihkannya otomatis menjadi **`STRUKTUR <JUDUL SK>`** tanpa menghapus judul kustom yang sah.
+  - Menerapkan sanitasi otomatis tersebut pada **4 titik**: saat memuat dokumen SK tersimpan (**`normalizeSkBuilderDoc`**), saat mengimpor ulang berkas Word (**`parseAndApplySkWordData`** bagian 6C), serta saat menyusun dokumen cetak/Word (**`buildSkPrintableHtml`**).
+- [`sk/sk_pdf_compiler.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sk/sk_pdf_compiler.js): Menambahkan **`sanitizeSkBaganJudulPdf_(judul, docJudul)`** dan menerapkannya pada judul lampiran bertipe `bagan_struktur` di **`buildSkLegalHtml_`** agar PDF server ikut otomatis sembuh meski data Firestore lama masih menyimpan teks tercemar.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah pengujian **Tahap 196** (pemulihan data tersimpan tercemar di load, cetak, & PDF server serta pelestarian judul kustom sah) dan bump versi 3-titik PWA ke **`v3.9.43`**.

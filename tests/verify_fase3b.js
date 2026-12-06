@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.42'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.42'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.43'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.43'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5375,6 +5375,60 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     );
     lBagan194.aktif = false;
     console.log('[PASS] Tahap 195 Auto-Sync Judul Slot 3 Struktur Tim & Toggle Lampiran III verified.');
+
+    // =========================================================================
+    // TAHAP 196: AUTO-SANITASI JUDUL BAGAN STRUKTUR TERCEMAR URAIAN TUGAS
+    // =========================================================================
+    const pollutedBaganTitle196 = 'URAIAN TUGAS DAN TATA KELOLA TIM PENGELOLA DANA SOSIAL PEGAWAI PADA PENGADILAN AGAMA INDRAMAYU URAIAN JABATAN TIM PEMBINA / PENASIHAT: MEMBERIKAN ARAHAN, PERTIMBANGAN, NASIHAT, SERTA MELAKUKAN PENGAWASAN MAKRO TERHADAP KEBIJAKAN PENGELOLAAN DANA SOCIAL;';
+    const pollutedDoc196 = {
+      id: 'SK-196-POLLUTED',
+      judul_sk: 'TIM PENGELOLA DANA SOSIAL PEGAWAI PADA PENGADILAN AGAMA INDRAMAYU',
+      no_sk: '901/KPA.W10-A2/SK.KP5.8/IX/2026',
+      tgl_sk: '2026-09-08',
+      naskah_utama: {
+        pejabat_pembuat: 'KETUA PENGADILAN AGAMA INDRAMAYU',
+        menimbang: ['a'],
+        mengingat: ['1'],
+        diktum: [{ label: 'KESATU', isi: 'Membentuk Tim.' }],
+        pejabat: { jabatan: 'Ketua,', nama: 'Zulkifli', nip: '' }
+      },
+      lampiran: [
+        { id: 'lamp-1', judul: 'SUSUNAN TIM PENGELOLA DANA SOSIAL', tipe: 'tabel', orientasi: 'portrait', aktif: true, data: [] },
+        { id: 'lamp-2', judul: 'URAIAN TUGAS DAN TATA KELOLA', tipe: 'teks', orientasi: 'portrait', aktif: true, data: 'A. Uraian Jabatan Tim\n1. Pembina: Mengawasi;' },
+        { id: 'lamp-3', judul: pollutedBaganTitle196, tipe: 'bagan_struktur', orientasi: 'portrait', aktif: true, data: { ketua: { role: 'KETUA', nama: 'Dra. Hj. Sunaeah, M.H.' }, anggota_list: [{ nama: 'Ikin, S.Ag., M.E.' }] } }
+      ]
+    };
+
+    const serverPdfHtml196 = skPdfCompSb180.buildSkLegalHtml_(pollutedDoc196, { logoSrc: '' });
+    assert.ok(
+      serverPdfHtml196.includes('STRUKTUR TIM PENGELOLA DANA SOSIAL PEGAWAI<br>PADA PENGADILAN AGAMA INDRAMAYU') &&
+      !serverPdfHtml196.includes('URAIAN JABATAN TIM PEMBINA') &&
+      !serverPdfHtml196.includes('MEMBERIKAN ARAHAN, PERTIMBANGAN'),
+      'Compiler PDF server wajib langsung memulihkan judul Bagan Struktur yang tercemar pada data SK tersimpan'
+    );
+
+    ctxB180.normalizeSkBuilderDoc(pollutedDoc196);
+    const healedBagan196 = ctxB180.skBuilderDoc.lampiran.find(l => l.tipe === 'bagan_struktur');
+    assert.strictEqual(
+      healedBagan196.judul,
+      'STRUKTUR TIM PENGELOLA DANA SOSIAL PEGAWAI PADA PENGADILAN AGAMA INDRAMAYU',
+      'normalizeSkBuilderDoc wajib memulihkan judul Bagan Struktur tercemar saat memuat SK tersimpan'
+    );
+
+    const printHtml196 = ctxB180.buildSkPrintableHtml({ mode: 'print' });
+    assert.ok(
+      printHtml196.includes('Lampiran III') &&
+      printHtml196.includes('STRUKTUR TIM PENGELOLA DANA SOSIAL PEGAWAI<br>PADA PENGADILAN AGAMA INDRAMAYU') &&
+      !printHtml196.includes('URAIAN JABATAN TIM PEMBINA'),
+      'buildSkPrintableHtml wajib merender judul Bagan Struktur yang bersih dari uraian tugas'
+    );
+
+    assert.strictEqual(
+      ctxB180.sanitizeBaganJudul('BAGAN ORGANISASI TIM PENGELOLA', 'TIM PENGELOLA DANA SOSIAL PEGAWAI'),
+      'BAGAN ORGANISASI TIM PENGELOLA',
+      'sanitizeBaganJudul wajib mempertahankan judul Bagan kustom yang sah'
+    );
+    console.log('[PASS] Tahap 196 Auto-Sanitasi Judul Bagan Struktur Tercemar Uraian Tugas verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
