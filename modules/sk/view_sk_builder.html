@@ -4,16 +4,16 @@
 <!-- ============================================================== -->
 <transition enter-active-class="transition-opacity duration-300" enter-from-class="opacity-0" enter-to-class="opacity-100" leave-active-class="transition-opacity duration-200" leave-from-class="opacity-100" leave-to-class="opacity-0">
   <div id="modalSkBuilder" v-if="showModalSkBuilder" class="fixed inset-0 bg-black/80 z-[300] flex items-center justify-center transition-all duration-200" :class="isSkBuilderFullscreen ? 'p-0' : 'p-2 sm:p-4'">
-    <div class="w-full bg-slate-950/95 p-4 sm:p-6 shadow-2xl flex flex-col transform transition-all duration-200 scale-100" :class="isSkBuilderFullscreen ? 'max-w-none h-screen rounded-none border-0' : 'max-w-5xl border border-slate-800 rounded-3xl h-[95vh]'">
+    <div class="w-full bg-slate-950/95 p-4 sm:p-6 shadow-2xl flex flex-col overflow-hidden transform transition-all duration-200 scale-100" :class="isSkBuilderFullscreen ? 'max-w-none h-screen rounded-none border-0' : 'max-w-5xl border border-slate-800 rounded-3xl h-[95vh]'">
       
       <!-- HEADER, WORD IMPORTER & STEPPER -->
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between pb-4 border-b border-slate-800 shrink-0 gap-3 no-print">
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
+      <div class="flex flex-col pb-4 border-b border-slate-800 shrink-0 gap-3 no-print">
+        <div class="flex items-start sm:items-center justify-between gap-3 min-w-0">
+          <div class="flex items-center gap-3 min-w-0 flex-1">
             <div class="w-10 h-10 rounded-2xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center shrink-0">
               <i class="fa-solid fa-wand-magic-sparkles text-base"></i>
             </div>
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 flex-wrap">
                 <h3 class="text-base sm:text-lg font-bold text-white">Smart SK Studio Builder</h3>
                 <span class="px-2 py-0.5 bg-indigo-500/20 text-indigo-300 text-[10px] font-bold rounded-full border border-indigo-500/30">
@@ -32,7 +32,7 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-1 lg:hidden shrink-0">
+          <div class="flex items-center gap-1 shrink-0">
             <button type="button" @click="toggleSkBuilderFullscreen" class="text-slate-400 hover:text-indigo-300 p-2 hover:bg-slate-800/50 rounded-xl transition" :title="isSkBuilderFullscreen ? 'Perkecil Tampilan (Minimize)' : 'Perbesar Layar Penuh (Maximize)'" :aria-label="isSkBuilderFullscreen ? 'Perkecil Tampilan (Minimize)' : 'Perbesar Layar Penuh (Maximize)'">
               <i :class="isSkBuilderFullscreen ? 'fa-solid fa-compress text-base' : 'fa-solid fa-expand text-base'"></i>
             </button>
@@ -43,32 +43,25 @@
         </div>
 
         <!-- ACTION & STEPPER BAR -->
-        <div class="flex items-center justify-between sm:justify-end gap-2 flex-wrap">
+        <div class="flex items-center justify-end gap-2 min-w-0">
           <input type="file" ref="skDocxInput" accept=".docx,.doc" @change="handleSkDocxUpload" class="hidden">
 
           <!-- STEPPER TABS -->
-          <div class="flex items-center gap-1 bg-slate-950/80 p-1 rounded-2xl border border-slate-800/80">
-            <button type="button" @click="builderStep = 1" :class="builderStep === 1 ? 'sk-stepper-item active' : 'sk-stepper-item text-slate-400 hover:text-slate-200'">
+          <div class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-2xl border border-slate-800/80 overflow-x-auto max-w-full">
+            <button type="button" @click="builderStep = 1" :class="builderStep === 1 ? 'sk-stepper-item active whitespace-nowrap' : 'sk-stepper-item text-slate-400 hover:text-slate-200 whitespace-nowrap'">
               <span class="sk-stepper-badge">1</span>
               <span class="hidden sm:inline">Naskah Utama</span>
             </button>
-            <button type="button" @click="builderStep = 2" :class="builderStep === 2 ? 'sk-stepper-item active' : 'sk-stepper-item text-slate-400 hover:text-slate-200'">
+            <button type="button" @click="builderStep = 2" :class="builderStep === 2 ? 'sk-stepper-item active whitespace-nowrap' : 'sk-stepper-item text-slate-400 hover:text-slate-200 whitespace-nowrap'">
               <span class="sk-stepper-badge">2</span>
               <span class="hidden sm:inline">Lampiran (I-III)</span>
               <span class="text-[9px] bg-indigo-500/30 text-indigo-300 px-1.5 py-0.2 rounded-full font-mono">{{ activeLampiranList.length }}/{{ skBuilderDoc.lampiran.length }}</span>
             </button>
-            <button type="button" @click="builderStep = 3" :class="builderStep === 3 ? 'sk-stepper-item active' : 'sk-stepper-item text-slate-400 hover:text-slate-200'">
+            <button type="button" @click="builderStep = 3" :class="builderStep === 3 ? 'sk-stepper-item active whitespace-nowrap' : 'sk-stepper-item text-slate-400 hover:text-slate-200 whitespace-nowrap'">
               <span class="sk-stepper-badge">3</span>
               <span class="hidden sm:inline">Pratinjau & Cetak</span>
             </button>
           </div>
-
-          <button type="button" @click="toggleSkBuilderFullscreen" class="hidden lg:flex text-slate-400 hover:text-indigo-300 p-2 hover:bg-slate-800/50 rounded-xl transition" :title="isSkBuilderFullscreen ? 'Perkecil Tampilan (Minimize)' : 'Perbesar Layar Penuh (Maximize)'" :aria-label="isSkBuilderFullscreen ? 'Perkecil Tampilan (Minimize)' : 'Perbesar Layar Penuh (Maximize)'">
-            <i :class="isSkBuilderFullscreen ? 'fa-solid fa-compress text-base' : 'fa-solid fa-expand text-base'"></i>
-          </button>
-          <button type="button" @click="closeSkBuilder" class="hidden lg:flex text-slate-400 hover:text-slate-100 p-2 hover:bg-slate-800/50 rounded-xl transition" title="Tutup">
-            <i class="fa-solid fa-xmark text-lg"></i>
-          </button>
         </div>
       </div>
 

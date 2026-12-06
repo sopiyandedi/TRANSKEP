@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.53'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.53'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.54'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.54'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5808,6 +5808,21 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'view_sk_builder.html wajib menyediakan tombol Tata Baris Otomatis (@click="applySmartJudulLines")'
     );
     console.log('[PASS] Tahap 206 Smart Baris Judul SK Semantik & Seimbang Anti-Orphan verified.');
+
+    // =========================================================================
+    // TAHAP 207: RAPIKAN HEADER POPUP SMART SK STUDIO BUILDER
+    // =========================================================================
+    const skBuilderHtml207 = fs.readFileSync(path.join(repoRoot158, 'modules/sk/view_sk_builder.html'), 'utf8');
+    const toggleBtnMatches207 = skBuilderHtml207.match(/@click="toggleSkBuilderFullscreen"/g) || [];
+    assert.ok(
+      skBuilderHtml207.includes('overflow-hidden') &&
+      skBuilderHtml207.includes('min-w-0 flex-1') &&
+      skBuilderHtml207.includes('whitespace-nowrap') &&
+      skBuilderHtml207.includes('flex items-center justify-end gap-2 min-w-0') &&
+      toggleBtnMatches207.length === 1,
+      'Header modal Smart SK Studio Builder wajib anti-overflow (overflow-hidden & min-w-0 flex-1), stepper rata kanan baris kedua (whitespace-nowrap), dan 1 pasang tombol Maximize/Close tetap di pojok kanan atas'
+    );
+    console.log('[PASS] Tahap 207 Header Popup Smart SK Studio Builder (Stepper Baris Bawah Kanan + Maximize/Close Tetap Atas) verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
