@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.51'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.51'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.52'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.52'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5094,10 +5094,10 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       !printHtml187.includes('@bottom-right') &&
       !printHtml187.includes('@page sk_landscape') &&
       !printHtml187.includes('.sk-page-landscape { page: sk_landscape; }') &&
-      printHtml187.includes('.sk-sheet-top { height: 10mm; }') &&
-      printHtml187.includes('.sk-sheet-bottom { height: 10mm; }') &&
-      wordHtml180.includes('margin: 10mm 15mm 10mm 19mm;'),
-      'Mode print wajib memakai @page murni ala cetak_st.html (tanpa @top-left/@page sk_landscape pada portrait-only), serta margin sheet 10mm'
+      printHtml187.includes('.sk-sheet-top { height: 15mm; }') &&
+      printHtml187.includes('.sk-sheet-bottom { height: 15mm; }') &&
+      wordHtml180.includes('margin: 15mm 15mm 15mm 19mm;'),
+      'Mode print wajib memakai @page murni ala cetak_st.html (tanpa @top-left/@page sk_landscape pada portrait-only), serta margin sheet 15mm'
     );
 
     // Uji auto-split judul "PEGAWAIPADA" -> 2 baris rapi ("...PEGAWAI" + "<br>PADA PENGADILAN...") + XSS guard
@@ -5141,7 +5141,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       lampiran: [{ id: 'lamp-1', judul: 'TIM', tipe: 'tabel', orientasi: 'portrait', aktif: true, data: [] }]
     });
     assert.ok(
-      serverPdf188.includes('margin: 7mm 15mm 7mm 19mm;') &&
+      serverPdf188.includes('margin: 15mm 15mm 15mm 19mm;') &&
       serverPdf188.includes('TIM PENGELOLA DANA SOSIAL PEGAWAI<br>PADA PENGADILAN AGAMA INDRAMAYU') &&
       serverPdf188.includes('<div style="font-size: 11pt; font-weight: bold; line-height: 1.3;">Lampiran I</div>') &&
       serverPdf188.includes('font-size: 9pt; line-height: 1.35;'),
@@ -5489,8 +5489,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const wordHtml198 = ctxB180.buildSkPrintableHtml({ mode: 'word', logoSrc: 'file:///C:/TRANSKEP/logo_pa_bw.png' });
     assert.ok(
       wordHtml198.includes('<w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument>') &&
-      wordHtml198.includes('@page WordSection1 { size: 8.5in 14.0in; margin: 10mm 15mm 10mm 19mm;') &&
-      wordHtml198.includes('@page WordSection2 { size: 14.0in 8.5in; mso-page-orientation: landscape; margin: 10mm 14mm 10mm 16mm;') &&
+      wordHtml198.includes('@page WordSection1 { size: 8.5in 14.0in; margin: 15mm 15mm 15mm 19mm;') &&
+      wordHtml198.includes('@page WordSection2 { size: 14.0in 8.5in; mso-page-orientation: landscape; margin: 15mm 14mm 15mm 16mm;') &&
       wordHtml198.includes('<div class="WordSection1">') &&
       wordHtml198.includes('<div class="WordSection2">') &&
       wordHtml198.includes('<colgroup><col style="width:3.25cm;"><col style="width:0.45cm;"><col style="width:0.7cm;"><col style="width:13.7cm;"></colgroup>') &&
@@ -5584,7 +5584,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       stylesXml199.includes('<w:sz w:val="24"/>') &&
       docXml199.includes('<w:pgSz w:w="12240" w:h="20160"/>') &&
       docXml199.includes('<w:pgSz w:w="20160" w:h="12240" w:orient="landscape"/>') &&
-      docXml199.includes('w:top="567" w:right="850" w:bottom="567" w:left="1077"') &&
+      docXml199.includes('w:top="850" w:right="850" w:bottom="850" w:left="1077"') &&
       docXml199.includes('r:embed="rIdLogo"') &&
       docXml199.includes('<w:tblLayout w:type="fixed"/>') &&
       docXml199.includes('<w:gridCol w:w="1900"/><w:gridCol w:w="260"/><w:gridCol w:w="400"/><w:gridCol w:w="7753"/>') &&
@@ -5739,6 +5739,23 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'Toolbar Pratinjau & Cetak SK wajib berbentuk tombol ikon ringkas w-10 h-10 tanpa span label panjang dan lengkap dengan tooltip title/aria-label'
     );
     console.log('[PASS] Tahap 204 Toolbar Pratinjau & Cetak SK Icon-Only verified.');
+
+    // =========================================================================
+    // TAHAP 205: MARGIN KERTAS 15MM ATAS/BAWAH & SPASI RAPAT SALINAN KEPUTUSAN
+    // =========================================================================
+    assert.ok(
+      printHtml187.includes('.sk-sheet-top { height: 15mm; }') &&
+      printHtml187.includes('.sk-sheet-bottom { height: 15mm; }') &&
+      printHtml187.includes('line-height:1.15;page-break-inside:avoid;') &&
+      printHtml187.includes('padding:0 0 0px 0;') &&
+      docXml199.includes('w:top="850" w:right="850" w:bottom="850" w:left="1077"') &&
+      docXml199.includes('w:line="230" w:lineRule="exact"') &&
+      skBuilderHtml204.includes('leading-[1.15]') &&
+      serverPdf197.includes('margin: 15mm 15mm 15mm 19mm;') &&
+      serverPdf197.includes('line-height: 1.15; font-size: 10pt; page-break-inside: avoid;">'),
+      'PDF, .docx, Pratinjau & compiler server wajib memakai margin atas/bawah 15mm (850 twips) dan spasi rapat pada Salinan Keputusan'
+    );
+    console.log('[PASS] Tahap 205 Margin Kertas 15mm Atas/Bawah & Spasi Rapat Salinan Keputusan verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

@@ -274,11 +274,11 @@
 
   function sectPrXml(isLandscape) {
     if (isLandscape) {
-      // Legal Landscape 14.0in x 8.5in, margins 10mm / 14mm / 10mm / 16mm
-      return '<w:sectPr><w:pgSz w:w="20160" w:h="12240" w:orient="landscape"/><w:pgMar w:top="567" w:right="794" w:bottom="567" w:left="907" w:header="284" w:footer="284" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="360"/></w:sectPr>';
+      // Legal Landscape 14.0in x 8.5in, margins 15mm / 14mm / 15mm / 16mm
+      return '<w:sectPr><w:pgSz w:w="20160" w:h="12240" w:orient="landscape"/><w:pgMar w:top="850" w:right="794" w:bottom="850" w:left="907" w:header="284" w:footer="284" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="360"/></w:sectPr>';
     }
-    // Legal Portrait 8.5in x 14.0in, margins 10mm / 15mm / 10mm / 19mm
-    return '<w:sectPr><w:pgSz w:w="12240" w:h="20160"/><w:pgMar w:top="567" w:right="850" w:bottom="567" w:left="1077" w:header="284" w:footer="284" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="360"/></w:sectPr>';
+    // Legal Portrait 8.5in x 14.0in, margins 15mm / 15mm / 15mm / 19mm
+    return '<w:sectPr><w:pgSz w:w="12240" w:h="20160"/><w:pgMar w:top="850" w:right="850" w:bottom="850" w:left="1077" w:header="284" w:footer="284" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="360"/></w:sectPr>';
   }
 
   function renderTtdBlockDocx(opts) {
@@ -586,13 +586,13 @@
       showNip: p.showTtdNip
     }));
 
-    // 4. Tembusan (10pt)
+    // 4. Tembusan (10pt rapat)
     if (tembusanArr.length > 0) {
-      bodyChunks.push(makePara(makeRun('Salinan Keputusan ini disampaikan kepada :', { sz: 20 }), { before: 480, after: 40, line: 280, keepNext: true }));
+      bodyChunks.push(makePara(makeRun('Salinan Keputusan ini disampaikan kepada :', { sz: 20 }), { before: 360, after: 0, line: 230, lineRule: 'exact', keepNext: true }));
       const tbRows = tembusanArr.map((t, idx) => {
         return `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
-          makeCell(makePara(makeRun(`${idx + 1}.`, { sz: 20 }), { after: 30, line: 280 }), { w: 340 }) +
-          makeCell(makePara(makeRun(t, { sz: 20 }), { jc: 'both', after: 30, line: 280 }), { w: 9973 }) +
+          makeCell(makePara(makeRun(`${idx + 1}.`, { sz: 20 }), { before: 0, after: 0, line: 230, lineRule: 'exact' }), { w: 340 }) +
+          makeCell(makePara(makeRun(t, { sz: 20 }), { jc: 'both', before: 0, after: 0, line: 230, lineRule: 'exact' }), { w: 9973 }) +
         `</w:tr>`;
       }).join('');
       bodyChunks.push(makeTable([340, 9973], tbRows));

@@ -1996,15 +1996,16 @@ window.SkBuilderMixin = {
           ? `<img src="${esc(bwLogoUrl)}" onerror="this.onerror=null;this.src='${esc(fallbackLogoUrl)}';this.style.filter='grayscale(100%) contrast(1.25)';" alt="Logo PA" style="width:25mm;height:30.5mm;object-fit:contain;display:block;margin:0 auto;" />`
           : '');
 
-      const renderList = (arr, listMode) => {
+      const renderList = (arr, listMode, rowOpts) => {
         const clean = (Array.isArray(arr) ? arr : []).filter(x => String(x || '').trim() !== '');
         if (!clean.length) return '';
+        const rowPb = (rowOpts && rowOpts.tight) ? '0px' : '3px';
         let s = '<table width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;">';
         clean.forEach((v, idx) => {
           let mark = '';
           if (listMode === 'alpha') mark = String.fromCharCode(97 + idx) + '.';
           else if (listMode === 'num_always' || clean.length > 1) mark = (idx + 1) + '.';
-          s += `<tr>${mark ? `<td valign="top" style="width:22px;vertical-align:top;padding:0 4px 3px 0;">${mark}</td>` : ''}<td valign="top" align="justify" style="vertical-align:top;text-align:justify;padding:0 0 3px 0;">${esc(v)}</td></tr>`;
+          s += `<tr>${mark ? `<td valign="top" style="width:22px;vertical-align:top;padding:0 4px ${rowPb} 0;">${mark}</td>` : ''}<td valign="top" align="justify" style="vertical-align:top;text-align:justify;padding:0 0 ${rowPb} 0;">${esc(v)}</td></tr>`;
         });
         return s + '</table>';
       };
@@ -2071,8 +2072,8 @@ window.SkBuilderMixin = {
 
       const tembusanHtml = tembusanArr.length
         ? (isWord
-          ? `<div style="margin-top:24pt;font-size:10pt;page-break-inside:avoid;"><p style="margin:0 0 2pt 0;font-size:10pt;">Salinan Keputusan ini disampaikan kepada :</p>${renderList(tembusanArr, 'num_always')}</div>`
-          : `<div style="margin-top:24pt;font-size:10pt;page-break-inside:avoid;"><div style="margin-bottom:2px;">Salinan Keputusan ini disampaikan kepada :</div>${renderList(tembusanArr, 'num_always')}</div>`)
+          ? `<div style="margin-top:24pt;font-size:10pt;line-height:1.15;page-break-inside:avoid;"><p style="margin:0 0 1pt 0;font-size:10pt;line-height:1.15;">Salinan Keputusan ini disampaikan kepada :</p>${renderList(tembusanArr, 'num_always', { tight: true })}</div>`
+          : `<div style="margin-top:24pt;font-size:10pt;line-height:1.15;page-break-inside:avoid;"><div style="margin-bottom:1px;">Salinan Keputusan ini disampaikan kepada :</div>${renderList(tembusanArr, 'num_always', { tight: true })}</div>`)
         : '';
 
       const wrapSheet = (innerContent, pageClass = 'sk-page-portrait', extraStyle = '') => {
@@ -2172,15 +2173,15 @@ window.SkBuilderMixin = {
         .sk-sheet-wrap { width: 100%; border-collapse: collapse; }
         .sk-sheet-wrap thead { display: table-header-group; }
         .sk-sheet-wrap tfoot { display: table-footer-group; }
-        .sk-sheet-top { height: 10mm; }
-        .sk-sheet-bottom { height: 10mm; }
+        .sk-sheet-top { height: 15mm; }
+        .sk-sheet-bottom { height: 15mm; }
         .sk-sheet-body { padding: 0 15mm 0 19mm; vertical-align: top; }
-        .sk-page-landscape .sk-sheet-top { height: 10mm; }
-        .sk-page-landscape .sk-sheet-bottom { height: 10mm; }
+        .sk-page-landscape .sk-sheet-top { height: 15mm; }
+        .sk-page-landscape .sk-sheet-bottom { height: 15mm; }
         .sk-page-landscape .sk-sheet-body { padding: 0 14mm 0 16mm; }`
-        : `@page WordSection1 { size: 8.5in 14.0in; margin: 10mm 15mm 10mm 19mm; mso-header-margin: 5mm; mso-footer-margin: 5mm; mso-paper-source: 0; }
+        : `@page WordSection1 { size: 8.5in 14.0in; margin: 15mm 15mm 15mm 19mm; mso-header-margin: 5mm; mso-footer-margin: 5mm; mso-paper-source: 0; }
         div.WordSection1 { page: WordSection1; }
-        @page WordSection2 { size: 14.0in 8.5in; mso-page-orientation: landscape; margin: 10mm 14mm 10mm 16mm; mso-header-margin: 5mm; mso-footer-margin: 5mm; mso-paper-source: 0; }
+        @page WordSection2 { size: 14.0in 8.5in; mso-page-orientation: landscape; margin: 15mm 14mm 15mm 16mm; mso-header-margin: 5mm; mso-footer-margin: 5mm; mso-paper-source: 0; }
         div.WordSection2 { page: WordSection2; }
         p { margin: 0; padding: 0; }`;
       const styleBlock = `<style>

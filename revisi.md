@@ -7796,3 +7796,14 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 ### 1. Rincian Perubahan
 - [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html): Menyederhanakan seluruh 6 tombol aksi di toolbar atas Step 3 (*Placeholder Google Docs*, *Generate ke Google Docs*, *Perbarui PDF di MYSIMS*, *Unduh MS Word (.docx)*, *Cetak / PDF (F4)*, dan *Simpan ke Baris SK*) menjadi **tombol kotak ikon ringkas (`w-10 h-10`) dalam 1 baris `shrink-0`** tanpa teks label menumpuk, lengkap dengan atribut tooltip `title` dan aksesibilitas `aria-label`.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan uji **Tahap 204** (`w-10 h-10`, penghapusan `<span>` label toolbar, & kelengkapan tooltip `title`) dan bump versi 3-titik PWA ke **`v3.9.51`**.
+
+---
+
+## REVISI TAHAP 205: MARGIN KERTAS ATAS/BAWAH `15mm` & SPASI RAPAT BARIS SALINAN KEPUTUSAN (`v3.9.52`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js), [`modules/sk/sk_docx_exporter.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_docx_exporter.js), [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html), & [`sk/sk_pdf_compiler.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sk/sk_pdf_compiler.js):
+  1. **Merapatkan Jarak Baris Salinan Keputusan (*Tembusan*):** Menambahkan opsi `{ tight: true }` pada `renderList` & `renderBulletItems` (`padding-bottom: 0px`), memperketat container `line-height: 1.15` pada cetak PDF & `leading-[1.15]` / `space-y-0` di pratinjau HTML, serta mengunci spasi OOXML `.docx` pada **`w:line="230" w:lineRule="exact"`** (`11.5pt`, `before/after: 0`).
+  2. **Membesarkan Margin Kertas Atas & Bawah ke `15mm`:** Menaikkan margin atas dan bawah kertas Portrait maupun Landscape dari `10mm` (`567` twips) / `7mm` menjadi **`15mm` (`850` twips)** di cetak PDF (`sk-sheet-top/bottom`), `@page WordSection1/2`, `.docx` `sectPrXml`, dan compiler PDF server (`@page`).
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Memperbarui ekspektasi margin `15mm` (`850` twips), menambahkan uji **Tahap 205**, dan bump versi 3-titik PWA ke **`v3.9.52`**.
