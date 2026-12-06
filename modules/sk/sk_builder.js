@@ -212,17 +212,139 @@ window.SkBuilderMixin = {
     splitSkJudulLines(val) {
       const clean = this.sanitizeSkJudulText(val || '');
       if (!clean) return ['[JUDUL KEPUTUSAN]'];
-      const rawLines = clean.includes('\n') ? clean.split('\n').map(l => l.trim()).filter(Boolean) : [clean];
-      const out = [];
-      rawLines.forEach((ln) => {
-        const m = ln.match(/^(.*\S)\s+((?:PADA|DI\s+LINGKUNGAN|DI)\s+PENGADILAN\s+AGAMA.*)$/i);
+
+      const MAX_AUTO = 44;
+      const MAX_MANUAL = 50;
+      const MAX_INSTANCE = 54;
+      const isInstanceSeg = (s) => /^(?:(?:PADA|DI\s+LINGKUNGAN|DI)\s+PENGADILAN\s+(?:AGAMA|TINGGI)|PADA\s+MAHKAMAH\s+AGUNG)\b/i.test(String(s || '').trim());
+      const STOP_WORDS = {
+        DAN: 1, ATAU: 1, DI: 1, KE: 1, DARI: 1, PADA: 1, UNTUK: 1, ATAS: 1,
+        DALAM: 1, TERHADAP: 1, SEBAGAI: 1, YANG: 1, DENGAN: 1, TENTANG: 1,
+        NOMOR: 1, SERTA: 1, BAGI: 1, OLEH: 1, MELALUI: 1, BERDASARKAN: 1
+      };
+      const SEMANTIC_STARTS = {
+        SATUAN: 1, PADA: 1, DI: 1, TAHUN: 1, PERIODE: 1, ATAS: 1, UNTUK: 1, DALAM: 1, MENUJU: 1
+      };
+
+      const splitInstanceClause = (seg) => {
+        const s = String(seg || '').trim();
+        const m = s.match(/^(.{4,}?\S)\s+((?:(?:PADA|DI\s+LINGKUNGAN|DI)\s+PENGADILAN\s+(?:AGAMA|TINGGI)|PADA\s+MAHKAMAH\s+AGUNG)\b.*)$/i);
+        if (m && m[1] && m[2]) return [m[1].trim(), m[2].trim()];
+        return [s];
+      };
+
+      const splitPeriodClause = (seg) => {
+        const s = String(seg || '').trim();
+        if (s.length <= 36) return [s];
+        const m = s.match(/^(.{8,}?\S)\s+((?:TAHUN\s+ANGGARAN|TAHUN\s+\d{4}|PERIODE|MASA\s+BAKTI|SEMESTER|TRIWULAN)\b.*)$/i);
+        if (m && m[1] && m[2]) return [m[1].trim(), m[2].trim()];
+        return [s];
+      };
+
+      const splitSemanticPhrase = (seg, maxLen) => {
+        const s = String(seg || '').trim();
+        if (s.length <= maxLen) return [s];
+        const m = s.match(/^(.{10,}?\S)\s+((?:SATUAN\s+KERJA|SATKER|UNIT\s+KERJA|DALAM\s+RANGKA|UNTUK|ATAS|MENUJU|BERBASIS|MELALUI|SEBAGAI)\b.*)$/i);
         if (m && m[1] && m[2]) {
-          out.push(m[1].trim(), m[2].trim());
-        } else {
-          out.push(ln);
+          const left = m[1].trim();
+          const right = m[2].trim();
+          if (left.length >= 10 && right.length >= 10 && left.length <= maxLen && right.length <= maxLen) {
+            return [left, right];
+          }
         }
+        return [s];
+      };
+
+      const balanceDp = (seg, maxLen) => {
+        const s = String(seg || '').trim();
+        if (s.length <= maxLen) return [s];
+        const words = s.split(' ').filter(Boolean);
+        if (words.length <= 1) return [s];
+        const n = words.length;
+        const lineLen = (i, j) => {
+          let len = j - i;
+          for (let t = i; t <= j; t++) len += words[t].length;
+          return len;
+        };
+
+        const kBase = Math.max(2, Math.ceil(s.length / 38));
+        const maxTryK = Math.min(n, kBase + 1);
+        for (let k = kBase; k <= maxTryK; k++) {
+          const target = s.length / k;
+          const dp = Array.from({ length: k + 1 }, () => new Array(n + 1).fill(Infinity));
+          const prv = Array.from({ length: k + 1 }, () => new Array(n + 1).fill(-1));
+          dp[0][0] = 0;
+
+          for (let r = 1; r <= k; r++) {
+            for (let j = r; j <= n - (k - r); j++) {
+              for (let i = r - 1; i < j; i++) {
+                if (!Number.isFinite(dp[r - 1][i])) continue;
+                const len = lineLen(i, j - 1);
+                let cost = (len - target) * (len - target);
+                if (len > maxLen) cost += (len - maxLen) * 120;
+                if (i === j - 1 && len < 14) cost += 6000;
+                if (r < k && STOP_WORDS[words[j - 1].toUpperCase()]) cost += 3500;
+                if (r > 1 && SEMANTIC_STARTS[words[i].toUpperCase()]) cost -= 180;
+                if (r > 1 && prv[r - 1][i] >= 0) {
+                  const prevLen = lineLen(prv[r - 1][i], i - 1);
+                  if (prevLen + 8 < len) cost += 120;
+                }
+                const total = dp[r - 1][i] + cost;
+                if (total < dp[r][j]) {
+                  dp[r][j] = total;
+                  prv[r][j] = i;
+                }
+              }
+            }
+          }
+
+          if (Number.isFinite(dp[k][n])) {
+            const res = [];
+            let cur = n;
+            for (let r = k; r >= 1; r--) {
+              const start = prv[r][cur];
+              res.unshift(words.slice(start, cur).join(' '));
+              cur = start;
+            }
+            if (!res.some(ln => ln.length > maxLen + 4) || k === maxTryK) {
+              return res;
+            }
+          }
+        }
+        return [s];
+      };
+
+      const rawLines = clean.includes('\n') ? clean.split('\n').map(l => l.trim()).filter(Boolean) : [clean];
+      const hasManual = clean.includes('\n');
+      const out = [];
+      rawLines.forEach((rawLn) => {
+        const stage1a = splitInstanceClause(rawLn);
+        stage1a.forEach((segA) => {
+          if (hasManual && segA.length <= MAX_MANUAL) {
+            out.push(segA);
+            return;
+          }
+          const stage1b = splitPeriodClause(segA);
+          stage1b.forEach((segB) => {
+            const segMax = isInstanceSeg(segB) ? MAX_INSTANCE : MAX_AUTO;
+            const stage1c = splitSemanticPhrase(segB, segMax);
+            stage1c.forEach((segC) => {
+              balanceDp(segC, segMax).forEach(finalLn => out.push(finalLn));
+            });
+          });
+        });
       });
       return out.length > 0 ? out : [clean];
+    },
+
+    applySmartJudulLines() {
+      if (!this.skBuilderDoc) return;
+      const flat = this.sanitizeSkJudulText(this.skBuilderDoc.judul_sk || '').replace(/\n+/g, ' ').trim();
+      if (!flat) return;
+      this.skBuilderDoc.judul_sk = this.splitSkJudulLines(flat).join('\n');
+      if (typeof window !== 'undefined' && typeof window.showNotify === 'function') {
+        window.showNotify('Baris Judul Dirapikan', 'Susunan baris judul SK telah ditata otomatis.', 'success');
+      }
     },
 
     sanitizeBaganJudul(judul, docJudul = '', tabelJudul = '') {

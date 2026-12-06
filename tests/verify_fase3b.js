@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.52'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.52'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.53'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.53'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5756,6 +5756,58 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'PDF, .docx, Pratinjau & compiler server wajib memakai margin atas/bawah 15mm (850 twips) dan spasi rapat pada Salinan Keputusan'
     );
     console.log('[PASS] Tahap 205 Margin Kertas 15mm Atas/Bawah & Spasi Rapat Salinan Keputusan verified.');
+
+    // =========================================================================
+    // TAHAP 206: SMART BARIS JUDUL SK SEMANTIK & SEIMBANG ANTI-ORPHAN
+    // =========================================================================
+    const bendaharaTitle206 = 'PENUNJUKAN BENDAHARA PENERIMAAN SATUAN KERJA 400766 DAN 400767 PADA PENGADILAN AGAMA INDRAMAYU TAHUN ANGGARAN 2026';
+    const expectedBendahara206 = [
+      'PENUNJUKAN BENDAHARA PENERIMAAN',
+      'SATUAN KERJA 400766 DAN 400767',
+      'PADA PENGADILAN AGAMA INDRAMAYU',
+      'TAHUN ANGGARAN 2026'
+    ];
+    assert.deepStrictEqual(
+      Array.from(ctxB180.splitSkJudulLines(bendaharaTitle206)),
+      expectedBendahara206,
+      'splitSkJudulLines wajib menata judul Bendahara Penerimaan menjadi 4 baris semantik seimbang tanpa angka 400767 berdiri sendiri'
+    );
+    assert.strictEqual(
+      skPdfCompSb180.formatSkJudulHtmlPdf_(bendaharaTitle206),
+      expectedBendahara206.join('<br>'),
+      'Compiler PDF server formatSkJudulHtmlPdf_ wajib konsisten 100% menata judul 4 baris dengan Smart Baris Judul'
+    );
+
+    const longTitle206 = 'PEMBENTUKAN TIM PENILAI PENGENDALIAN INTERN ATAS PELAPORAN KEUANGAN PADA PENGADILAN AGAMA INDRAMAYU TAHUN ANGGARAN 2026';
+    const longLines206 = Array.from(ctxB180.splitSkJudulLines(longTitle206));
+    const stopWords206 = new Set(['DAN', 'ATAS', 'PADA', 'DI', 'UNTUK', 'KE', 'DARI', 'DALAM', 'ATAU']);
+    assert.ok(
+      longLines206.length >= 3 &&
+      longLines206.every((ln) => ln.length <= 44) &&
+      longLines206.every((ln) => ln.split(/\s+/).length > 1 || ln.length >= 14) &&
+      longLines206.slice(0, -1).every((ln) => !stopWords206.has(ln.split(/\s+/).pop().toUpperCase())) &&
+      longLines206[longLines206.length - 1] === 'TAHUN ANGGARAN 2026',
+      'Judul panjang wajib terpecah seimbang <= 44 karakter tanpa kata yatim (orphan) & tanpa kata sambung menggantung'
+    );
+
+    assert.deepStrictEqual(
+      Array.from(ctxB180.splitSkJudulLines('JUDUL BARIS SATU\nJUDUL BARIS DUA')),
+      ['JUDUL BARIS SATU', 'JUDUL BARIS DUA'],
+      'Baris Enter manual dari user wajib dipertahankan utuh'
+    );
+
+    ctxB180.skBuilderDoc.judul_sk = bendaharaTitle206;
+    ctxB180.applySmartJudulLines();
+    assert.strictEqual(
+      ctxB180.skBuilderDoc.judul_sk,
+      expectedBendahara206.join('\n'),
+      'applySmartJudulLines wajib memformat skBuilderDoc.judul_sk menjadi baris multi-line proporsional'
+    );
+    assert.ok(
+      fs.readFileSync(path.join(repoRoot158, 'modules/sk/view_sk_builder.html'), 'utf8').includes('applySmartJudulLines'),
+      'view_sk_builder.html wajib menyediakan tombol Tata Baris Otomatis (@click="applySmartJudulLines")'
+    );
+    console.log('[PASS] Tahap 206 Smart Baris Judul SK Semantik & Seimbang Anti-Orphan verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

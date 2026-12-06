@@ -7807,3 +7807,15 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   1. **Merapatkan Jarak Baris Salinan Keputusan (*Tembusan*):** Menambahkan opsi `{ tight: true }` pada `renderList` & `renderBulletItems` (`padding-bottom: 0px`), memperketat container `line-height: 1.15` pada cetak PDF & `leading-[1.15]` / `space-y-0` di pratinjau HTML, serta mengunci spasi OOXML `.docx` pada **`w:line="230" w:lineRule="exact"`** (`11.5pt`, `before/after: 0`).
   2. **Membesarkan Margin Kertas Atas & Bawah ke `15mm`:** Menaikkan margin atas dan bawah kertas Portrait maupun Landscape dari `10mm` (`567` twips) / `7mm` menjadi **`15mm` (`850` twips)** di cetak PDF (`sk-sheet-top/bottom`), `@page WordSection1/2`, `.docx` `sectPrXml`, dan compiler PDF server (`@page`).
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Memperbarui ekspektasi margin `15mm` (`850` twips), menambahkan uji **Tahap 205**, dan bump versi 3-titik PWA ke **`v3.9.52`**.
+
+---
+
+## REVISI TAHAP 206: SMART BARIS JUDUL SK SEMANTIK & SEIMBANG ANTI-ORPHAN + TOMBOL TATA BARIS OTOMATIS (`v3.9.53`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js) & [`sk/sk_pdf_compiler.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sk/sk_pdf_compiler.js):
+  - Meng-upgrade **`splitSkJudulLines()`** dan **`formatSkJudulHtmlPdf_()`** menggunakan engine **Smart Baris Judul** berbasis 2 tahap: pemecahan klausa semantik tata naskah dinas (`PADA/DI PENGADILAN AGAMA...`, `TAHUN ANGGARAN...`, `SATUAN KERJA...`) + pembungkus baris terimbang DP (*balanced line-wrapper*) maksimal 44 karakter/baris dengan penalti anti kata yatim (*orphan* seperti `400767` sendirian) serta anti kata penghubung menggantung di akhir baris, namun tetap menghormati Enter manual pengguna (`<= 50` karakter).
+  - Menambahkan method **`applySmartJudulLines()`** untuk menata langsung teks `judul_sk` di formulir menjadi susunan multi-baris rapi dengan 1 klik.
+- [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html): Menambahkan tombol **`✨ Tata Baris Otomatis`** & petunjuk singkat pada input *Judul / Tentang Keputusan*, serta menormalkan `\n` menjadi spasi saat menekan *Sesuaikan Otomatis dari Judul* di blok `MENETAPKAN`.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan pengujian **Tahap 206** (kasus Bendahara 4 baris, judul panjang bebas orphan/konjungsi menggantung, override Enter manual, `applySmartJudulLines`, dan paritas compiler PDF) serta bump versi 3-titik PWA ke **`v3.9.53`**.
