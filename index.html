@@ -169,7 +169,7 @@
 
   <!-- TRANSKEP: Auto-Bust PWA Cache & Stale Service Worker Guard -->
   <script>
-    window.APP_BUILD_VER = '3.9.45';
+    window.APP_BUILD_VER = '3.9.46';
     (async function () {
       const CURRENT_APP_BUILD = 'transkep-v' + window.APP_BUILD_VER;
       if (localStorage.getItem('transkep_active_build') !== CURRENT_APP_BUILD) {
@@ -515,6 +515,7 @@
         'modules/jobdes/jobdes_data.js',
         'modules/sk/sk_data.js',
         'modules/sk/sk_doc_parser.js',
+        'modules/sk/sk_docx_exporter.js',
         'modules/sop/sop_data.js',
         'modules/kinerja/kinerja_data.js',
         'modules/eoffice/tabel_gaji_pp5_2024.js',
@@ -569,7 +570,7 @@
       ];
 
       try {
-        const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.45';
+        const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.46';
         console.log('🔄 [TRANSKEP Loader] Memuat komponen tampilan views/ secara paralel...');
         const fetchedViews = await Promise.all(VIEW_SLOTS.map(async item => {
           const res = await fetch(item.file + '?v=' + APP_BUILD_VER, { cache: 'no-cache' });
