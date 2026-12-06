@@ -7772,3 +7772,18 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   - **Presisi Bagan Struktur Lampiran III (`renderBaganDocx`):** Mengganti konektor teks `|` di bawah kotak Pengarah dengan tabel garis vertikal solid `[halfW, rightHalfW]`, serta membatasi lebar kotak `SEKRETARIS` (`Math.min(3600, pageW - halfW - stemW)`) lengkap dengan kolom *spacer* kanan (`sekRightPad`) agar menyambung rapat ke garis cabang (`jc: 'left'`) tanpa melebar menabrak margin kanan.
   - **Merapatkan Header Lampiran:** Menyesuaikan lebar kolom label `Nomor` / `Tanggal` (`hLblW`) dari `900` ke `780` twips agar jarak titik dua lebih rapat seperti hasil cetak PDF.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan verifikasi **Tahap 202** (`<w:view w:val="print"/>` sebelum `<w:zoom>`, `gridCol` `780` & `3600`, bebas konektor teks `|`) serta bump versi 3-titik PWA ke **`v3.9.49`**.
+
+---
+
+## REVISI TAHAP 203: PRESISI TIPOGRAFI `.docx` (HEADER LAMPIRAN RAPAT, 12PT LAMPIRAN/TABEL/TTD, ANTI-TUMPUK NAMA, ANTI-POTONG TITI MANGSA & SPASI KONSIDERANS) (`v3.9.50`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_docx_exporter.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_docx_exporter.js):
+  1. **Merapatkan Jarak Baris Header Lampiran:** Mengubah spacer sel kiri header Lampiran menjadi mikro (`w:line="20" w:lineRule="exact"`) serta mengetatkan spasi baris `Lampiran I/II/III` (`260 exact`) dan `Keputusan` / `Nomor` / `Tanggal` (`220 exact`, `before/after: 0`).
+  2. **Standarisasi Huruf 12pt (`sz: 24`) di Seluruh Lampiran & TTD:** Menyeragamkan ukuran huruf **Judul Lampiran**, isi & header **Tabel Susunan Tim**, seluruh isi & judul kotak **Bagan Struktur**, serta **TTD Lampiran (`Ketua,` & Nama)** dari `10–11pt` ke **`12pt` (`sz: 24`)**.
+  3. **Anti-Tumpuk Nama Pegawai pada Kolom Tabel:** Menghitung lebar kolom adaptif berbasis panjang nama terpanjang (`colNama` proporsional hingga `49%` sisa lebar halaman tanpa mengorbankan proporsi tabel) sehingga nama panjang seperti *Maurizka Ainur Rahmadhani, S.T.* tetap lega dalam 1 baris pada `12pt`.
+  4. **Anti-Potong Baris *Titi Mangsa*:** Memperlebar adaptif `dateColW`, menambahkan **`<w:noWrap/>`** di sel `Ditetapkan di`, `Pada tanggal`, `:`, dan nilai tanggal, serta mengunci **`<w:keepNext/>`** di seluruh paragraf baris `Ditetapkan di` dan `Pada tanggal` agar tidak pernah patah ke baris kedua atau terbelah halaman.
+  5. **Merapatkan Spasi Baris Konsiderans & Diktum:** Menyesuaikan *line pitch* default & `Menimbang` / `Mengingat` / `KESATU` dst. dari `336` (`1.4x`) ke **`276` (`1.15x`)**, `after` `40/160`, serta spacer `c1`/`c2` lanjutan `w:line="20" w:lineRule="exact"`.
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js): Paritas cetak PDF `12pt` pada Judul Lampiran, `.sk-table`, kotak Bagan Struktur, dan TTD Lampiran + kolom `Nama` `45%` (`38%` dengan kolom ekstra).
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan pengujian **Tahap 203** (spasi rapat `220/260 exact`, konsiderans `276`, `<w:noWrap/>` & `<w:keepNext/>`, `colNama >= 4400`, serta `12pt` seluruh Lampiran) dan bump versi 3-titik PWA ke **`v3.9.50`**.

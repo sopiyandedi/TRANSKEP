@@ -181,7 +181,7 @@
     }
     const spBefore = o.before !== undefined ? o.before : 0;
     const spAfter = o.after !== undefined ? o.after : 0;
-    const spLine = o.line !== undefined ? o.line : 336;
+    const spLine = o.line !== undefined ? o.line : 276;
     const spRule = o.lineRule || 'auto';
     pPrParts.push(`<w:spacing w:before="${spBefore}" w:after="${spAfter}" w:line="${spLine}" w:lineRule="${spRule}"/>`);
     if (o.indentLeft) {
@@ -215,6 +215,7 @@
     if (o.gridSpan && o.gridSpan > 1) pr.push(`<w:gridSpan w:val="${o.gridSpan}"/>`);
     if (o.borders !== undefined) pr.push(makeTcBordersXml(o.borders));
     if (o.fill) pr.push(`<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>`);
+    if (o.noWrap) pr.push('<w:noWrap/>');
     if (o.mar) {
       const m = o.mar;
       pr.push(`<w:tcMar><w:top w:w="${m.top || 0}" w:type="dxa"/><w:left w:w="${m.left || 0}" w:type="dxa"/><w:bottom w:w="${m.bottom || 0}" w:type="dxa"/><w:right w:w="${m.right || 0}" w:type="dxa"/></w:tcMar>`);
@@ -284,56 +285,58 @@
     const o = opts || {};
     const pageW = o.isLandscape ? 18459 : 10313;
     const isMain = Boolean(o.isMain);
-    const szBody = isMain ? 24 : 21;
-    const beforeTop = isMain ? 840 : 760;
+    const szBody = 24;
+    const beforeTop = isMain ? 560 : 520;
 
     if (isMain) {
       const placeStr = String(o.tempatSk || 'Indramayu');
       const tglStr = String(o.tglIndo || '....................');
-      const dateColW = Math.min(2900, Math.max(1650, Math.max(placeStr.length, tglStr.length) * 118));
-      const leftPad = Math.max(4600, pageW - 1750 - 200 - dateColW - 300);
-      const tailPad = Math.max(120, pageW - leftPad - 1750 - 200 - dateColW);
-      const colWidths = [leftPad, 1750, 200, dateColW, tailPad];
+      const lblColW = 1850;
+      const colSepW = 200;
+      const dateColW = Math.min(3400, Math.max(1950, Math.max(placeStr.length, tglStr.length) * 134 + 140));
+      const leftPad = Math.max(4200, pageW - lblColW - colSepW - dateColW - 220);
+      const tailPad = Math.max(100, pageW - leftPad - lblColW - colSepW - dateColW);
+      const colWidths = [leftPad, lblColW, colSepW, dateColW, tailPad];
       const ulBorder = { bottom: { val: 'single', sz: 6, color: '000000' } };
 
       const r1 = `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
-        makeCell(makePara(''), { w: leftPad }) +
-        makeCell(makePara(makeRun('Ditetapkan di', { sz: 24 }), { before: beforeTop, line: 300 }), { w: 1750 }) +
-        makeCell(makePara(makeRun(':', { sz: 24 }), { jc: 'center', before: beforeTop, line: 300 }), { w: 200 }) +
-        makeCell(makePara(makeRun(placeStr, { sz: 24 }), { before: beforeTop, line: 300 }), { w: dateColW }) +
-        makeCell(makePara(''), { w: tailPad }) +
+        makeCell(makePara('', { line: 20, lineRule: 'exact', keepNext: true }), { w: leftPad }) +
+        makeCell(makePara(makeRun('Ditetapkan di', { sz: 24 }), { before: beforeTop, after: 0, line: 260, keepNext: true }), { w: lblColW, noWrap: true }) +
+        makeCell(makePara(makeRun(':', { sz: 24 }), { jc: 'center', before: beforeTop, after: 0, line: 260, keepNext: true }), { w: colSepW, noWrap: true }) +
+        makeCell(makePara(makeRun(placeStr, { sz: 24 }), { before: beforeTop, after: 0, line: 260, keepNext: true }), { w: dateColW, noWrap: true }) +
+        makeCell(makePara('', { line: 20, lineRule: 'exact', keepNext: true }), { w: tailPad }) +
       `</w:tr>`;
 
       const r2 = `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
-        makeCell(makePara(''), { w: leftPad }) +
-        makeCell(makePara(makeRun('Pada tanggal', { sz: 24 }), { after: 60, line: 300 }), { w: 1750, borders: ulBorder }) +
-        makeCell(makePara(makeRun(':', { sz: 24 }), { jc: 'center', after: 60, line: 300 }), { w: 200, borders: ulBorder }) +
-        makeCell(makePara(makeRun(tglStr, { sz: 24 }), { after: 60, line: 300 }), { w: dateColW, borders: ulBorder }) +
-        makeCell(makePara(''), { w: tailPad }) +
+        makeCell(makePara('', { line: 20, lineRule: 'exact', keepNext: true }), { w: leftPad }) +
+        makeCell(makePara(makeRun('Pada tanggal', { sz: 24 }), { before: 0, after: 40, line: 260, keepNext: true }), { w: lblColW, noWrap: true, borders: ulBorder }) +
+        makeCell(makePara(makeRun(':', { sz: 24 }), { jc: 'center', before: 0, after: 40, line: 260, keepNext: true }), { w: colSepW, noWrap: true, borders: ulBorder }) +
+        makeCell(makePara(makeRun(tglStr, { sz: 24 }), { before: 0, after: 40, line: 260, keepNext: true }), { w: dateColW, noWrap: true, borders: ulBorder }) +
+        makeCell(makePara('', { line: 20, lineRule: 'exact', keepNext: true }), { w: tailPad }) +
       `</w:tr>`;
 
       const r3 = `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
-        makeCell(makePara(''), { w: leftPad }) +
+        makeCell(makePara('', { line: 20, lineRule: 'exact' }), { w: leftPad }) +
         makeCell(
-          makePara(makeRun(o.jabTtd || 'Ketua,', { bold: true, sz: 24 }), { before: 80, line: 300, keepNext: true }) +
-          makePara(makeRun(o.namaTtd || '-', { bold: true, sz: 24 }), { before: 1200, line: 300 }) +
-          (o.showNip && o.nipTtd ? makePara(makeRun('NIP. ' + o.nipTtd, { sz: 20 }), { before: 20, line: 280 }) : ''),
-          { w: 1750 + 200 + dateColW + tailPad, gridSpan: 4 }
+          makePara(makeRun(o.jabTtd || 'Ketua,', { bold: true, sz: 24 }), { before: 80, line: 280, keepNext: true }) +
+          makePara(makeRun(o.namaTtd || '-', { bold: true, sz: 24 }), { before: 1200, line: 280 }) +
+          (o.showNip && o.nipTtd ? makePara(makeRun('NIP. ' + o.nipTtd, { sz: 20 }), { before: 20, line: 260 }) : ''),
+          { w: lblColW + colSepW + dateColW + tailPad, gridSpan: 4 }
         ) +
       `</w:tr>`;
 
       return makeTable(colWidths, r1 + r2 + r3);
     }
 
-    // Lampiran TTD (tanpa Ditetapkan di / Pada tanggal)
+    // Lampiran TTD (12pt tanpa Ditetapkan di / Pada tanggal)
     const leftPad = Math.round(pageW * 0.54);
     const rightW = pageW - leftPad;
     const row = `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
-      makeCell(makePara(''), { w: leftPad }) +
+      makeCell(makePara('', { line: 20, lineRule: 'exact' }), { w: leftPad }) +
       makeCell(
-        makePara(makeRun(o.jabTtd || 'Ketua,', { bold: true, sz: szBody }), { before: beforeTop, line: 300, keepNext: true }) +
-        makePara(makeRun(o.namaTtd || '-', { bold: true, sz: szBody }), { before: 1200, line: 300 }) +
-        (o.showNip && o.nipTtd ? makePara(makeRun('NIP. ' + o.nipTtd, { sz: 20 }), { before: 20, line: 280 }) : ''),
+        makePara(makeRun(o.jabTtd || 'Ketua,', { bold: true, sz: szBody }), { before: beforeTop, line: 280, keepNext: true }) +
+        makePara(makeRun(o.namaTtd || '-', { bold: true, sz: szBody }), { before: 1200, line: 280 }) +
+        (o.showNip && o.nipTtd ? makePara(makeRun('NIP. ' + o.nipTtd, { sz: 20 }), { before: 20, line: 260 }) : ''),
         { w: rightW }
       ) +
     `</w:tr>`;
@@ -412,7 +415,7 @@
     const o = opts || {};
     const marCell = { top: 80, left: 160, bottom: 80, right: 160 };
     const rTitle = `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
-      makeCell(makePara(makeRun(title, { bold: true, sz: 20 }), { jc: 'center', line: 280 }), { w: boxW, mar: marCell }) +
+      makeCell(makePara(makeRun(title, { bold: true, sz: 24 }), { jc: 'center', line: 260 }), { w: boxW, mar: marCell }) +
     `</w:tr>`;
     const rBody = `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
       makeCell(bodyParaXml, { w: boxW, mar: marCell }) +
@@ -431,11 +434,11 @@
     const lineTop = { top: { val: 'single', sz: 12, color: '000000' } };
 
     if (pg.length > 0) {
-      const boxW = Math.min(3400, Math.floor((pageW - 400) / pg.length));
+      const boxW = Math.min(4200, Math.floor((pageW - 400) / pg.length));
       const cols = pg.map(() => Math.floor(pageW / pg.length));
       const tr = `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
         pg.map((p, idx) => {
-          const inner = makeDoubleBoxDocx((p.role || 'PENGARAH').toUpperCase(), makePara(makeRun(p.nama || '-', { sz: 20 }), { jc: 'center', line: 280 }), boxW);
+          const inner = makeDoubleBoxDocx((p.role || 'PENGARAH').toUpperCase(), makePara(makeRun(p.nama || '-', { sz: 24 }), { jc: 'center', line: 260 }), boxW);
           return makeCell(inner + makePara(''), { w: cols[idx] });
         }).join('') +
       `</w:tr>`;
@@ -447,10 +450,10 @@
       out.push(makeTable([halfW, rightHalfW], topStemRow));
     }
 
-    const ketuaBoxW = 3800;
+    const ketuaBoxW = 4200;
     const ketuaRole = ((bg.ketua && bg.ketua.role) || 'KETUA TIM').toUpperCase();
     const ketuaNama = (bg.ketua && bg.ketua.nama) || '-';
-    out.push(makeDoubleBoxDocx(ketuaRole, makePara(makeRun(ketuaNama, { sz: 20 }), { jc: 'center', line: 280 }), ketuaBoxW));
+    out.push(makeDoubleBoxDocx(ketuaRole, makePara(makeRun(ketuaNama, { sz: 24 }), { jc: 'center', line: 260 }), ketuaBoxW));
 
     const sekRole = ((bg.sekretaris && bg.sekretaris.role) || 'SEKRETARIS').toUpperCase();
     const sekNama = (bg.sekretaris && bg.sekretaris.nama) || '-';
@@ -469,7 +472,7 @@
       `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
         makeCell(makePara('', { line: 240 }), { w: halfW, borders: lineRight }) +
         makeCell(makePara('', { line: 240 }), { w: stemW, borders: lineTop }) +
-        makeCell(makeDoubleBoxDocx(sekRole, makePara(makeRun(sekNama, { sz: 20 }), { jc: 'center', line: 280 }), sekBoxW, { jc: 'left' }), { w: sekBoxW }) +
+        makeCell(makeDoubleBoxDocx(sekRole, makePara(makeRun(sekNama, { sz: 24 }), { jc: 'center', line: 260 }), sekBoxW, { jc: 'left' }), { w: sekBoxW }) +
         padCell +
       `</w:tr>` +
       `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
@@ -481,10 +484,10 @@
     out.push(makeTable(sekCols, sekRows));
 
     const ags = Array.isArray(bg.anggota_list) ? bg.anggota_list : [];
-    const agBoxW = Math.round(pageW * 0.68);
+    const agBoxW = Math.round(pageW * 0.74);
     const agInner = ags.length
-      ? ags.map((a, i) => makePara(makeRun(`${i + 1}. ${(a && a.nama) || '-'}`, { sz: 20 }), { jc: 'left', after: 30, line: 280 })).join('')
-      : makePara(makeRun('-', { sz: 20 }), { jc: 'center', line: 280 });
+      ? ags.map((a, i) => makePara(makeRun(`${i + 1}. ${(a && a.nama) || '-'}`, { sz: 24 }), { jc: 'left', after: 30, line: 260 })).join('')
+      : makePara(makeRun('-', { sz: 24 }), { jc: 'center', line: 260 });
     out.push(makeDoubleBoxDocx('ANGGOTA', agInner, agBoxW));
 
     return out.join('');
@@ -527,17 +530,17 @@
       if (!clean.length) return;
       clean.forEach((val, idx) => {
         const isLast = idx === clean.length - 1;
-        const after = isLast ? 240 : 60;
+        const after = isLast ? 160 : 40;
         let mark = '';
         if (listMode === 'alpha') mark = String.fromCharCode(97 + idx) + '.';
         else if (listMode === 'num_always' || clean.length > 1) mark = (idx + 1) + '.';
 
-        const c1 = idx === 0 ? makePara(makeRun(lbl, { sz: 24 }), { after: after, line: 336 }) : makePara('', { after: after, line: 336 });
-        const c2 = idx === 0 ? makePara(makeRun(':', { sz: 24 }), { jc: 'center', after: after, line: 336 }) : makePara('', { after: after, line: 336 });
+        const c1 = idx === 0 ? makePara(makeRun(lbl, { sz: 24 }), { after: after, line: 276 }) : makePara('', { line: 20, lineRule: 'exact' });
+        const c2 = idx === 0 ? makePara(makeRun(':', { sz: 24 }), { jc: 'center', after: after, line: 276 }) : makePara('', { line: 20, lineRule: 'exact' });
         const contentCells = mark
-          ? makeCell(makePara(makeRun(mark, { sz: 24 }), { after: after, line: 336 }), { w: 400 }) +
-            makeCell(makePara(makeRun(val, { sz: 24 }), { jc: 'both', after: after, line: 336 }), { w: 7753 })
-          : makeCell(makePara(makeRun(val, { sz: 24 }), { jc: 'both', after: after, line: 336 }), { w: 8153, gridSpan: 2 });
+          ? makeCell(makePara(makeRun(mark, { sz: 24 }), { after: after, line: 276 }), { w: 400 }) +
+            makeCell(makePara(makeRun(val, { sz: 24 }), { jc: 'both', after: after, line: 276 }), { w: 7753 })
+          : makeCell(makePara(makeRun(val, { sz: 24 }), { jc: 'both', after: after, line: 276 }), { w: 8153, gridSpan: 2 });
 
         konsRows.push(`<w:tr><w:trPr><w:cantSplit/></w:trPr>${makeCell(c1, { w: 1900 })}${makeCell(c2, { w: 260 })}${contentCells}</w:tr>`);
       });
@@ -547,9 +550,9 @@
       const textVal = isUpperBold ? String(val || '').toUpperCase() : String(val || '');
       konsRows.push(
         `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
-          makeCell(makePara(makeRun(lbl, { sz: 24 }), { after: 240, line: 336 }), { w: 1900 }) +
-          makeCell(makePara(makeRun(':', { sz: 24 }), { jc: 'center', after: 240, line: 336 }), { w: 260 }) +
-          makeCell(makePara(makeRun(textVal, { bold: Boolean(isUpperBold), sz: 24 }), { jc: 'both', after: 240, line: 336 }), { w: 8153, gridSpan: 2 }) +
+          makeCell(makePara(makeRun(lbl, { sz: 24 }), { after: 160, line: 276 }), { w: 1900 }) +
+          makeCell(makePara(makeRun(':', { sz: 24 }), { jc: 'center', after: 160, line: 276 }), { w: 260 }) +
+          makeCell(makePara(makeRun(textVal, { bold: Boolean(isUpperBold), sz: 24 }), { jc: 'both', after: 160, line: 276 }), { w: 8153, gridSpan: 2 }) +
         `</w:tr>`
       );
     };
@@ -560,7 +563,7 @@
     if (memperhatikanArr.length) pushFlatItems('Memperhatikan', memperhatikanArr, 'num_auto');
     konsRows.push(
       `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
-        makeCell(makePara(makeRun('MEMUTUSKAN :', { bold: true, sz: 24, charSpacing: 60 }), { jc: 'center', before: 280, after: 280, line: 336 }), { w: 10313, gridSpan: 4 }) +
+        makeCell(makePara(makeRun('MEMUTUSKAN :', { bold: true, sz: 24, charSpacing: 60 }), { jc: 'center', before: 200, after: 200, line: 276 }), { w: 10313, gridSpan: 4 }) +
       `</w:tr>`
     );
     pushFlatRow('Menetapkan', menetapkanStr, true);
@@ -618,69 +621,79 @@
       const roman = romans[idx] || String(idx + 1);
       const lampHdrRows =
         `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
-          makeCell(makePara(''), { w: hLeftW }) +
-          makeCell(makePara(makeRun('Lampiran ' + roman, { bold: true, sz: 22 }), { line: 280 }), { w: hRightW, gridSpan: 3 }) +
+          makeCell(makePara('', { line: 20, lineRule: 'exact' }), { w: hLeftW }) +
+          makeCell(makePara(makeRun('Lampiran ' + roman, { bold: true, sz: 22 }), { before: 0, after: 0, line: 260, lineRule: 'exact' }), { w: hRightW, gridSpan: 3 }) +
         `</w:tr>` +
         `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
-          makeCell(makePara(''), { w: hLeftW }) +
-          makeCell(makePara(makeRun('Keputusan ' + issuerTitle, { sz: 18 }), { after: 20, line: 260 }), { w: hRightW, gridSpan: 3 }) +
+          makeCell(makePara('', { line: 20, lineRule: 'exact' }), { w: hLeftW }) +
+          makeCell(makePara(makeRun('Keputusan ' + issuerTitle, { sz: 18 }), { before: 0, after: 0, line: 220, lineRule: 'exact' }), { w: hRightW, gridSpan: 3 }) +
         `</w:tr>` +
         `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
-          makeCell(makePara(''), { w: hLeftW }) +
-          makeCell(makePara(makeRun('Nomor', { sz: 18 }), { line: 260 }), { w: hLblW }) +
-          makeCell(makePara(makeRun(':', { sz: 18 }), { jc: 'center', line: 260 }), { w: hColW }) +
-          makeCell(makePara(makeRun(noSkStr, { sz: 18 }), { line: 260 }), { w: hValW }) +
+          makeCell(makePara('', { line: 20, lineRule: 'exact' }), { w: hLeftW }) +
+          makeCell(makePara(makeRun('Nomor', { sz: 18 }), { before: 0, after: 0, line: 220, lineRule: 'exact' }), { w: hLblW }) +
+          makeCell(makePara(makeRun(':', { sz: 18 }), { jc: 'center', before: 0, after: 0, line: 220, lineRule: 'exact' }), { w: hColW }) +
+          makeCell(makePara(makeRun(noSkStr, { sz: 18 }), { before: 0, after: 0, line: 220, lineRule: 'exact' }), { w: hValW }) +
         `</w:tr>` +
         `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
-          makeCell(makePara(''), { w: hLeftW }) +
-          makeCell(makePara(makeRun('Tanggal', { sz: 18 }), { line: 260 }), { w: hLblW }) +
-          makeCell(makePara(makeRun(':', { sz: 18 }), { jc: 'center', line: 260 }), { w: hColW }) +
-          makeCell(makePara(makeRun(p.tglIndo || '....................', { sz: 18 }), { line: 260 }), { w: hValW }) +
+          makeCell(makePara('', { line: 20, lineRule: 'exact' }), { w: hLeftW }) +
+          makeCell(makePara(makeRun('Tanggal', { sz: 18 }), { before: 0, after: 0, line: 220, lineRule: 'exact' }), { w: hLblW }) +
+          makeCell(makePara(makeRun(':', { sz: 18 }), { jc: 'center', before: 0, after: 0, line: 220, lineRule: 'exact' }), { w: hColW }) +
+          makeCell(makePara(makeRun(p.tglIndo || '....................', { sz: 18 }), { before: 0, after: 0, line: 220, lineRule: 'exact' }), { w: hValW }) +
         `</w:tr>`;
       bodyChunks.push(makeTable([hLeftW, hLblW, hColW, hValW], lampHdrRows));
 
-      // Judul Lampiran tengah (11pt bold uppercase)
+      // Judul Lampiran tengah (12pt bold uppercase)
       const lampJudulLines = Array.isArray(lamp.judulLines) && lamp.judulLines.length ? lamp.judulLines : [String(lamp.judul || '')];
-      bodyChunks.push(makePara(makeRun(lampJudulLines.map((l) => String(l || '').toUpperCase()).join('\n'), { bold: true, sz: 22 }), { jc: 'center', before: 560, after: 300, line: 300 }));
+      bodyChunks.push(makePara(makeRun(lampJudulLines.map((l) => String(l || '').toUpperCase()).join('\n'), { bold: true, sz: 24 }), { jc: 'center', before: 440, after: 240, line: 280 }));
 
       // Isi Lampiran
       if (lamp.tipe === 'tabel') {
         const hdr = lamp.kolom_headers || {};
         const rows = Array.isArray(lamp.data) ? lamp.data : [];
         const hasExtra = Boolean(lamp.show_extra_col);
-        const colNo = 620;
-        const colNama = hasExtra ? Math.round((pageW - colNo) * 0.30) : Math.round((pageW - colNo) * 0.36);
-        const colDinas = hasExtra ? Math.round((pageW - colNo) * 0.28) : Math.round((pageW - colNo) * 0.36);
-        const colTim = hasExtra ? Math.round((pageW - colNo) * 0.22) : (pageW - colNo - colNama - colDinas);
-        const colExtra = hasExtra ? (pageW - colNo - colNama - colDinas - colTim) : 0;
+        const colNo = 560;
+        const remW = pageW - colNo;
+        const maxNamaLen = Math.max(12, ...rows.map((r) => String((r && r.nama) || '').length));
+        const maxTimLen = Math.max(11, ...rows.map((r) => String((r && r.jabatan_tim) || '').length));
+        let colNama, colDinas, colTim, colExtra = 0;
+        if (hasExtra) {
+          colNama = Math.min(Math.round(remW * 0.40), Math.max(Math.round(remW * 0.34), maxNamaLen * 142 + 180));
+          colDinas = Math.round((remW - colNama) * 0.42);
+          colTim = Math.round((remW - colNama) * 0.33);
+          colExtra = remW - colNama - colDinas - colTim;
+        } else {
+          colNama = Math.min(Math.round(remW * 0.49), Math.max(Math.round(remW * 0.42), maxNamaLen * 144 + 200));
+          colTim = Math.min(Math.round(remW * 0.25), Math.max(Math.round(remW * 0.20), maxTimLen * 134 + 180));
+          colDinas = remW - colNama - colTim;
+        }
         const cols = hasExtra ? [colNo, colNama, colDinas, colTim, colExtra] : [colNo, colNama, colDinas, colTim];
-        const cellMar = { top: 80, left: 100, bottom: 80, right: 100 };
+        const cellMar = { top: 70, left: 80, bottom: 70, right: 80 };
 
         const thCells = [
-          makeCell(makePara(makeRun(hdr.no || 'No', { bold: true, sz: 20 }), { jc: 'center', line: 280 }), { w: colNo, fill: 'F2F2F2', mar: cellMar }),
-          makeCell(makePara(makeRun(hdr.nama || 'Nama', { bold: true, sz: 20 }), { jc: 'center', line: 280 }), { w: colNama, fill: 'F2F2F2', mar: cellMar }),
-          makeCell(makePara(makeRun(hdr.jabatan_dinas || 'Jabatan Dalam Dinas', { bold: true, sz: 20 }), { jc: 'center', line: 280 }), { w: colDinas, fill: 'F2F2F2', mar: cellMar }),
-          makeCell(makePara(makeRun(hdr.jabatan_tim || 'Jabatan Tim', { bold: true, sz: 20 }), { jc: 'center', line: 280 }), { w: colTim, fill: 'F2F2F2', mar: cellMar })
+          makeCell(makePara(makeRun(hdr.no || 'No', { bold: true, sz: 24 }), { jc: 'center', line: 260 }), { w: colNo, fill: 'F2F2F2', mar: cellMar }),
+          makeCell(makePara(makeRun(hdr.nama || 'Nama', { bold: true, sz: 24 }), { jc: 'center', line: 260 }), { w: colNama, fill: 'F2F2F2', mar: cellMar }),
+          makeCell(makePara(makeRun(hdr.jabatan_dinas || 'Jabatan Dalam Dinas', { bold: true, sz: 24 }), { jc: 'center', line: 260 }), { w: colDinas, fill: 'F2F2F2', mar: cellMar }),
+          makeCell(makePara(makeRun(hdr.jabatan_tim || 'Jabatan Tim', { bold: true, sz: 24 }), { jc: 'center', line: 260 }), { w: colTim, fill: 'F2F2F2', mar: cellMar })
         ];
         if (hasExtra) {
-          thCells.push(makeCell(makePara(makeRun(hdr.extra || 'Keterangan', { bold: true, sz: 20 }), { jc: 'center', line: 280 }), { w: colExtra, fill: 'F2F2F2', mar: cellMar }));
+          thCells.push(makeCell(makePara(makeRun(hdr.extra || 'Keterangan', { bold: true, sz: 24 }), { jc: 'center', line: 260 }), { w: colExtra, fill: 'F2F2F2', mar: cellMar }));
         }
         let tblRows = `<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>${thCells.join('')}</w:tr>`;
 
         if (rows.length === 0) {
-          tblRows += `<w:tr><w:trPr><w:cantSplit/></w:trPr>${makeCell(makePara(makeRun('Belum ada anggota tim terdaftar.', { italic: true, sz: 20 }), { jc: 'center', line: 280 }), { w: pageW, gridSpan: cols.length, mar: cellMar })}</w:tr>`;
+          tblRows += `<w:tr><w:trPr><w:cantSplit/></w:trPr>${makeCell(makePara(makeRun('Belum ada anggota tim terdaftar.', { italic: true, sz: 24 }), { jc: 'center', line: 260 }), { w: pageW, gridSpan: cols.length, mar: cellMar })}</w:tr>`;
         } else {
           rows.forEach((r, rIdx) => {
-            const namaP = makePara(makeRun((r && r.nama) || '-', { sz: 20 }), { line: 280 }) +
-              ((lamp.show_nip && r && r.nip) ? makePara(makeRun('NIP. ' + r.nip, { sz: 19 }), { line: 260 }) : '');
+            const namaP = makePara(makeRun((r && r.nama) || '-', { sz: 24 }), { line: 260 }) +
+              ((lamp.show_nip && r && r.nip) ? makePara(makeRun('NIP. ' + r.nip, { sz: 21 }), { line: 240 }) : '');
             const tdCells = [
-              makeCell(makePara(makeRun(String(rIdx + 1), { sz: 20 }), { jc: 'center', line: 280 }), { w: colNo, mar: cellMar }),
+              makeCell(makePara(makeRun(String(rIdx + 1), { sz: 24 }), { jc: 'center', line: 260 }), { w: colNo, mar: cellMar }),
               makeCell(namaP, { w: colNama, mar: cellMar }),
-              makeCell(makePara(makeRun((r && r.jabatan_dinas) || '-', { sz: 20 }), { line: 280 }), { w: colDinas, mar: cellMar }),
-              makeCell(makePara(makeRun((r && r.jabatan_tim) || '-', { sz: 20 }), { line: 280 }), { w: colTim, mar: cellMar })
+              makeCell(makePara(makeRun((r && r.jabatan_dinas) || '-', { sz: 24 }), { line: 260 }), { w: colDinas, mar: cellMar }),
+              makeCell(makePara(makeRun((r && r.jabatan_tim) || '-', { sz: 24 }), { line: 260 }), { w: colTim, mar: cellMar })
             ];
             if (hasExtra) {
-              tdCells.push(makeCell(makePara(makeRun((r && r.extra) || '-', { sz: 20 }), { line: 280 }), { w: colExtra, mar: cellMar }));
+              tdCells.push(makeCell(makePara(makeRun((r && r.extra) || '-', { sz: 24 }), { line: 260 }), { w: colExtra, mar: cellMar }));
             }
             tblRows += `<w:tr><w:trPr><w:cantSplit/></w:trPr>${tdCells.join('')}</w:tr>`;
           });
@@ -722,7 +735,7 @@
       '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
         '<w:docDefaults>' +
           '<w:rPrDefault><w:rPr><w:rFonts w:ascii="Bookman Old Style" w:hAnsi="Bookman Old Style" w:cs="Bookman Old Style"/><w:color w:val="000000"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:rPrDefault>' +
-          '<w:pPrDefault><w:pPr><w:spacing w:before="0" w:after="0" w:line="336" w:lineRule="auto"/></w:pPr></w:pPrDefault>' +
+          '<w:pPrDefault><w:pPr><w:spacing w:before="0" w:after="0" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault>' +
         '</w:docDefaults>' +
         '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
         '<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>' +
