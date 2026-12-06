@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.47'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.47'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.48'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.48'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5614,6 +5614,33 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'word/document.xml wajib bebas dari </w:tbl></w:tc>, bebas dari <w:tbl> bersebelahan tanpa pemisah <w:p>, memakai header Lampiran datar 4 kolom (<w:gridSpan w:val="3"/>), serta menjaga border tabel Lampiran I & kotak ganda Bagan tetap utuh'
     );
     console.log('[PASS] Tahap 200 Skema OOXML .docx (Flat Lampiran Header & Pemisah Tabel) verified.');
+
+    // =========================================================================
+    // TAHAP 201: MODE WORD MODERN (COMPAT 15), DOCPROPS PENANDA VERSI & ANTI-CACHE INDEX
+    // =========================================================================
+    assert.ok(
+      zipEntries199.has('word/settings.xml') &&
+      zipEntries199.has('docProps/core.xml') &&
+      zipEntries199.has('docProps/app.xml'),
+      'Arsip .docx wajib menyertakan word/settings.xml, docProps/core.xml, dan docProps/app.xml'
+    );
+    const settingsXml201 = Buffer.from(zipEntries199.get('word/settings.xml')).toString('utf8');
+    const contentTypes201 = Buffer.from(zipEntries199.get('[Content_Types].xml')).toString('utf8');
+    const rootRels201 = Buffer.from(zipEntries199.get('_rels/.rels')).toString('utf8');
+    const docRels201 = Buffer.from(zipEntries199.get('word/_rels/document.xml.rels')).toString('utf8');
+    assert.ok(
+      settingsXml201.includes('w:name="compatibilityMode"') &&
+      settingsXml201.includes('w:val="15"') &&
+      contentTypes201.includes('/word/settings.xml') &&
+      contentTypes201.includes('/docProps/core.xml') &&
+      contentTypes201.includes('/docProps/app.xml') &&
+      rootRels201.includes('docProps/core.xml') &&
+      docRels201.includes('Target="settings.xml"') &&
+      /<\/w:p><w:sectPr>(?:(?!<w:sectPr>).)*<\/w:sectPr><\/w:body>/.test(docXml199) &&
+      swJs158.includes("{ cache: 'no-cache' }"),
+      'OOXML wajib memakai compatibilityMode 15, override Content_Types & rels lengkap, paragraf penutup sebelum <w:sectPr>, dan sw.js revalidasi cache: no-cache untuk HTML/navigasi'
+    );
+    console.log('[PASS] Tahap 201 Mode Word Modern compat 15, docProps & Anti-Cache Index verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

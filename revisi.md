@@ -7747,3 +7747,16 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   - **Menjaga border tabel Lampiran I & Bagan Struktur Lampiran III tetap utuh:** Menambahkan pemisah `<w:p>` mikro (`w:line="20" w:lineRule="exact"`) di antara setiap `</w:tbl><w:tbl` bersebelahan pada `rawBodyXml` agar Microsoft Word tidak menggabungkan tabel bersebelahan ke tabel borderless sebelumnya dan menghilangkan border tabel/kotak bagan.
   - **Merapikan lebar garis bawah Titi Mangsa:** Menyesuaikan perhitungan `dateColW` pada `renderTtdBlockDocx` (`Math.min(2900, Math.max(1650, ... * 118))`) agar garis bawah di bawah baris `Pada tanggal` berhenti pas di akhir tanggal.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan verifikasi **Tahap 200** (nol `</w:tbl></w:tc>`, nol `</w:tbl><w:tbl`, header Lampiran datar `gridSpan="3"`, & keutuhan border tabel/bagan) dan bump versi 3-titik PWA ke **`v3.9.47`**.
+
+---
+
+## REVISI TAHAP 201: MODE WORD MODERN (`compatibilityMode` 15), PENANDA VERSI `docProps` & ANTI-CACHE INDEX (`v3.9.48`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_docx_exporter.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_docx_exporter.js):
+  - Menambahkan bagian OOXML **`word/settings.xml`** dengan `<w:compatSetting w:name="compatibilityMode" ... w:val="15"/>` serta opsi tipografi/tabel modern agar Microsoft Word membuka dokumen secara native tanpa label **"Compatibility Mode"**.
+  - Menutup `<w:body>` dengan paragraf mikro (`makePara('', { line: 20, lineRule: 'exact' })`) tepat sebelum `<w:sectPr>` akhir sesuai konvensi struktur dokumen Word.
+  - Menyertakan **`docProps/core.xml`** & **`docProps/app.xml`** berisi metadata judul SK, `TRANSKEP Smart SK v3.9.48`, dan timestamp ISO agar versi generator tiap berkas `.docx` mudah diaudit dari *File -> Info -> Properties*, lengkap dengan override `[Content_Types].xml`, `_rels/.rels`, dan `word/_rels/document.xml.rels`.
+- [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js): Memperbarui strategi *network-first* untuk permintaan navigasi, root `/`, dan `.html` agar meneruskan `{ cache: 'no-cache' }` sehingga browser merevalidasi ETag ke server setelah rilis baru (menghindari tersangkut HTTP `max-age=600` yang menahan versi lama).
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html) & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan verifikasi **Tahap 201** (`word/settings.xml`, `docProps/core.xml`, `docProps/app.xml`, relasi OOXML, `compatibilityMode` `15`, penutup `</w:p><w:sectPr>`, & `cache: 'no-cache'` di `sw.js`) serta bump versi 3-titik PWA ke **`v3.9.48`**.
