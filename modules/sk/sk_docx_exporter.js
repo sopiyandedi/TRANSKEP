@@ -425,6 +425,10 @@
     const bg = (bData && typeof bData === 'object') ? bData : {};
     const pg = Array.isArray(bg.pengarah_list) ? bg.pengarah_list.filter((x) => x && (x.nama || x.role)) : [];
     const out = [];
+    const halfW = Math.floor(pageW / 2);
+    const rightHalfW = pageW - halfW;
+    const lineRight = { right: { val: 'single', sz: 12, color: '000000' } };
+    const lineTop = { top: { val: 'single', sz: 12, color: '000000' } };
 
     if (pg.length > 0) {
       const boxW = Math.min(3400, Math.floor((pageW - 400) / pg.length));
@@ -436,7 +440,11 @@
         }).join('') +
       `</w:tr>`;
       out.push(makeTable(cols, tr, { jc: 'center' }));
-      out.push(makePara(makeRun('|', { bold: true, sz: 20 }), { jc: 'center', line: 220 }));
+      const topStemRow = `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
+        makeCell(makePara('', { line: 240 }), { w: halfW, borders: lineRight }) +
+        makeCell(makePara('', { line: 240 }), { w: rightHalfW }) +
+      `</w:tr>`;
+      out.push(makeTable([halfW, rightHalfW], topStemRow));
     }
 
     const ketuaBoxW = 3800;
@@ -446,28 +454,31 @@
 
     const sekRole = ((bg.sekretaris && bg.sekretaris.role) || 'SEKRETARIS').toUpperCase();
     const sekNama = (bg.sekretaris && bg.sekretaris.nama) || '-';
-    const halfW = Math.floor(pageW / 2);
     const stemW = 420;
-    const sekBoxW = pageW - halfW - stemW;
-    const lineRight = { right: { val: 'single', sz: 12, color: '000000' } };
-    const lineTop = { top: { val: 'single', sz: 12, color: '000000' } };
+    const sekBoxW = Math.min(3600, pageW - halfW - stemW);
+    const sekRightPad = pageW - halfW - stemW - sekBoxW;
+    const sekCols = sekRightPad > 0 ? [halfW, stemW, sekBoxW, sekRightPad] : [halfW, stemW, sekBoxW];
+    const padCell = sekRightPad > 0 ? makeCell(makePara('', { line: 240 }), { w: sekRightPad }) : '';
     const sekRows =
       `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
         makeCell(makePara('', { line: 240 }), { w: halfW, borders: lineRight }) +
         makeCell(makePara('', { line: 240 }), { w: stemW }) +
         makeCell(makePara('', { line: 240 }), { w: sekBoxW }) +
+        padCell +
       `</w:tr>` +
       `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
         makeCell(makePara('', { line: 240 }), { w: halfW, borders: lineRight }) +
         makeCell(makePara('', { line: 240 }), { w: stemW, borders: lineTop }) +
-        makeCell(makeDoubleBoxDocx(sekRole, makePara(makeRun(sekNama, { sz: 20 }), { jc: 'center', line: 280 }), sekBoxW - 60) + makePara(''), { w: sekBoxW }) +
+        makeCell(makeDoubleBoxDocx(sekRole, makePara(makeRun(sekNama, { sz: 20 }), { jc: 'center', line: 280 }), sekBoxW, { jc: 'left' }), { w: sekBoxW }) +
+        padCell +
       `</w:tr>` +
       `<w:tr><w:trPr><w:cantSplit/></w:trPr>` +
         makeCell(makePara('', { line: 240 }), { w: halfW, borders: lineRight }) +
         makeCell(makePara('', { line: 240 }), { w: stemW }) +
         makeCell(makePara('', { line: 240 }), { w: sekBoxW }) +
+        padCell +
       `</w:tr>`;
-    out.push(makeTable([halfW, stemW, sekBoxW], sekRows));
+    out.push(makeTable(sekCols, sekRows));
 
     const ags = Array.isArray(bg.anggota_list) ? bg.anggota_list : [];
     const agBoxW = Math.round(pageW * 0.68);
@@ -601,7 +612,7 @@
       // Header Lampiran kanan atas datar 4 kolom (tanpa nested table agar valid OOXML)
       const hLeftW = isLs ? 12000 : 5353;
       const hRightW = pageW - hLeftW;
-      const hLblW = 900;
+      const hLblW = 780;
       const hColW = 160;
       const hValW = hRightW - hLblW - hColW;
       const roman = romans[idx] || String(idx + 1);
@@ -718,7 +729,7 @@
       '</w:styles>';
 
     const settingsXml =
-      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:zoom w:percent="100"/><w:defaultTabStop w:val="720"/><w:characterSpacingControl w:val="doNotCompress"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/><w:compatSetting w:name="overrideTableStyleFontSizeAndJustification" w:uri="http://schemas.microsoft.com/office/word" w:val="1"/><w:compatSetting w:name="enableOpenTypeFeatures" w:uri="http://schemas.microsoft.com/office/word" w:val="1"/><w:compatSetting w:name="doNotFlipMirrorIndents" w:uri="http://schemas.microsoft.com/office/word" w:val="1"/></w:compat></w:settings>';
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:view w:val="print"/><w:zoom w:percent="100"/><w:defaultTabStop w:val="720"/><w:characterSpacingControl w:val="doNotCompress"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/><w:compatSetting w:name="overrideTableStyleFontSizeAndJustification" w:uri="http://schemas.microsoft.com/office/word" w:val="1"/><w:compatSetting w:name="enableOpenTypeFeatures" w:uri="http://schemas.microsoft.com/office/word" w:val="1"/><w:compatSetting w:name="doNotFlipMirrorIndents" w:uri="http://schemas.microsoft.com/office/word" w:val="1"/></w:compat></w:settings>';
 
     const appVer = String(p.appBuildVer || (root && root.APP_BUILD_VER) || '').trim();
     const isoNow = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
