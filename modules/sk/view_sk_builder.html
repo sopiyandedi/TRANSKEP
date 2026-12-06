@@ -165,8 +165,15 @@
             </div>
 
             <div>
-              <label class="block text-slate-400 font-semibold mb-1">Judul / Tentang Keputusan (TENTANG)</label>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label class="block text-slate-400 font-semibold">Judul / Tentang Keputusan (TENTANG)</label>
+                <button type="button" @click="applySmartJudulLines" title="Tata ulang baris judul SK secara otomatis agar proporsional dan tidak terpotong kaku" class="px-2.5 py-1 bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 rounded-lg text-[10px] font-bold transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i>
+                  <span>✨ Tata Baris Otomatis</span>
+                </button>
+              </div>
               <textarea v-model="skBuilderDoc.judul_sk" :rows="calcAutoRows(skBuilderDoc.judul_sk, 2, 95)" placeholder="Contoh: TIM PENILAI PENGENDALIAN INTERN ATAS PELAPORAN KEUANGAN PENGADILAN AGAMA INDRAMAYU" class="sk-auto-textarea w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold uppercase tracking-wide"></textarea>
+              <p class="text-[10px] text-slate-500 mt-1">Smart Baris Judul aktif otomatis saat cetak/ekspor. Anda juga bisa klik <strong>Tata Baris Otomatis</strong> atau tekan Enter manual.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -300,7 +307,7 @@
             <div class="bg-slate-950/80 p-3 rounded-xl border border-indigo-500/30 space-y-1.5">
               <div class="flex items-center justify-between">
                 <span class="text-[11px] font-bold text-indigo-300 uppercase tracking-wider">MENETAPKAN :</span>
-                <button type="button" @click="skBuilderDoc.naskah_utama.menetapkan = 'KEPUTUSAN ' + (skBuilderDoc.naskah_utama.pejabat_pembuat || 'KETUA PENGADILAN AGAMA INDRAMAYU') + ' TENTANG ' + (skBuilderDoc.judul_sk || '').toUpperCase() + '.'" class="text-[10px] text-indigo-400 hover:text-indigo-300 underline">
+                <button type="button" @click="skBuilderDoc.naskah_utama.menetapkan = 'KEPUTUSAN ' + (skBuilderDoc.naskah_utama.pejabat_pembuat || 'KETUA PENGADILAN AGAMA INDRAMAYU') + ' TENTANG ' + (skBuilderDoc.judul_sk || '').replace(/\n+/g, ' ').toUpperCase() + '.'" class="text-[10px] text-indigo-400 hover:text-indigo-300 underline">
                   Sesuaikan Otomatis dari Judul
                 </button>
               </div>
