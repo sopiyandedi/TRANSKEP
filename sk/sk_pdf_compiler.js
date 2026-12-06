@@ -450,9 +450,10 @@ function buildSkLegalHtml_(skDoc, opts) {
     ? '<img src="' + escapeHtmlSkPdf_(logoSrc) + '" alt="Logo" style="width: 25mm; height: 30.5mm; object-fit: contain; display: block; margin: 0 auto;" />'
     : '<div style="width: 25mm; height: 30.5mm; border: 1.5px solid #000; text-align: center; line-height: 30.5mm; font-weight: bold; font-size: 9pt; margin: 0 auto;">PA-IMY</div>';
 
-  const renderBulletItems = function (arr, mode) {
+  const renderBulletItems = function (arr, mode, rowOpts) {
     const list = Array.isArray(arr) ? arr.filter(function (x) { return String(x || '').trim() !== ''; }) : [];
     if (list.length === 0) return '';
+    const rowPb = (rowOpts && rowOpts.tight) ? '0px' : '3px';
     let out = '<table style="width: 100%; border-collapse: collapse;">';
     list.forEach(function (val, idx) {
       let marker = '';
@@ -462,8 +463,8 @@ function buildSkLegalHtml_(skDoc, opts) {
         marker = (idx + 1) + '.';
       }
       out += '<tr>' +
-        (marker ? '<td style="width: 22px; vertical-align: top; padding: 0 4px 3px 0;">' + marker + '</td>' : '') +
-        '<td style="vertical-align: top; text-align: justify; padding: 0 0 3px 0;">' + escapeHtmlSkPdf_(val) + '</td>' +
+        (marker ? '<td style="width: 22px; vertical-align: top; padding: 0 4px ' + rowPb + ' 0;">' + marker + '</td>' : '') +
+        '<td style="vertical-align: top; text-align: justify; padding: 0 0 ' + rowPb + ' 0;">' + escapeHtmlSkPdf_(val) + '</td>' +
       '</tr>';
     });
     out += '</table>';
@@ -533,9 +534,9 @@ function buildSkLegalHtml_(skDoc, opts) {
 
   let tembusanHtml = '';
   if (tembusanArr.length > 0) {
-    tembusanHtml = '<div style="margin-top: 24pt; font-size: 10pt; page-break-inside: avoid;">' +
-      '<div style="margin-bottom: 2px;">Salinan Keputusan ini disampaikan kepada :</div>' +
-      renderBulletItems(tembusanArr, 'num_always') +
+    tembusanHtml = '<div style="margin-top: 24pt; line-height: 1.15; font-size: 10pt; page-break-inside: avoid;">' +
+      '<div style="margin-bottom: 1px;">Salinan Keputusan ini disampaikan kepada :</div>' +
+      renderBulletItems(tembusanArr, 'num_always', { tight: true }) +
     '</div>';
   }
 
@@ -616,8 +617,8 @@ function buildSkLegalHtml_(skDoc, opts) {
   });
 
   const css =
-    '@page { size: ' + portraitDim + '; margin: 7mm 15mm 7mm 19mm; }\n' +
-    '@page sk_landscape { size: ' + landscapeDim + '; margin: 7mm 14mm 7mm 16mm; }\n' +
+    '@page { size: ' + portraitDim + '; margin: 15mm 15mm 15mm 19mm; }\n' +
+    '@page sk_landscape { size: ' + landscapeDim + '; margin: 15mm 14mm 15mm 16mm; }\n' +
     '.sk-page-landscape { page: sk_landscape; }\n' +
     'body { font-family: "Bookman Old Style", "Times New Roman", Times, serif; font-size: 12pt; color: #000; line-height: 1.4; margin: 0; padding: 0; }\n' +
     '.sk-table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-top: 6px; }\n' +
