@@ -225,6 +225,23 @@ window.SkBuilderMixin = {
       return out.length > 0 ? out : [clean];
     },
 
+    sanitizeBaganJudul(judul, docJudul = '', tabelJudul = '') {
+      const s = this.sanitizeSkJudulText(judul || '').replace(/\n+/g, ' ').trim();
+      const isPollutedOrDefault = !s ||
+        /^STRUKTUR\s+TIM\s+KERJA\b/i.test(s) ||
+        /\b(?:URAIAN\s+TUGAS|TATA\s+KELOLA|URAIAN\s+JABATAN|PENERIMA\s+MANFAAT|SUMBER\s+DANA|MEMBERIKAN\s+ARAHAN|BERTANGGUNG\s+JAWAB)\b/i.test(s) ||
+        s.length > 160 ||
+        (/[;:]/.test(s) && !/^LAMPIRAN\s+[IVX0-9]+\s*:/i.test(s));
+      if (isPollutedOrDefault) {
+        const baseTitle = this.sanitizeSkJudulText(docJudul || tabelJudul || 'TIM KERJA')
+          .replace(/\n+/g, ' ')
+          .replace(/^\s*(?:SUSUNAN|STRUKTUR|URAIAN\s+TUGAS(?:\s+DAN\s+TATA\s+KELOLA)?)\s+/i, '')
+          .trim();
+        return ('STRUKTUR ' + (baseTitle || 'TIM KERJA')).toUpperCase();
+      }
+      return this.sanitizeSkJudulText(judul).toUpperCase();
+    },
+
     sanitizeSkPrintField(val, type, fallback = '') {
       const s = String(val || '').trim();
       if (type === 'jabatan') {
@@ -529,6 +546,7 @@ window.SkBuilderMixin = {
             if (typeof l.data !== 'string') l.data = '';
           } else if (l.tipe === 'bagan_struktur') {
             l.slot_label = l.slot_label || 'Struktur Tim';
+            l.judul = this.sanitizeBaganJudul(l.judul, cleanJudul, hasTabel ? hasTabel.judul : '');
             l.data = this.normalizeBaganData(l.data);
           }
         });
@@ -1065,6 +1083,7 @@ window.SkBuilderMixin = {
         return /\x07/.test(txt) && /\b(?:Pengarah|Ketua\s+Tim|Sekretaris)\b/i.test(txt);
       };
 
+      let baganJudulFromWord = '';
       let parsedTable = this.parseHtmlTablesForLampiran(htmlText);
       if (!parsedTable && hasCellMarkers && lampiranPartBell) {
         const lamp2BellIdx = lampiranPartBell.search(/(?:^|\n)\s*Lampiran\s+(?:II|2)\b/i);
@@ -1129,7 +1148,8 @@ window.SkBuilderMixin = {
             titleLines.push(ln);
           }
           if (titleLines.length > 0) {
-            lampBagan.judul = this.sanitizeSkJudulText(titleLines.join('\n')).toUpperCase();
+            baganJudulFromWord = this.sanitizeSkJudulText(titleLines.join('\n')).toUpperCase();
+            lampBagan.judul = baganJudulFromWord;
           }
         }
       } else if (parsedTable) {
@@ -1170,12 +1190,7 @@ window.SkBuilderMixin = {
 
       // 6C. Sinkronkan Lampiran III (Bagan Struktur Tim) — judul & personel selalu siap, nonaktif bila Word hanya punya Lampiran I (Tabel) & Lampiran II (Teks)
       if (lampBagan) {
-        if (!lampBagan.judul || lampBagan.judul.startsWith('STRUKTUR TIM KERJA')) {
-          const baseBaganTitle = (this.skBuilderDoc.judul_sk || lampTabel.judul || 'TIM KERJA')
-            .replace(/^\s*(?:SUSUNAN|STRUKTUR)\s+/i, '')
-            .trim();
-          lampBagan.judul = 'STRUKTUR ' + baseBaganTitle;
-        }
+        lampBagan.judul = this.sanitizeBaganJudul(baganJudulFromWord || '', this.skBuilderDoc.judul_sk, lampTabel ? lampTabel.judul : '');
         lampBagan.aktif = !(extractedLamp2Teks && extractedLamp2Teks.teks && !hasLampiran3InWord && !lamp2IsBagan);
         this.syncBaganFromLampiranTabel(true);
       }
@@ -2028,7 +2043,8 @@ window.SkBuilderMixin = {
           inner = renderBaganHtml(lamp.data);
         }
 
-        const lampJudulHtml = this.splitSkJudulLines(lamp.judul || '').map(line => esc(line)).join('<br>');
+        const rawLampJudul = (lamp.tipe === 'bagan_struktur') ? this.sanitizeBaganJudul(lamp.judul, doc.judul_sk, '') : (lamp.judul || '');
+        const lampJudulHtml = this.splitSkJudulLines(rawLampJudul).map(line => esc(line)).join('<br>');
         const lampTtd = `<table style="width:100%;border-collapse:collapse;margin-top:38pt;page-break-inside:avoid;"><tr><td></td><td style="width:245px;"><div style="font-weight:bold;">${esc(jabTtd)}</div><div style="height:60pt;"></div><div style="font-weight:bold;">${esc(namaTtd)}</div>${ttdNipHtml}</td></tr></table>`;
         const lampInner =
           `<table style="width:100%;border-collapse:collapse;margin-bottom:0;"><tr><td></td><td style="width:320px;vertical-align:top;"><div style="font-size:11pt;font-weight:bold;line-height:1.3;">Lampiran ${this.toRoman(idx + 1)}</div><div style="font-size:9pt;line-height:1.35;">Keputusan ${esc(issuer.title)}</div><table style="width:100%;border-collapse:collapse;margin-top:1px;font-size:9pt;line-height:1.35;"><tr><td style="width:56px;white-space:nowrap;vertical-align:top;">Nomor</td><td style="width:10px;text-align:center;vertical-align:top;">:</td><td style="vertical-align:top;">${esc(noSkStr)}</td></tr><tr><td style="white-space:nowrap;vertical-align:top;">Tanggal</td><td style="text-align:center;vertical-align:top;">:</td><td style="vertical-align:top;">${esc(tglIndo)}</td></tr></table></td></tr></table>` +
