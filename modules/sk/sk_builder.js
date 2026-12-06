@@ -1168,17 +1168,15 @@ window.SkBuilderMixin = {
         }
       }
 
-      // 6C. Sinkronkan Lampiran III (Bagan Struktur Tim) — nonaktifkan bila Word hanya punya Lampiran I (Tabel) & Lampiran II (Teks)
+      // 6C. Sinkronkan Lampiran III (Bagan Struktur Tim) — judul & personel selalu siap, nonaktif bila Word hanya punya Lampiran I (Tabel) & Lampiran II (Teks)
       if (lampBagan) {
-        const hasBaganInWord = hasLampiran3InWord ? isBaganSection(lamp3Plain) || /Lampiran\s+(?:III|3)/i.test(lamp3Plain) : lamp2IsBagan;
-        if (extractedLamp2Teks && extractedLamp2Teks.teks && !hasLampiran3InWord && !lamp2IsBagan) {
-          lampBagan.aktif = false;
-        } else {
-          if (!lampBagan.judul || lampBagan.judul.startsWith('STRUKTUR TIM KERJA')) {
-            lampBagan.judul = 'STRUKTUR ' + (lampTabel.judul || this.skBuilderDoc.judul_sk || 'TIM KERJA');
-          }
-          lampBagan.aktif = true;
+        if (!lampBagan.judul || lampBagan.judul.startsWith('STRUKTUR TIM KERJA')) {
+          const baseBaganTitle = (this.skBuilderDoc.judul_sk || lampTabel.judul || 'TIM KERJA')
+            .replace(/^\s*(?:SUSUNAN|STRUKTUR)\s+/i, '')
+            .trim();
+          lampBagan.judul = 'STRUKTUR ' + baseBaganTitle;
         }
+        lampBagan.aktif = !(extractedLamp2Teks && extractedLamp2Teks.teks && !hasLampiran3InWord && !lamp2IsBagan);
         this.syncBaganFromLampiranTabel(true);
       }
 

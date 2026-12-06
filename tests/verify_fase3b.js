@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.41'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.41'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.42'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.42'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5357,6 +5357,24 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'view_sk_builder.html wajib bebas v-html, memiliki tombol cepat A./•/:/B, dan merender Pratinjau Lampiran II via parseLampiranTeksBlocks'
     );
     console.log('[PASS] Tahap 194 Smart Import & Format Presisi Lampiran II Teks Uraian Tugas verified.');
+
+    // =========================================================================
+    // TAHAP 195: AUTO-SYNC JUDUL SLOT 3 STRUKTUR TIM SAAT IMPORT WORD TANPA BAGAN
+    // =========================================================================
+    assert.strictEqual(
+      lBagan194.judul,
+      'STRUKTUR TIM PENGELOLA DANA SOSIAL PEGAWAI PADA PENGADILAN AGAMA INDRAMAYU',
+      'Judul Slot 3 Struktur Tim wajib otomatis sinkron ke judul SK meskipun masih nonaktif (siap pakai)'
+    );
+    lBagan194.aktif = true;
+    const printHtml195 = ctxB180.buildSkPrintableHtml({ mode: 'print' });
+    assert.ok(
+      printHtml195.includes('Lampiran III') &&
+      printHtml195.includes('STRUKTUR TIM PENGELOLA DANA SOSIAL PEGAWAI<br>PADA PENGADILAN AGAMA INDRAMAYU'),
+      'Mengaktifkan toggle Slot 3 wajib mencetak Lampiran III dengan judul STRUKTUR multi-baris rapi'
+    );
+    lBagan194.aktif = false;
+    console.log('[PASS] Tahap 195 Auto-Sync Judul Slot 3 Struktur Tim & Toggle Lampiran III verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
