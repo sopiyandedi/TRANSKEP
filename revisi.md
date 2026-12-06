@@ -7673,3 +7673,13 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 - [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html): Menambahkan tombol cepat **A. Bagian**, **• Sub-Poin**, **: Daftar Nilai**, **B Tebal** di Step 2, serta memperbarui Pratinjau Step 3 Lampiran II dengan **`parseLampiranTeksBlocks`** berbasis Vue `v-for` aman (tanpa `v-html`) dan **`splitSkJudulLines`** untuk judul Lampiran.
 - [`sk/sk_pdf_compiler.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sk/sk_pdf_compiler.js): Menambahkan **`renderSkLampiranTeksPdf_`** & **`parseInlineBoldSegsPdf_`** serta memakai **`formatSkJudulHtmlPdf_(lamp.judul)`** agar PDF server identik rapi dengan hasil pratinjau dan cetak browser.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah verifikasi Tahap 194 & bump versi 3-titik PWA ke **`v3.9.41`**.
+
+
+---
+
+## REVISI TAHAP 195: AUTO-SYNC JUDUL SLOT 3 STRUKTUR TIM SAAT IMPORT WORD TANPA BAGAN (`v3.9.42`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js): Memindahkan pembaruan otomatis **`lampBagan.judul`** ke luar blok kondisional pada `parseAndApplySkWordData` bagian **6C** dengan menghapus prefiks duplikat `SUSUNAN`/`STRUKTUR` (`STRUKTUR <Judul SK>`), sehingga saat berkas Word tanpa bagan (mis. SK Pengelolaan Dana Sosial) diimpor, **Slot 3 — Struktur Tim** sudah terisi judul & bagan personelnya secara akurat dan langsung siap tercetak sebagai **Lampiran III** begitu toggle **Tampilkan di Cetak SK** diaktifkan.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah verifikasi Tahap 195 (`lBagan194.judul` + toggle aktif `Lampiran III`) & bump versi 3-titik PWA ke **`v3.9.42`**.
