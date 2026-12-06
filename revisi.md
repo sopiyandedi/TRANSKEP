@@ -7696,3 +7696,15 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   - Menerapkan sanitasi otomatis tersebut pada **4 titik**: saat memuat dokumen SK tersimpan (**`normalizeSkBuilderDoc`**), saat mengimpor ulang berkas Word (**`parseAndApplySkWordData`** bagian 6C), serta saat menyusun dokumen cetak/Word (**`buildSkPrintableHtml`**).
 - [`sk/sk_pdf_compiler.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sk/sk_pdf_compiler.js): Menambahkan **`sanitizeSkBaganJudulPdf_(judul, docJudul)`** dan menerapkannya pada judul lampiran bertipe `bagan_struktur` di **`buildSkLegalHtml_`** agar PDF server ikut otomatis sembuh meski data Firestore lama masih menyimpan teks tercemar.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah pengujian **Tahap 196** (pemulihan data tersimpan tercemar di load, cetak, & PDF server serta pelestarian judul kustom sah) dan bump versi 3-titik PWA ke **`v3.9.43`**.
+
+
+---
+
+## REVISI TAHAP 197: STANDARISASI UKURAN HURUF NASKAH UTAMA SK MENJADI 12 PT (`v3.9.44`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`css/sk_builder.css`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/css/sk_builder.css), [`modules/sk/view_sk_builder.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/view_sk_builder.html), [`modules/sk/sk_builder.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_builder.js), & [`sk/sk_pdf_compiler.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sk/sk_pdf_compiler.js):
+  - Menstandarkan ukuran huruf seluruh bagian Naskah Utama SK menjadi **`12pt`** (**Judul Keputusan `KEPUTUSAN ...`**, **Nomor SK**, **`TENTANG`**, **Judul SK**, **Jabatan Pembuat SK bawah**, serta **Isi Naskah Utama** `Membaca`, `Menimbang`, `Mengingat`, `MEMUTUSKAN`, `Menetapkan`, `KESATU` dst., Titi Mangsa, & TTD) di pratinjau, cetak browser/Word, dan compiler PDF server.
+  - Mempertahankan ukuran huruf **Tembusan** (`10pt`), **Header Lampiran** (`11pt` / `9pt`), dan isi Lampiran (serta mengunci `font-size:10.5pt;` pada TTD Lampiran cetak agar konsisten dengan PDF server).
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Tambah pengujian **Tahap 197** (`12pt` seragam Naskah Utama vs Lampiran/Tembusan tetap) dan bump versi 3-titik PWA ke **`v3.9.44`**.
