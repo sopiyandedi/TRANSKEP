@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.54'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.54'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.55'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.55'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5823,6 +5823,82 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'Header modal Smart SK Studio Builder wajib anti-overflow (overflow-hidden & min-w-0 flex-1), stepper rata kanan baris kedua (whitespace-nowrap), dan 1 pasang tombol Maximize/Close tetap di pojok kanan atas'
     );
     console.log('[PASS] Tahap 207 Header Popup Smart SK Studio Builder (Stepper Baris Bawah Kanan + Maximize/Close Tetap Atas) verified.');
+
+    // =========================================================================
+    // TAHAP 208: FORMAT UNDANGAN RAPAT (HEADER LAMPIRAN 11PT/9PT GESER KIRI, NAMA SAJA & 1 (SATU) LAMPIRAN)
+    // =========================================================================
+    const undHtmlTmpl208 = fs.readFileSync(path.join(repoRoot158, 'modules/eoffice/cetak/cetak_undangan.html'), 'utf8');
+    const undJsSrc208 = fs.readFileSync(path.join(repoRoot158, 'modules/eoffice/cetak/js_cetak_undangan.js'), 'utf8');
+    const undPdfCompSrc208 = fs.readFileSync(path.join(repoRoot158, 'eoffice/undangan_pdf_compiler.js'), 'utf8');
+    const undVm208 = vm.createContext({ console, Date, Math, Array, Object, String, Number, Boolean, JSON, vueState: { usersList: [] } });
+    undVm208.window = undVm208;
+    vm.runInContext(undJsSrc208, undVm208);
+    const undPdfVm208 = vm.createContext({
+      console, Date, Math, Array, Object, String, Number, Boolean, JSON,
+      Logger: { log: () => {} },
+      Utilities: { base64Encode: (b) => Buffer.from(b).toString('base64') },
+      UrlFetchApp: { fetch: () => { throw new Error('offline'); } },
+      HtmlService: { createHtmlOutput: (h) => ({ getAs: () => ({ setName() { return this; }, getBytes: () => Buffer.from(h, 'utf8') }) }) }
+    });
+    vm.runInContext(undPdfCompSrc208, undPdfVm208);
+
+    const invitees6_208 = [
+      { label: 'Erlendi Maulid, S.E., S.H. (Kepala Sub Bagian Umum dan Keuangan)', nama: 'Erlendi Maulid, S.E., S.H.' },
+      { label: 'Raden Anantama Havid Ismail, A.Md. (Juru Sita Pengganti)' },
+      { label: 'Tutwuri Handayani, S.Ak. (Operator - Penata Layanan Operasional)' },
+      { label: 'Agung Sugiarto, S.M. (Arsiparis Terampil)' },
+      { label: 'Putri Langen Endrayani, A.Md., Akt. (Klerek - Pengolah Data dan Informasi)' },
+      { label: 'Ahmad Fauzi, S.Sy. (Penata Layanan Operasional)' }
+    ];
+    const sampleRec208 = {
+      nomor_undangan: '889/SEK.PA.W10-A2/UND.KUI/XII/2026',
+      tgl_surat: '2026-12-07',
+      lampiran_surat: '2',
+      pejabat_ttd_nama: 'Agus Salim',
+      pejabat_ttd_jabatan: 'Sekretaris',
+      tampilkan_gelar_undangan: true,
+      tujuan_undangan_json: JSON.stringify(invitees6_208)
+    };
+    const renderedUnd6_208 = undVm208.UndanganPrintHelper.buildUndanganHtml(sampleRec208, undHtmlTmpl208);
+    assert.ok(
+      undHtmlTmpl208.includes('width: auto;') &&
+      undHtmlTmpl208.includes('min-width: 325px;') &&
+      renderedUnd6_208.includes('1 (satu) Lampiran') &&
+      !renderedUnd6_208.includes('<td colspan="2">2</td>') &&
+      renderedUnd6_208.includes('font-size: 11pt; font-weight: bold;">Lampiran Surat Undangan</div>') &&
+      renderedUnd6_208.includes('font-size: 9pt;">Sekretaris Pengadilan Agama Indramayu</div>') &&
+      renderedUnd6_208.includes('font-size: 9pt; white-space: nowrap;">889/SEK.PA.W10-A2/UND.KUI/XII/2026</td>') &&
+      renderedUnd6_208.includes('Erlendi Maulid, S.E., S.H.') &&
+      !renderedUnd6_208.includes('(Kepala Sub Bagian Umum dan Keuangan)') &&
+      !renderedUnd6_208.includes('(Juru Sita Pengganti)'),
+      'Undangan 6 penerima wajib memakai "1 (satu) Lampiran", header 11pt/9pt white-space: nowrap geser kiri, dan daftar nama Lampiran tanpa kurung jabatan'
+    );
+
+    const renderedUnd2_208 = undVm208.UndanganPrintHelper.buildUndanganHtml({
+      ...sampleRec208,
+      lampiran_surat: '2',
+      tujuan_undangan_json: JSON.stringify(invitees6_208.slice(0, 2))
+    }, undHtmlTmpl208);
+    assert.ok(renderedUnd2_208.includes('<td colspan="2">-</td>'), 'Undangan 1 lembar (1-3 tujuan) wajib menampilkan "-" pada Lampiran');
+
+    const invitees26_208 = Array.from({ length: 26 }, (_, i) => ({ label: `Pegawai ${i + 1} (Staf Pelaksana)` }));
+    const renderedUnd26_208 = undVm208.UndanganPrintHelper.buildUndanganHtml({
+      ...sampleRec208,
+      lampiran_surat: '-',
+      tujuan_undangan_json: JSON.stringify(invitees26_208)
+    }, undHtmlTmpl208);
+    assert.ok(renderedUnd26_208.includes('2 (dua) Lampiran'), 'Undangan 26 penerima (2 halaman lampiran) wajib otomatis menampilkan "2 (dua) Lampiran"');
+
+    const pdfUndRes208 = undPdfVm208.generateUndanganPdfBase64_(sampleRec208, '889/SEK.PA.W10-A2/UND.KUI/XII/2026');
+    const pdfUndHtml208 = Buffer.from(pdfUndRes208.pdf_base64, 'base64').toString('utf8');
+    assert.ok(
+      pdfUndHtml208.includes('1 (satu) Lampiran') &&
+      pdfUndHtml208.includes('font-size: 11pt; font-weight: bold;">Lampiran Surat Undangan</div>') &&
+      pdfUndHtml208.includes('font-size: 9pt; white-space: nowrap;">889/SEK.PA.W10-A2/UND.KUI/XII/2026</td>') &&
+      !pdfUndHtml208.includes('(Kepala Sub Bagian Umum dan Keuangan)'),
+      'Compiler PDF Undangan server wajib seragam memakai "1 (satu) Lampiran", header 11pt/9pt white-space: nowrap, dan nama tanpa kurung jabatan'
+    );
+    console.log('[PASS] Tahap 208 Format Undangan Rapat (Header 11pt/9pt Geser Kiri, Nama Tanpa Kurung Jabatan & 1 (satu) Lampiran) verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

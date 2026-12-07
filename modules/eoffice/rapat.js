@@ -741,12 +741,42 @@
   // ==========================================
   // DAFTAR TUJUAN UNDANGAN (1-3 vs >3 LEMBAR)
   // ==========================================
+  function terbilangLampiranRapat_(n) {
+    var num = parseInt(n, 10);
+    if (!num || num < 1) return '';
+    var satuan = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+    if (num < 12) return satuan[num];
+    if (num < 20) return satuan[num - 10] + ' belas';
+    if (num < 100) {
+      var puluh = Math.floor(num / 10);
+      var sisa = num % 10;
+      return satuan[puluh] + ' puluh' + (sisa > 0 ? ' ' + satuan[sisa] : '');
+    }
+    return String(num);
+  }
+
+  function formatAutoLampiranRapat_(count) {
+    var c = parseInt(count, 10);
+    if (!c || c <= 3) return '-';
+    var sheets = Math.max(1, Math.ceil(c / 25));
+    return sheets + ' (' + terbilangLampiranRapat_(sheets) + ') Lampiran';
+  }
+
   function updateModeLembarUndanganBadge_() {
     var badge = document.getElementById('rapatModeLembarBadge');
     var countBadge = document.getElementById('rapatCountPeserta');
     var count = tujuanUndanganList.length;
 
     if (countBadge) countBadge.innerText = String(count);
+
+    var lampEl = document.getElementById('rapatFieldLampiranSurat');
+    if (lampEl) {
+      var curLamp = String(lampEl.value || '').trim();
+      var isAutoOrEmpty = !curLamp || curLamp === '-' || /^\d+$/.test(curLamp) || /^\d+\s*\([^)]+\)\s*Lampiran$/i.test(curLamp);
+      if (isAutoOrEmpty) {
+        lampEl.value = formatAutoLampiranRapat_(count);
+      }
+    }
 
     if (badge) {
       if (count === 0) {
