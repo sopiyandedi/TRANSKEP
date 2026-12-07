@@ -145,16 +145,55 @@
       } catch (e) {}
     }
     var clean = arr.map(function (item) {
-      if (typeof item === 'string') return { label: item.trim() };
+      if (typeof item === 'string') return { label: item.trim(), nama: '' };
       return {
-        label: String((item && (item.label || item.nama || item.jabatan)) || '').trim()
+        label: String((item && (item.label || item.nama || item.jabatan)) || '').trim(),
+        nama: String((item && item.nama) || '').trim()
       };
     }).filter(function (x) { return Boolean(x.label); });
 
     if (clean.length === 0) {
-      clean.push({ label: 'Para Pejabat / Aparatur Pengadilan Agama Indramayu' });
+      clean.push({ label: 'Para Pejabat / Aparatur Pengadilan Agama Indramayu', nama: '' });
     }
     return clean;
+  }
+
+  function terbilangLampiranUnd_(n) {
+    var num = parseInt(n, 10);
+    if (!num || num < 1) return '';
+    var satuan = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+    if (num < 12) return satuan[num];
+    if (num < 20) return satuan[num - 10] + ' belas';
+    if (num < 100) {
+      var puluh = Math.floor(num / 10);
+      var sisa = num % 10;
+      return satuan[puluh] + ' puluh' + (sisa > 0 ? ' ' + satuan[sisa] : '');
+    }
+    return String(num);
+  }
+
+  function formatJumlahLampiranUnd_(count) {
+    var c = parseInt(count, 10);
+    if (!c || c < 1) return '-';
+    return c + ' (' + terbilangLampiranUnd_(c) + ') Lampiran';
+  }
+
+  function resolveLampiranTextUnd_(rawVal, isDuaLembar, tujuanCount) {
+    if (!isDuaLembar) return '-';
+    var autoSheets = Math.max(1, Math.ceil((tujuanCount || 1) / 25));
+    var raw = String(rawVal || '').trim();
+    if (!raw || raw === '-' || /^\d+$/.test(raw)) {
+      return formatJumlahLampiranUnd_(autoSheets);
+    }
+    return raw;
+  }
+
+  function formatNamaLampiranUnd_(item) {
+    if (item && item.nama && String(item.nama).trim()) {
+      return String(item.nama).trim();
+    }
+    var lbl = String((item && item.label) || '').trim();
+    return lbl.replace(/\s*\([^)]*\)\s*$/, '').trim() || lbl;
   }
 
   function formatAgendaPoinHtml(rapatObj) {
@@ -190,7 +229,7 @@
 
     var nomorSurat = String(r.nomor_undangan || '-').trim();
     var tglSurat = resolveTanggalSuratUndangan(r);
-    var lampiranText = isDuaLembar ? (String(r.lampiran_surat || '').trim() || '-') : '-';
+    var lampiranText = resolveLampiranTextUnd_(r.lampiran_surat, isDuaLembar, tujuanList.length);
     var ttd = resolvePejabatTtdUndangan(r);
     var jadwalSplit = parseHariDanTanggalRapat(r.hari_tanggal);
     var waktuStr = String(r.waktu_mulai || '08:00 WIB').trim() + ' s.d ' + String(r.waktu_selesai || 'Selesai').trim();
@@ -219,7 +258,7 @@
       tujuanList.forEach(function (t, idx) {
         daftarRowsHtml += '<tr>' +
           '<td style="width: 26px;">' + (idx + 1) + '.</td>' +
-          '<td>' + escHtmlUnd_(t.label) + '</td>' +
+          '<td>' + escHtmlUnd_(formatNamaLampiranUnd_(t)) + '</td>' +
         '</tr>';
       });
 
@@ -229,16 +268,16 @@
             '<div class="undangan-lampiran-header-box">' +
               '<div style="font-size: 11pt; font-weight: bold;">Lampiran Surat Undangan</div>' +
               '<div style="font-size: 9pt;">' + escHtmlUnd_(ttd.jabatanLampiranInstansi) + '</div>' +
-              '<table class="undangan-lampiran-meta">' +
+              '<table class="undangan-lampiran-meta" style="font-size: 9pt;">' +
                 '<tr>' +
-                  '<td style="width: 54px;">Nomor</td>' +
-                  '<td style="width: 10px; text-align: center;">:</td>' +
-                  '<td>' + escHtmlUnd_(nomorSurat) + '</td>' +
+                  '<td style="width: 50px; font-size: 9pt; white-space: nowrap;">Nomor</td>' +
+                  '<td style="width: 10px; text-align: center; font-size: 9pt; white-space: nowrap;">:</td>' +
+                  '<td style="font-size: 9pt; white-space: nowrap;">' + escHtmlUnd_(nomorSurat) + '</td>' +
                 '</tr>' +
                 '<tr>' +
-                  '<td>Tanggal</td>' +
-                  '<td style="text-align: center;">:</td>' +
-                  '<td>' + escHtmlUnd_(tglSurat) + '</td>' +
+                  '<td style="font-size: 9pt; white-space: nowrap;">Tanggal</td>' +
+                  '<td style="text-align: center; font-size: 9pt; white-space: nowrap;">:</td>' +
+                  '<td style="font-size: 9pt; white-space: nowrap;">' + escHtmlUnd_(tglSurat) + '</td>' +
                 '</tr>' +
               '</table>' +
             '</div>' +

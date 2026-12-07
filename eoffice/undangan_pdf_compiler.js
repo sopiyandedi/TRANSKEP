@@ -119,14 +119,55 @@ function parseTujuanUndanganPdf_(r) {
     } catch (e2) {}
   }
   const clean = arr.map(function (item) {
-    if (typeof item === 'string') return { label: item.trim() };
-    return { label: String((item && (item.label || item.nama || item.jabatan)) || '').trim() };
+    if (typeof item === 'string') return { label: item.trim(), nama: '' };
+    return {
+      label: String((item && (item.label || item.nama || item.jabatan)) || '').trim(),
+      nama: String((item && item.nama) || '').trim()
+    };
   }).filter(function (x) { return Boolean(x.label); });
 
   if (clean.length === 0) {
-    clean.push({ label: 'Para Pejabat / Aparatur Pengadilan Agama Indramayu' });
+    clean.push({ label: 'Para Pejabat / Aparatur Pengadilan Agama Indramayu', nama: '' });
   }
   return clean;
+}
+
+function terbilangLampiranUndPdf_(n) {
+  const num = parseInt(n, 10);
+  if (!num || num < 1) return '';
+  const satuan = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+  if (num < 12) return satuan[num];
+  if (num < 20) return satuan[num - 10] + ' belas';
+  if (num < 100) {
+    const puluh = Math.floor(num / 10);
+    const sisa = num % 10;
+    return satuan[puluh] + ' puluh' + (sisa > 0 ? ' ' + satuan[sisa] : '');
+  }
+  return String(num);
+}
+
+function formatJumlahLampiranUndPdf_(count) {
+  const c = parseInt(count, 10);
+  if (!c || c < 1) return '-';
+  return c + ' (' + terbilangLampiranUndPdf_(c) + ') Lampiran';
+}
+
+function resolveLampiranTextUndPdf_(rawVal, isDuaLembar, tujuanCount) {
+  if (!isDuaLembar) return '-';
+  const autoSheets = Math.max(1, Math.ceil((tujuanCount || 1) / 25));
+  const raw = String(rawVal || '').trim();
+  if (!raw || raw === '-' || /^\d+$/.test(raw)) {
+    return formatJumlahLampiranUndPdf_(autoSheets);
+  }
+  return raw;
+}
+
+function formatNamaLampiranUndPdf_(item) {
+  if (item && item.nama && String(item.nama).trim()) {
+    return String(item.nama).trim();
+  }
+  const lbl = String((item && item.label) || '').trim();
+  return lbl.replace(/\s*\([^)]*\)\s*$/, '').trim() || lbl;
 }
 
 function findPejabatUndPdf_(r) {
@@ -222,7 +263,7 @@ function generateUndanganPdfBase64_(rapatRecord, nomorSuratResmi) {
     const tglSurat = formatTanggalSuratUndPdf_(r.tgl_surat || new Date());
     const tujuanList = parseTujuanUndanganPdf_(r);
     const isDuaLembar = tujuanList.length > 3;
-    const lampiranText = isDuaLembar ? (String(r.lampiran_surat || '').trim() || '-') : '-';
+    const lampiranText = resolveLampiranTextUndPdf_(r.lampiran_surat, isDuaLembar, tujuanList.length);
     const ttd = findPejabatUndPdf_(r);
     const jadwalSplit = parseHariDanTanggalUndPdf_(r.hari_tanggal);
     const waktuStr = String(r.waktu_mulai || '08:00 WIB').trim() + ' s.d ' + String(r.waktu_selesai || 'Selesai').trim();
@@ -251,7 +292,7 @@ function generateUndanganPdfBase64_(rapatRecord, nomorSuratResmi) {
       tujuanList.forEach(function (t, idx) {
         daftarRowsHtml += '<tr>' +
           '<td style="width: 26px; vertical-align: top; padding: 2px 0;">' + (idx + 1) + '.</td>' +
-          '<td style="vertical-align: top; padding: 2px 0;">' + escapeHtmlUndPdf_(t.label) + '</td>' +
+          '<td style="vertical-align: top; padding: 2px 0;">' + escapeHtmlUndPdf_(formatNamaLampiranUndPdf_(t)) + '</td>' +
           '</tr>';
       });
 
@@ -259,12 +300,12 @@ function generateUndanganPdfBase64_(rapatRecord, nomorSuratResmi) {
         '<div style="page-break-before: always;">' +
           '<table style="width: 100%; border-collapse: collapse; margin-bottom: 24px;"><tr>' +
             '<td></td>' +
-            '<td style="width: 315px; vertical-align: top; text-align: left; line-height: 1.35;">' +
+            '<td style="width: 1%; white-space: nowrap; vertical-align: top; text-align: left; line-height: 1.28;">' +
               '<div style="font-size: 11pt; font-weight: bold;">Lampiran Surat Undangan</div>' +
               '<div style="font-size: 9pt;">' + escapeHtmlUndPdf_(ttd.jabatanLampiranInstansi) + '</div>' +
-              '<table style="width: 100%; border-collapse: collapse; font-size: 9pt;">' +
-                '<tr><td style="width: 54px;">Nomor</td><td style="width: 10px; text-align: center;">:</td><td>' + escapeHtmlUndPdf_(nomorSurat) + '</td></tr>' +
-                '<tr><td>Tanggal</td><td style="text-align: center;">:</td><td>' + escapeHtmlUndPdf_(tglSurat) + '</td></tr>' +
+              '<table style="width: auto; border-collapse: collapse; font-size: 9pt;">' +
+                '<tr><td style="width: 50px; font-size: 9pt; white-space: nowrap;">Nomor</td><td style="width: 10px; text-align: center; font-size: 9pt; white-space: nowrap;">:</td><td style="font-size: 9pt; white-space: nowrap;">' + escapeHtmlUndPdf_(nomorSurat) + '</td></tr>' +
+                '<tr><td style="font-size: 9pt; white-space: nowrap;">Tanggal</td><td style="text-align: center; font-size: 9pt; white-space: nowrap;">:</td><td style="font-size: 9pt; white-space: nowrap;">' + escapeHtmlUndPdf_(tglSurat) + '</td></tr>' +
               '</table>' +
             '</td>' +
           '</tr></table>' +
