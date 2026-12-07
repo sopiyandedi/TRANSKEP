@@ -186,7 +186,8 @@ rules_version = '2';
 //     updated_at (required timestamp), created_at (optional timestamp, immutable if present)
 //   - Additional allowed metadata fields (key-bounded via hasOnlyAllowedFields):
 //     nomor_undangan, tgl_surat, no_urut_surat, kode_klasifikasi_surat, kode_pejabat_ttd,
-//     pejabat_ttd_nip, pejabat_ttd_nama, pejabat_ttd_jabatan, lampiran_surat, dasar_notula,
+//     pejabat_ttd_nip, pejabat_ttd_nama, pejabat_ttd_jabatan, lampiran_surat,
+//     tembusan_undangan (optional string), dasar_notula,
 //     jenis_kegiatan, agenda_poin, hari_tanggal, waktu_mulai, waktu_selesai, tempat,
 //     pemimpin, pemimpin_nip, pemimpin_jabatan, notulis, notulis_nip, notulis_jabatan,
 //     peserta_json, pengarahan_umum, pembahasan, kesimpulan, tanggal_input, synced_at
@@ -709,7 +710,7 @@ service cloud.firestore {
         'id', 'id_rapat', 'nomor_undangan', 'tgl_surat', 'no_urut_surat',
         'kode_klasifikasi_surat', 'kode_pejabat_ttd', 'pejabat_ttd_nip',
         'pejabat_ttd_nama', 'pejabat_ttd_jabatan', 'tampilkan_gelar_undangan',
-        'lampiran_surat', 'tujuan_undangan_json', 'dasar_notula', 'jenis_kegiatan',
+        'lampiran_surat', 'tembusan_undangan', 'tujuan_undangan_json', 'dasar_notula', 'jenis_kegiatan',
         'jumlah_baris_hadir', 'agenda', 'agenda_poin', 'hari_tanggal', 'waktu_mulai', 'waktu_selesai',
         'tempat', 'pemimpin', 'pemimpin_nip', 'pemimpin_jabatan',
         'notulis', 'notulis_nip', 'notulis_jabatan', 'peserta_json',
@@ -727,6 +728,7 @@ service cloud.firestore {
              data.status is string && data.status.size() >= 1 && data.status.size() <= 50 &&
              isValidOptionalBool(data, 'tampilkan_gelar_undangan') &&
              (!('jumlah_baris_hadir' in data) || (data.jumlah_baris_hadir is int && data.jumlah_baris_hadir >= 1 && data.jumlah_baris_hadir <= 100)) &&
+             isValidOptionalString(data, 'tembusan_undangan', 0, 2000) &&
              isValidOptionalString(data, 'agenda', 0, 1000) &&
              isValidOptionalString(data, 'tujuan_undangan_json', 0, 50000) &&
              isValidOptionalString(data, 'pembahasan_json', 0, 100000) &&

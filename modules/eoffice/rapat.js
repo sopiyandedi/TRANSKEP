@@ -3106,6 +3106,7 @@
     setElValRapat_('rapatFieldNoUrutSurat', initNoUrut);
     setElValRapat_('rapatFieldKodeSurat', rapatData.kode_klasifikasi_surat || 'OT.01.1');
     setElValRapat_('rapatFieldLampiranSurat', rapatData.lampiran_surat || '-');
+    setElValRapat_('rapatFieldTembusanUndangan', rapatData.tembusan_undangan || '');
     var elTampGelar = document.getElementById('rapatFieldTampilkanGelarUndangan');
     if (elTampGelar) elTampGelar.checked = Boolean(rapatData.tampilkan_gelar_undangan);
 
@@ -3404,6 +3405,7 @@
       pejabat_ttd_jabatan: (document.getElementById('rapatFieldPejabatTtdJabatan') || {}).value || '',
       tampilkan_gelar_undangan: Boolean((document.getElementById('rapatFieldTampilkanGelarUndangan') || {}).checked),
       lampiran_surat: (document.getElementById('rapatFieldLampiranSurat') || {}).value || '-',
+      tembusan_undangan: (document.getElementById('rapatFieldTembusanUndangan') || {}).value || '',
       tujuan_undangan_json: JSON.stringify(tujuanUndanganList),
       agenda: agenda.trim(),
       agenda_poin: (document.getElementById('rapatFieldAgendaPoin') || {}).value || '',

@@ -1642,6 +1642,7 @@ function buildCompactRapatSnapshot_(payload) {
     pejabat_ttd_jabatan: String(src.pejabat_ttd_jabatan || '').trim(),
     tampilkan_gelar_undangan: Boolean(src.tampilkan_gelar_undangan),
     lampiran_surat: String(src.lampiran_surat || '-').trim(),
+    tembusan_undangan: String(src.tembusan_undangan || '').trim(),
     tujuan_undangan_json: typeof src.tujuan_undangan_json === 'string'
       ? src.tujuan_undangan_json
       : JSON.stringify(src.tujuan_undangan_json || []),

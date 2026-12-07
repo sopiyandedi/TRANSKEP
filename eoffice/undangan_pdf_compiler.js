@@ -250,6 +250,33 @@ function formatAgendaPoinTablePdf_(r) {
   return html;
 }
 
+function formatTembusanUndPdf_(r) {
+  const raw = String((r && r.tembusan_undangan) || '').trim();
+  if (!raw || raw === '-') return '';
+  const lines = raw.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return Boolean(l) && l !== '-'; });
+  if (lines.length === 0) return '';
+  if (lines.length === 1) {
+    return '<div style="margin-left: 88px; margin-top: 20px; font-size: 11pt; line-height: 1.3; page-break-inside: avoid;">' +
+      '<div>Tembusan :</div>' +
+      '<div style="padding-left: 12px;">' + escapeHtmlUndPdf_(lines[0]) + '</div>' +
+    '</div>';
+  }
+  let rowsHtml = '';
+  lines.forEach(function (ln, idx) {
+    const m = ln.match(/^([0-9]+[.)])\s*(.*)$/);
+    const noStr = m ? m[1] : ((idx + 1) + '.');
+    const bodyStr = m ? m[2] : ln;
+    rowsHtml += '<tr>' +
+      '<td style="width: 22px; vertical-align: top; padding: 0;">' + escapeHtmlUndPdf_(noStr) + '</td>' +
+      '<td style="vertical-align: top; padding: 0;">' + escapeHtmlUndPdf_(bodyStr) + '</td>' +
+    '</tr>';
+  });
+  return '<div style="margin-left: 88px; margin-top: 20px; font-size: 11pt; line-height: 1.3; page-break-inside: avoid;">' +
+    '<div>Tembusan :</div>' +
+    '<table style="width: 100%; border-collapse: collapse; margin-left: 12px; font-size: 11pt; line-height: 1.28;">' + rowsHtml + '</table>' +
+  '</div>';
+}
+
 /**
  * Generator PDF Resmi Surat Undangan Rapat Kedinasan PA Indramayu untuk Diunggah ke MYSIMS
  * @param {Object} rapatRecord - Data agenda rapat (dari Firestore/Cache/Snapshot)
@@ -396,6 +423,8 @@ function generateUndanganPdfBase64_(rapatRecord, nomorSuratResmi) {
       ttd.nipHtml +
       '</td>' +
       '</tr></table>' +
+
+      formatTembusanUndPdf_(r) +
 
       halaman2Html +
       '</body></html>';

@@ -154,6 +154,15 @@
       line-height: 1.35;
     }
 
+    .undangan-tembusan-box {
+      margin-left: 92px;
+      margin-top: 20px;
+      font-size: 11pt;
+      line-height: 1.3;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
     /* HALAMAN 2 LAMPIRAN SURAT UNDANGAN */
     .undangan-lampiran-header-wrap {
       display: flow-root;
@@ -296,6 +305,7 @@
         {{nip_ttd_undangan_html}}
       </div>
     </div>
+    {{tembusan_undangan_html}}
   </div>
 
   <!-- HALAMAN 2: LAMPIRAN SURAT UNDANGAN (OTOMATIS JIKA TUJUAN > 3) -->
