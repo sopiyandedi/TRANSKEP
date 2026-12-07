@@ -1455,7 +1455,7 @@ const TranskepFirebase = {
   EOFFICE_RAPAT_ALLOWED_FIELDS: [
     'id', 'id_rapat', 'nomor_undangan', 'tgl_surat', 'no_urut_surat', 'kode_klasifikasi_surat',
     'kode_pejabat_ttd', 'pejabat_ttd_nip', 'pejabat_ttd_nama', 'pejabat_ttd_jabatan',
-    'tampilkan_gelar_undangan', 'lampiran_surat', 'tujuan_undangan_json',
+    'tampilkan_gelar_undangan', 'lampiran_surat', 'tembusan_undangan', 'tujuan_undangan_json',
     'agenda', 'agenda_poin', 'dasar_notula', 'jenis_kegiatan', 'jumlah_baris_hadir',
     'hari_tanggal', 'waktu_mulai', 'waktu_selesai', 'tempat',
     'pemimpin', 'pemimpin_nip', 'pemimpin_jabatan',
@@ -1780,6 +1780,7 @@ const TranskepFirebase = {
       pejabat_ttd_jabatan: String(rapatData.pejabat_ttd_jabatan || ''),
       tampilkan_gelar_undangan: Boolean(rapatData.tampilkan_gelar_undangan),
       lampiran_surat: String(rapatData.lampiran_surat || ''),
+      tembusan_undangan: String(rapatData.tembusan_undangan || ''),
       tujuan_undangan_json: typeof rapatData.tujuan_undangan_json === 'string' ? rapatData.tujuan_undangan_json : JSON.stringify(rapatData.tujuan_undangan_json || []),
       agenda: String(rapatData.agenda || ''),
       agenda_poin: String(rapatData.agenda_poin || ''),

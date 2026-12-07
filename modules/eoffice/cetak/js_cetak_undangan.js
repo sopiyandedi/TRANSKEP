@@ -221,6 +221,27 @@
     return html;
   }
 
+  function formatTembusanUndanganHtml(rapatObj) {
+    var raw = String((rapatObj && rapatObj.tembusan_undangan) || '').trim();
+    if (!raw || raw === '-') return '';
+    var lines = raw.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return Boolean(l) && l !== '-'; });
+    if (lines.length === 0) return '';
+    if (lines.length === 1) {
+      return '<div class="undangan-tembusan-box"><div>Tembusan :</div><div style="padding-left: 12px;">' + escHtmlUnd_(lines[0]) + '</div></div>';
+    }
+    var rowsHtml = '';
+    lines.forEach(function (ln, idx) {
+      var m = ln.match(/^([0-9]+[.)])\s*(.*)$/);
+      var noStr = m ? m[1] : ((idx + 1) + '.');
+      var bodyStr = m ? m[2] : ln;
+      rowsHtml += '<tr>' +
+        '<td style="width: 22px; vertical-align: top; padding: 0;">' + escHtmlUnd_(noStr) + '</td>' +
+        '<td style="vertical-align: top; padding: 0;">' + escHtmlUnd_(bodyStr) + '</td>' +
+      '</tr>';
+    });
+    return '<div class="undangan-tembusan-box"><div>Tembusan :</div><table style="width: 100%; border-collapse: collapse; margin-left: 12px; font-size: 11pt; line-height: 1.28;">' + rowsHtml + '</table></div>';
+  }
+
   function buildUndanganHtml(rapatObj, templateHtml) {
     var r = rapatObj || {};
     var html = String(templateHtml || '');
@@ -309,6 +330,7 @@
       '{{jabatan_ttd_undangan}}': escHtmlUnd_(ttd.jabatanTtd),
       '{{nama_ttd_undangan}}': escHtmlUnd_(ttd.namaDisplay),
       '{{nip_ttd_undangan_html}}': ttd.nipHtml,
+      '{{tembusan_undangan_html}}': formatTembusanUndanganHtml(r),
       '{{halaman_2_lampiran_html}}': halaman2Html
     };
 

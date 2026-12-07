@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.55'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.55'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.56'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.56'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5899,6 +5899,62 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'Compiler PDF Undangan server wajib seragam memakai "1 (satu) Lampiran", header 11pt/9pt white-space: nowrap, dan nama tanpa kurung jabatan'
     );
     console.log('[PASS] Tahap 208 Format Undangan Rapat (Header 11pt/9pt Geser Kiri, Nama Tanpa Kurung Jabatan & 1 (satu) Lampiran) verified.');
+
+    // =========================================================================
+    // TAHAP 209: INPUT & CETAK TEMBUSAN SURAT UNDANGAN RAPAT
+    // =========================================================================
+    const eofficeHtml209 = fs.readFileSync(path.join(repoRoot158, 'modules/eoffice/view_eoffice.html'), 'utf8');
+    const feRapatJs209 = fs.readFileSync(path.join(repoRoot158, 'modules/eoffice/rapat.js'), 'utf8');
+    const firebaseJs209 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
+    const rules209 = fs.readFileSync(path.join(repoRoot158, 'firestore.rules'), 'utf8');
+    assert.ok(
+      eofficeHtml209.includes('rapatFieldTembusanUndangan') &&
+      feRapatJs209.includes('rapatFieldTembusanUndangan') &&
+      feRapatJs209.includes('tembusan_undangan') &&
+      firebaseJs209.includes("'tembusan_undangan'") &&
+      rules209.includes("'tembusan_undangan'"),
+      'Form Rapat, frontend rapat.js, core/firebase.js & firestore.rules wajib mendukung field tembusan_undangan'
+    );
+
+    const renderedTemb1_209 = undVm208.UndanganPrintHelper.buildUndanganHtml({
+      ...sampleRec208,
+      tembusan_undangan: 'Yth. Ketua Pengadilan Agama Indramayu <script>x</script>'
+    }, undHtmlTmpl208);
+    assert.ok(
+      renderedTemb1_209.includes('<div>Tembusan :</div><div style="padding-left: 12px;">Yth. Ketua Pengadilan Agama Indramayu &lt;script&gt;x&lt;/script&gt;</div>') &&
+      !renderedTemb1_209.includes('<script>x</script>'),
+      'Cetak Undangan dengan 1 Tembusan wajib menampilkan format "Tembusan :" + menjorok & aman XSS'
+    );
+
+    const renderedTembEmpty_209 = undVm208.UndanganPrintHelper.buildUndanganHtml({
+      ...sampleRec208,
+      tembusan_undangan: ''
+    }, undHtmlTmpl208);
+    assert.ok(!renderedTembEmpty_209.includes('Tembusan :'), 'Cetak Undangan tanpa Tembusan wajib menyembunyikan blok Tembusan');
+
+    const renderedTemb2_209 = undVm208.UndanganPrintHelper.buildUndanganHtml({
+      ...sampleRec208,
+      tembusan_undangan: 'Yth. Ketua Pengadilan Agama Indramayu\nArsip.'
+    }, undHtmlTmpl208);
+    assert.ok(
+      renderedTemb2_209.includes('Tembusan :') &&
+      renderedTemb2_209.includes('>1.</td>') &&
+      renderedTemb2_209.includes('>2.</td>') &&
+      renderedTemb2_209.includes('Yth. Ketua Pengadilan Agama Indramayu') &&
+      renderedTemb2_209.includes('Arsip.'),
+      'Cetak Undangan >1 baris Tembusan wajib menampilkan daftar bernomor 1. dan 2.'
+    );
+
+    const pdfUndTembRes209 = undPdfVm208.generateUndanganPdfBase64_({
+      ...sampleRec208,
+      tembusan_undangan: 'Yth. Ketua Pengadilan Agama Indramayu'
+    }, '889/SEK.PA.W10-A2/UND.KUI/XII/2026');
+    const pdfUndTembHtml209 = Buffer.from(pdfUndTembRes209.pdf_base64, 'base64').toString('utf8');
+    assert.ok(
+      pdfUndTembHtml209.includes('<div>Tembusan :</div><div style="padding-left: 12px;">Yth. Ketua Pengadilan Agama Indramayu</div>'),
+      'Compiler PDF Undangan server wajib mencetak blok Tembusan persis seperti cetak browser'
+    );
+    console.log('[PASS] Tahap 209 Input & Cetak Tembusan Undangan Rapat (UI + Print + PDF Server + Rules) verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
