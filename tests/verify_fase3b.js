@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.56'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.56'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.57'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.57'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -5955,6 +5955,52 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'Compiler PDF Undangan server wajib mencetak blok Tembusan persis seperti cetak browser'
     );
     console.log('[PASS] Tahap 209 Input & Cetak Tembusan Undangan Rapat (UI + Print + PDF Server + Rules) verified.');
+
+    // =========================================================================
+    // TAHAP 210: PENYERAGAMAN UKURAN KOLOM TANDA TANGAN FORM CUTI (SEBELUM & SESUDAH BARCODE)
+    // =========================================================================
+    const cutiTmpl210 = fs.readFileSync(path.join(repoRoot158, 'modules/permohonan/cetak/cetak_cuti.html'), 'utf8');
+    const cutiJs210 = fs.readFileSync(path.join(repoRoot158, 'modules/permohonan/cetak/cetak_cuti.js'), 'utf8');
+    assert.ok(
+      cutiTmpl210.includes('.cuti-ttd-slot') &&
+      cutiTmpl210.includes('width: 64px;') &&
+      cutiTmpl210.includes('height: 64px;') &&
+      cutiTmpl210.includes('margin: 2px 0 4px 0;'),
+      'cetak_cuti.html wajib memiliki class .cuti-ttd-slot berukuran 64x64px dengan margin 2px 0 4px 0'
+    );
+    assert.ok(
+      !cutiJs210.includes('height: 55px;') &&
+      cutiJs210.includes('buildCutiTtdSlotHtml'),
+      'cetak_cuti.js tidak boleh lagi memakai kotak kosong 55px dan wajib memakai helper buildCutiTtdSlotHtml'
+    );
+
+    const cutiWin210 = {};
+    const cutiCtx210 = vm.createContext({
+      window: cutiWin210,
+      document: {},
+      console, Date, Array, Object, String, Number, JSON, RegExp, parseInt, encodeURIComponent
+    });
+    vm.runInContext(cutiJs210, cutiCtx210);
+    assert.strictEqual(typeof cutiWin210.buildCutiTtdSlotHtml, 'function', 'buildCutiTtdSlotHtml wajib diekspor ke window');
+
+    const emptySlot210 = cutiWin210.buildCutiTtdSlotHtml('', 'QR Atasan');
+    const filledSlot210 = cutiWin210.buildCutiTtdSlotHtml('data:image/png;base64,AAA', 'QR Atasan');
+    assert.ok(
+      emptySlot210.includes('cuti-ttd-slot') &&
+      emptySlot210.includes('cuti-ttd-slot-empty') &&
+      emptySlot210.includes('width: 64px; height: 64px; margin: 2px 0 4px 0;') &&
+      !emptySlot210.includes('<img'),
+      'Slot TTD kosong sebelum barcode harus berukuran identik 64x64px margin 2px 0 4px 0 tanpa tag img'
+    );
+    assert.ok(
+      filledSlot210.includes('cuti-ttd-slot') &&
+      filledSlot210.includes('width: 64px; height: 64px; margin: 2px 0 4px 0;') &&
+      filledSlot210.includes('<img') &&
+      filledSlot210.includes("width='64' height='64'") &&
+      filledSlot210.includes('object-fit: contain'),
+      'Slot TTD terisi sesudah barcode harus memakai dimensi 64x64px & object-fit: contain yang sama'
+    );
+    console.log('[PASS] Tahap 210 Penyeragaman Ukuran Kolom TTD Form Cuti (Sebelum & Sesudah Barcode) verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

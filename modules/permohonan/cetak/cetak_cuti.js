@@ -36,6 +36,19 @@
       return dateStr;
   }
 
+  // TRANSKEP: Ukuran slot tanda tangan wajib identik baik sebelum maupun sesudah disetujui/barcode
+  function buildCutiTtdSlotHtml(imgSrc, altText) {
+      const safeSrc = String(imgSrc || '').replace(/'/g, '&#39;');
+      const safeAlt = String(altText || 'TTD').replace(/'/g, '&#39;');
+      if (safeSrc) {
+          return "<div class='cuti-ttd-slot' style='width: 64px; height: 64px; margin: 2px 0 4px 0; display: flex; align-items: center; justify-content: flex-start; box-sizing: border-box; flex-shrink: 0;'>" +
+                 "<img src='" + safeSrc + "' width='64' height='64' alt='" + safeAlt + "' style='display: block; width: 64px; height: 64px; object-fit: contain;' />" +
+                 "</div>";
+      }
+      return "<div class='cuti-ttd-slot cuti-ttd-slot-empty' style='width: 64px; height: 64px; margin: 2px 0 4px 0; display: block; box-sizing: border-box; flex-shrink: 0;'></div>";
+  }
+  if (typeof window !== 'undefined') window.buildCutiTtdSlotHtml = buildCutiTtdSlotHtml;
+
   async function printCutiForm(id) {
       // =========================================================================
       // PENGATURAN CETAK (UBAH DI SINI)
@@ -164,15 +177,8 @@
       let atasanJabatanStr = formatJabatanSingkat(atasan.jabatan);
       let pejabatJabatanStr = formatJabatanSingkat(pejabat.jabatan);
 
-      // TRANSKEP: Logika penampakan Barcode hanya jika status Disetujui
-      // Jika belum disetujui, cetak kotak kosong vertikal agar layout tidak bergeser
-      let viewQrAtasan = (log.status_atasan === 'Disetujui') 
-          ? "<img src='" + qrAtasan + "' width='64' height='64' alt='QR Atasan' style='display: block; margin: 2px 0 4px 0;' />" 
-          : "<div style='height: 55px;'></div>";
-          
-      let viewQrPejabat = (log.status_pejabat === 'Disetujui') 
-          ? "<img src='" + qrPejabat + "' width='64' height='64' alt='QR Pejabat' style='display: block; margin: 2px 0 4px 0;' />" 
-          : "<div style='height: 55px;'></div>";
+      let viewQrAtasan = buildCutiTtdSlotHtml(log.status_atasan === 'Disetujui' ? qrAtasan : '', 'QR Atasan');
+      let viewQrPejabat = buildCutiTtdSlotHtml(log.status_pejabat === 'Disetujui' ? qrPejabat : '', 'QR Pejabat');
 
       let atasanSig = "<div style='width: 100%; display: flex; justify-content: flex-end;'>" +
                             "<div style='width: 38%; display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-width: 180px;'>" +
@@ -250,7 +256,7 @@
           "{{cuti_melahirkan}}": (pns.s_melahirkan || 0), "{{cuti_penting}}": (pns.s_penting || 0),
           "{{cuti_cltn}}": (pns.s_cltn || 0),
           
-          "{{qrPegawaiImg}}": "<img src='" + qrPegawai + "' width='64' height='64' alt='TTE Pegawai' style='display: block; margin: 2px 0 4px 0;' />",
+          "{{qrPegawaiImg}}": buildCutiTtdSlotHtml(qrPegawai, 'TTE Pegawai'),
           "{{qrParafImg}}": "<img src='" + qrParaf + "' width='45' height='45' alt='Paraf' style='margin: 0 auto; display: block;' />",
           "{{qrPegawaiUrl}}": qrPegawai,
           "{{qrParafUrl}}": qrParaf,
