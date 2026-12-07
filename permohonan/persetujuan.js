@@ -988,10 +988,32 @@ function generateCutiPdfBase64Server_(id, logRecord, namaPemohon, nip, nomorSura
       'https://api.qrserver.com/v1/create-qr-code/?size=150x150&margin=2&data=' + encodeURIComponent(verifyUrlPejabat)
     ];
 
-    const qrPegawaiImg = "<img src='" + rawQrUrls[0] + "' width='52' height='52' style='display:block; margin:2px 0 3px 0;' alt='QR' />";
+    const isFnTtdServer = typeof getPegawaiTtdDataUriServer_ === 'function';
+    const wetPemohonObj = isFnTtdServer ? getPegawaiTtdDataUriServer_(pns.nip, ss) : null;
+    const wetAtasanObj = isFnTtdServer ? getPegawaiTtdDataUriServer_(atasan.nip, ss) : null;
+    const wetPejabatObj = isFnTtdServer ? getPegawaiTtdDataUriServer_(pejabat.nip, ss) : null;
+
+    const buildServerCutiSigHtml_ = function (wetObj, qrFallbackImg, altLabel) {
+      if (wetObj && wetObj.dataUri) {
+        const rawScale = Number(wetObj.scale_pct);
+        const scalePct = isNaN(rawScale) ? 100 : Math.max(50, Math.min(200, Math.round(rawScale)));
+        const rawOffset = Number(wetObj.offset_y_px);
+        const offsetY = (wetObj.offset_y_px === undefined || wetObj.offset_y_px === null || wetObj.offset_y_px === '' || isNaN(rawOffset))
+          ? -8
+          : Math.max(-30, Math.min(30, Math.round(rawOffset)));
+        const bottomPx = Math.round(offsetY * 0.8);
+        const heightPx = Math.round(64 * scalePct / 100);
+        return "<div style='height:52px; margin:2px 0 3px 0; position:relative; overflow:visible;'>" +
+               "<img src='" + wetObj.dataUri + "' alt='" + escapeHtmlServer_(altLabel || 'TTD') + "' style='position:absolute; left:0; bottom:" + bottomPx + "px; height:" + heightPx + "px; width:auto; max-width:165px;' />" +
+               "</div>";
+      }
+      return qrFallbackImg;
+    };
+
+    const qrPegawaiImg = buildServerCutiSigHtml_(wetPemohonObj, "<img src='" + rawQrUrls[0] + "' width='52' height='52' style='display:block; margin:2px 0 3px 0;' alt='QR' />", 'TTD Pemohon');
     const qrParafImg = "<img src='" + rawQrUrls[1] + "' width='40' height='40' style='display:block; margin:0 auto;' alt='QR' />";
-    const qrAtasanImg = "<img src='" + rawQrUrls[2] + "' width='52' height='52' style='display:block; margin:2px 0 3px 0;' alt='QR' />";
-    const qrPejabatImg = "<img src='" + rawQrUrls[3] + "' width='52' height='52' style='display:block; margin:2px 0 3px 0;' alt='QR' />";
+    const qrAtasanImg = buildServerCutiSigHtml_(wetAtasanObj, "<img src='" + rawQrUrls[2] + "' width='52' height='52' style='display:block; margin:2px 0 3px 0;' alt='QR' />", 'TTD Atasan');
+    const qrPejabatImg = buildServerCutiSigHtml_(wetPejabatObj, "<img src='" + rawQrUrls[3] + "' width='52' height='52' style='display:block; margin:2px 0 3px 0;' alt='QR' />", 'TTD Pejabat');
 
     const atasanJabatanStr = escapeHtmlServer_(formatJabatanSingkatServer_(atasan.jabatan));
     const pejabatJabatanStr = escapeHtmlServer_(formatJabatanSingkatServer_(pejabat.jabatan));
@@ -1101,7 +1123,7 @@ function generateCutiPdfBase64Server_(id, logRecord, namaPemohon, nip, nomorSura
       '<td style="width:40%; padding-left:14px;">' +
       '<div>Hormat Saya,</div>' +
       qrPegawaiImg +
-      '<div style="line-height:1.2;"><span style="text-decoration:underline; font-weight:bold;">' + escapeHtmlServer_(pns.nama) + '</span><br>NIP. ' + escapeHtmlServer_(pns.nip) + '</div>' +
+      '<div style="line-height:1.2; position:relative; z-index:1;"><span style="text-decoration:underline; font-weight:bold;">' + escapeHtmlServer_(pns.nama) + '</span><br>NIP. ' + escapeHtmlServer_(pns.nip) + '</div>' +
       '</td>' +
       '</tr></table>' +
 
@@ -1114,7 +1136,7 @@ function generateCutiPdfBase64Server_(id, logRecord, namaPemohon, nip, nomorSura
       '<table class="sig-wrap"><tr><td style="width:60%;"></td><td style="width:40%; padding-left:14px;">' +
       '<div style="font-weight:bold;">' + atasanJabatanStr + '</div>' +
       qrAtasanImg +
-      '<div style="line-height:1.2;"><span style="text-decoration:underline; font-weight:bold;">' + escapeHtmlServer_(atasan.nama) + '</span><br>NIP. ' + escapeHtmlServer_(atasan.nip) + '</div>' +
+      '<div style="line-height:1.2; position:relative; z-index:1;"><span style="text-decoration:underline; font-weight:bold;">' + escapeHtmlServer_(atasan.nama) + '</span><br>NIP. ' + escapeHtmlServer_(atasan.nip) + '</div>' +
       '</td></tr></table>' +
 
       // VIII. KEPUTUSAN PEJABAT YANG BERWENANG MEMBERIKAN CUTI
@@ -1126,7 +1148,7 @@ function generateCutiPdfBase64Server_(id, logRecord, namaPemohon, nip, nomorSura
       '<table class="sig-wrap"><tr><td style="width:60%;"></td><td style="width:40%; padding-left:14px;">' +
       '<div style="font-weight:bold;">' + pejabatJabatanStr + '</div>' +
       qrPejabatImg +
-      '<div style="line-height:1.2;"><span style="text-decoration:underline; font-weight:bold;">' + escapeHtmlServer_(pejabat.nama) + '</span><br>NIP. ' + escapeHtmlServer_(pejabat.nip) + '</div>' +
+      '<div style="line-height:1.2; position:relative; z-index:1;"><span style="text-decoration:underline; font-weight:bold;">' + escapeHtmlServer_(pejabat.nama) + '</span><br>NIP. ' + escapeHtmlServer_(pejabat.nip) + '</div>' +
       '</td></tr></table>' +
 
       '</body></html>';

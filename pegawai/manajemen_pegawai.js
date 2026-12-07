@@ -253,3 +253,393 @@ function importBulkUsers(jsonArray, adminNip, clientToken) {
 }
 
 var simpanDataMassal = importBulkUsers;
+
+// =========================================================================
+// BRANKAS TTD BASAH SCAN PEGAWAI (ZERO-TRUST PRIVAT DRIVE VAULT)
+// =========================================================================
+var TTD_VAULT_FOLDER_NAME_ = 'Brankas TTD Pegawai TRANSKEP';
+var TTD_VAULT_SHEET_NAME_ = 'ttd_pegawai_vault';
+
+function normalizeTtdNip_(nip) {
+  return String(nip || '').replace(/^'+/, '').replace(/[^0-9]/g, '').trim();
+}
+
+function clampTtdScalePct_(val) {
+  const n = parseInt(val, 10);
+  if (isNaN(n)) return 100;
+  return Math.max(50, Math.min(200, n));
+}
+
+function clampTtdOffsetYPx_(val) {
+  const n = parseInt(val, 10);
+  if (isNaN(n)) return -8;
+  return Math.max(-30, Math.min(30, n));
+}
+
+function getOrCreateTtdVaultFolder_() {
+  const folders = DriveApp.getFoldersByName(TTD_VAULT_FOLDER_NAME_);
+  if (folders.hasNext()) {
+    return folders.next();
+  }
+  return DriveApp.createFolder(TTD_VAULT_FOLDER_NAME_);
+}
+
+function getOrCreateTtdVaultSheet_(ss) {
+  let sheet = ss.getSheetByName(TTD_VAULT_SHEET_NAME_);
+  if (!sheet) {
+    sheet = ss.insertSheet(TTD_VAULT_SHEET_NAME_);
+    sheet.appendRow(['NIP_KEY', 'FILE_ID', 'SCALE_PCT', 'OFFSET_Y_PX', 'UPDATED_AT', 'UPDATED_BY']);
+    try {
+      sheet.getRange(1, 1, 1, 6).setFontWeight('bold');
+      sheet.getRange('A:B').setNumberFormat('@');
+    } catch (eFmt) {}
+    try {
+      if (typeof sheet.hideSheet === 'function') sheet.hideSheet();
+    } catch (eHide) {}
+  }
+  return sheet;
+}
+
+function readTtdVaultMap_(ss) {
+  const map = {};
+  if (!ss) return map;
+  const sheet = ss.getSheetByName(TTD_VAULT_SHEET_NAME_);
+  if (!sheet) return map;
+  const rows = sheet.getDataRange().getDisplayValues();
+  for (let i = 1; i < rows.length; i++) {
+    let rawNip = String(rows[i][0] || '').trim();
+    if (!rawNip) continue;
+    if (typeof decryptField_ === 'function') {
+      try {
+        rawNip = String(decryptField_(rawNip) || rawNip);
+      } catch (eDec) {}
+    }
+    const cleanNip = normalizeTtdNip_(rawNip);
+    if (!cleanNip) continue;
+    const fileId = String(rows[i][1] || '').trim();
+    if (!fileId) continue;
+    map[cleanNip] = {
+      rowIndex: i + 1,
+      fileId: fileId,
+      scale_pct: clampTtdScalePct_(rows[i][2]),
+      offset_y_px: clampTtdOffsetYPx_(rows[i][3]),
+      updated_at: String(rows[i][4] || '').trim(),
+      updated_by: String(rows[i][5] || '').trim()
+    };
+  }
+  return map;
+}
+
+function getPegawaiTtdDataUriServer_(targetNip, ss) {
+  try {
+    const cleanNip = normalizeTtdNip_(targetNip);
+    if (!cleanNip) return null;
+    const db = ss || getDB();
+    const map = readTtdVaultMap_(db);
+    const entry = map[cleanNip];
+    if (!entry || !entry.fileId) return null;
+    const file = DriveApp.getFileById(entry.fileId);
+    if (!file || (typeof file.isTrashed === 'function' && file.isTrashed())) return null;
+    const blob = file.getBlob();
+    const bytes = blob.getBytes();
+    if (!bytes || !bytes.length) return null;
+    return {
+      dataUri: 'data:image/png;base64,' + Utilities.base64Encode(bytes),
+      scale_pct: entry.scale_pct,
+      offset_y_px: entry.offset_y_px,
+      updated_at: entry.updated_at
+    };
+  } catch (err) {
+    return null;
+  }
+}
+
+function uploadPegawaiTtd(payload, adminNip, clientToken) {
+  try {
+    if (!cekOtorisasiAdmin(adminNip, clientToken)) {
+      return { status: 'error', message: 'Akses Ditolak: Hanya Admin yang diizinkan mengunggah atau mengubah TTD pegawai.' };
+    }
+    const p = payload || {};
+    const cleanNip = normalizeTtdNip_(p.nip);
+    if (!cleanNip || cleanNip.length < 6) {
+      return { status: 'error', message: 'NIP pegawai target tidak valid.' };
+    }
+
+    const ss = getDB();
+    const sheet = getOrCreateTtdVaultSheet_(ss);
+    const map = readTtdVaultMap_(ss);
+    const existing = map[cleanNip] || null;
+
+    const scalePct = clampTtdScalePct_(p.scale_pct !== undefined ? p.scale_pct : (existing ? existing.scale_pct : 100));
+    const offsetY = clampTtdOffsetYPx_(p.offset_y_px !== undefined ? p.offset_y_px : (existing ? existing.offset_y_px : -8));
+    const rawSigUri = String(p.sigDataUri || '').trim();
+
+    let finalFileId = existing ? existing.fileId : '';
+    let hasNewImage = false;
+
+    if (rawSigUri) {
+      if (rawSigUri.indexOf('data:image/png;base64,') !== 0) {
+        return { status: 'error', message: 'Format TTD wajib berupa PNG transparan (data:image/png;base64,...).' };
+      }
+      if (rawSigUri.length > 900000) {
+        return { status: 'error', message: 'Ukuran berkas TTD terlalu besar (maksimum 900 KB Base64).' };
+      }
+      const b64Part = rawSigUri.substring('data:image/png;base64,'.length);
+      const decodedBytes = Utilities.base64Decode(b64Part);
+      if (!decodedBytes || decodedBytes.length === 0 || decodedBytes.length > 650 * 1024) {
+        return { status: 'error', message: 'Ukuran file biner TTD tidak valid atau melebihi 650 KB.' };
+      }
+      const folder = getOrCreateTtdVaultFolder_();
+      const blob = Utilities.newBlob(decodedBytes, 'image/png', 'TTD_' + cleanNip + '.png');
+      const savedFile = folder.createFile(blob);
+      finalFileId = savedFile.getId();
+      hasNewImage = true;
+
+      if (existing && existing.fileId && existing.fileId !== finalFileId) {
+        try {
+          DriveApp.getFileById(existing.fileId).setTrashed(true);
+        } catch (eTrash) {}
+      }
+    } else if (!finalFileId) {
+      return { status: 'error', message: 'Berkas gambar TTD belum tersedia. Silakan pilih file TTD terlebih dahulu.' };
+    }
+
+    const nowIso = new Date().toISOString();
+    const encNip = (typeof encryptField_ === 'function') ? encryptField_(cleanNip) : cleanNip;
+    const sfRow = (typeof sanitizeRowArray === 'function') ? sanitizeRowArray : (r => r);
+    const rowValues = sfRow([
+      encNip,
+      finalFileId,
+      String(scalePct),
+      String(offsetY),
+      nowIso,
+      normalizeTtdNip_(adminNip) || String(adminNip || '')
+    ]);
+
+    if (existing && existing.rowIndex) {
+      sheet.getRange(existing.rowIndex, 1, 1, 6).setValues([rowValues]);
+      sheet.getRange(existing.rowIndex, 1, 1, 2).setNumberFormat('@');
+    } else {
+      sheet.appendRow(rowValues);
+      const lastRow = sheet.getLastRow();
+      sheet.getRange(lastRow, 1, 1, 2).setNumberFormat('@');
+    }
+
+    try { SpreadsheetApp.flush(); } catch (eFlush) {}
+
+    if (typeof logAuditEventServer_ === 'function') {
+      logAuditEventServer_({
+        actor_nip: adminNip,
+        kategori: 'TTD_VAULT',
+        aksi: hasNewImage ? 'SIMPAN_TTD' : 'ATUR_POSISI_TTD',
+        target: cleanNip,
+        detail: (hasNewImage ? 'Menyimpan scan TTD basah NIP ' : 'Memperbarui skala/posisi TTD NIP ') + cleanNip + ' (Skala ' + scalePct + '%, Offset Y ' + offsetY + 'px)',
+        severity: 'info'
+      });
+    }
+
+    return {
+      status: 'success',
+      nip: cleanNip,
+      has_ttd: true,
+      scale_pct: scalePct,
+      offset_y_px: offsetY,
+      updated_at: nowIso
+    };
+  } catch (err) {
+    return { status: 'error', message: 'Gagal menyimpan TTD ke brankas privat: ' + err.toString() };
+  }
+}
+
+function deletePegawaiTtd(targetNip, adminNip, clientToken) {
+  try {
+    if (!cekOtorisasiAdmin(adminNip, clientToken)) {
+      return { status: 'error', message: 'Akses Ditolak: Hanya Admin yang diizinkan menghapus TTD pegawai.' };
+    }
+    const cleanNip = normalizeTtdNip_(targetNip);
+    if (!cleanNip) {
+      return { status: 'error', message: 'NIP pegawai tidak valid.' };
+    }
+    const ss = getDB();
+    const sheet = ss.getSheetByName(TTD_VAULT_SHEET_NAME_);
+    const map = readTtdVaultMap_(ss);
+    const existing = map[cleanNip];
+
+    if (existing && existing.fileId) {
+      try {
+        DriveApp.getFileById(existing.fileId).setTrashed(true);
+      } catch (eTrash) {}
+    }
+    if (sheet && existing && existing.rowIndex) {
+      sheet.deleteRow(existing.rowIndex);
+    }
+    try { SpreadsheetApp.flush(); } catch (eFlush) {}
+
+    if (typeof logAuditEventServer_ === 'function') {
+      logAuditEventServer_({
+        actor_nip: adminNip,
+        kategori: 'TTD_VAULT',
+        aksi: 'HAPUS_TTD',
+        target: cleanNip,
+        detail: 'Menghapus scan TTD basah dari brankas untuk NIP ' + cleanNip,
+        severity: 'warning'
+      });
+    }
+
+    return { status: 'success', nip: cleanNip, has_ttd: false };
+  } catch (err) {
+    return { status: 'error', message: 'Gagal menghapus TTD pegawai: ' + err.toString() };
+  }
+}
+
+function getPegawaiTtdAdminList(adminNip, clientToken) {
+  try {
+    if (!cekOtorisasiAdmin(adminNip, clientToken)) {
+      return { status: 'error', message: 'Akses Ditolak: Daftar status TTD hanya untuk Admin.' };
+    }
+    const ss = getDB();
+    const map = readTtdVaultMap_(ss);
+    const items = {};
+    Object.keys(map).forEach(function (nip) {
+      const entry = map[nip];
+      items[nip] = {
+        has_ttd: true,
+        scale_pct: entry.scale_pct,
+        offset_y_px: entry.offset_y_px,
+        updated_at: entry.updated_at,
+        updated_by: entry.updated_by
+      };
+    });
+    return { status: 'success', items: items };
+  } catch (err) {
+    return { status: 'error', message: 'Gagal memuat daftar status TTD: ' + err.toString() };
+  }
+}
+
+function getPegawaiTtdPreviewAdmin(targetNip, adminNip, clientToken) {
+  try {
+    if (!cekOtorisasiAdmin(adminNip, clientToken)) {
+      return { status: 'error', message: 'Akses Ditolak: Pratinjau brankas TTD hanya untuk Admin.' };
+    }
+    const cleanNip = normalizeTtdNip_(targetNip);
+    if (!cleanNip) {
+      return { status: 'error', message: 'NIP pegawai tidak valid.' };
+    }
+    const ss = getDB();
+    const ttd = getPegawaiTtdDataUriServer_(cleanNip, ss);
+    if (!ttd) {
+      return {
+        status: 'success',
+        nip: cleanNip,
+        has_ttd: false,
+        dataUri: '',
+        scale_pct: 100,
+        offset_y_px: -8,
+        updated_at: ''
+      };
+    }
+    return {
+      status: 'success',
+      nip: cleanNip,
+      has_ttd: true,
+      dataUri: ttd.dataUri,
+      scale_pct: ttd.scale_pct,
+      offset_y_px: ttd.offset_y_px,
+      updated_at: ttd.updated_at
+    };
+  } catch (err) {
+    return { status: 'error', message: 'Gagal mengambil pratinjau TTD: ' + err.toString() };
+  }
+}
+
+function getCutiAuthorizedSignatures(cutiId, callerNip, clientToken) {
+  try {
+    let sess = null;
+    if (typeof resolveCallerSession_ === 'function') {
+      sess = resolveCallerSession_(callerNip, clientToken);
+    } else if (typeof cekOtorisasi === 'function' && cekOtorisasi(callerNip, clientToken)) {
+      sess = {
+        nip: normalizeTtdNip_(callerNip),
+        role: (typeof cekOtorisasiAdmin === 'function' && cekOtorisasiAdmin(callerNip, clientToken)) ? 'Admin' : 'Pegawai'
+      };
+    }
+    if (!sess || !sess.nip) {
+      return { status: 'error', message: 'Akses Ditolak: Sesi tidak valid atau kedaluwarsa.' };
+    }
+
+    const cleanCutiId = String(cutiId || '').trim();
+    if (!cleanCutiId) {
+      return { status: 'error', message: 'ID transaksi cuti wajib disertakan.' };
+    }
+
+    const ss = getDB();
+    const sheetCuti = ss.getSheetByName('cuti_log');
+    if (!sheetCuti) {
+      return { status: 'error', message: 'Sheet cuti_log tidak ditemukan.' };
+    }
+
+    const cData = (typeof readCutiSheetDecrypted_ === 'function')
+      ? readCutiSheetDecrypted_(sheetCuti)
+      : sheetCuti.getDataRange().getDisplayValues();
+
+    let logRow = null;
+    for (let i = 1; i < cData.length; i++) {
+      if (String(cData[i][0] || '').trim() === cleanCutiId) {
+        logRow = cData[i];
+        break;
+      }
+    }
+    if (!logRow) {
+      return { status: 'error', message: 'Data permohonan cuti tidak ditemukan.' };
+    }
+
+    const pemohonNip = normalizeTtdNip_(logRow[2]);
+    const atasanNip = normalizeTtdNip_(logRow[9]);
+    const pejabatNip = normalizeTtdNip_(logRow[10]);
+
+    const cleanCaller = normalizeTtdNip_(sess.nip);
+    const roleLower = String(sess.role || '').trim().toLowerCase();
+    const isPrivileged = (typeof isAdminRole_ === 'function' && isAdminRole_(sess.role)) || roleLower === 'admin' || roleLower === 'operator';
+    const isParticipant = Boolean(cleanCaller) && (cleanCaller === pemohonNip || cleanCaller === atasanNip || cleanCaller === pejabatNip);
+
+    if (!isPrivileged && !isParticipant) {
+      return { status: 'error', message: 'Akses Ditolak: Anda tidak memiliki otorisasi untuk mengakses tanda tangan dokumen cuti ini.' };
+    }
+
+    const isApprovedStatus = function (rawStatus) {
+      const s = String(rawStatus || '').trim().toLowerCase();
+      if (!s || s.indexOf('tidak') !== -1 || s.indexOf('tolak') !== -1) return false;
+      return s === 'disetujui' || s.indexOf('setuju') !== -1 || s.indexOf('acc') !== -1;
+    };
+
+    const pemohonSig = pemohonNip ? getPegawaiTtdDataUriServer_(pemohonNip, ss) : null;
+    const atasanSig = (atasanNip && isApprovedStatus(logRow[13])) ? getPegawaiTtdDataUriServer_(atasanNip, ss) : null;
+    const pejabatSig = (pejabatNip && isApprovedStatus(logRow[14])) ? getPegawaiTtdDataUriServer_(pejabatNip, ss) : null;
+
+    if (typeof logAuditEventServer_ === 'function') {
+      logAuditEventServer_({
+        actor_nip: cleanCaller || callerNip,
+        kategori: 'TTD_VAULT',
+        aksi: 'AKSES_TTD_CUTI',
+        target: cleanCutiId,
+        detail: 'Mengakses TTD terotorisasi untuk cetak Cuti ID ' + cleanCutiId +
+          ' (Pemohon: ' + (pemohonSig ? 'TTD' : 'QR') +
+          ', Atasan: ' + (atasanSig ? 'TTD' : 'QR/Kosong') +
+          ', Pejabat: ' + (pejabatSig ? 'TTD' : 'QR/Kosong') + ')',
+        severity: 'info'
+      });
+    }
+
+    return {
+      status: 'success',
+      cuti_id: cleanCutiId,
+      signatures: {
+        pemohon: pemohonSig,
+        atasan: atasanSig,
+        pejabat: pejabatSig
+      }
+    };
+  } catch (err) {
+    return { status: 'error', message: 'Gagal memuat TTD terotorisasi: ' + err.toString() };
+  }
+}

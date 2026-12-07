@@ -37,9 +37,23 @@
   }
 
   // TRANSKEP: Ukuran slot tanda tangan wajib identik baik sebelum maupun sesudah disetujui/barcode
-  function buildCutiTtdSlotHtml(imgSrc, altText) {
+  function buildCutiTtdSlotHtml(imgSrc, altText, options) {
       const safeSrc = String(imgSrc || '').replace(/'/g, '&#39;');
       const safeAlt = String(altText || 'TTD').replace(/'/g, '&#39;');
+      const opts = options || {};
+      if (opts.isWetSignature && safeSrc) {
+          const rawScale = Number(opts.scale_pct);
+          const scalePct = isNaN(rawScale) ? 100 : Math.max(50, Math.min(200, Math.round(rawScale)));
+          const rawOffset = Number(opts.offset_y_px);
+          const offsetY = (opts.offset_y_px === undefined || opts.offset_y_px === null || opts.offset_y_px === '' || isNaN(rawOffset))
+              ? -8
+              : Math.max(-30, Math.min(30, Math.round(rawOffset)));
+          const imgH = Math.round(76 * scalePct / 100);
+          const maxW = Math.round(185 * Math.max(1, scalePct / 100));
+          return "<div class='cuti-ttd-slot cuti-ttd-slot-wet' style='width: 100%; min-width: 64px; height: 64px; margin: 2px 0 4px 0; position: relative; overflow: visible; box-sizing: border-box; flex-shrink: 0;'>" +
+                 "<img class='cuti-ttd-wet-img' src='" + safeSrc + "' alt='" + safeAlt + "' style='position: absolute; left: 0; bottom: " + offsetY + "px; height: " + imgH + "px; width: auto; max-width: " + maxW + "px; object-fit: contain; object-position: left bottom; pointer-events: none; z-index: 2;' />" +
+                 "</div>";
+      }
       if (safeSrc) {
           return "<div class='cuti-ttd-slot' style='width: 64px; height: 64px; margin: 2px 0 4px 0; display: flex; align-items: center; justify-content: flex-start; box-sizing: border-box; flex-shrink: 0;'>" +
                  "<img src='" + safeSrc + "' width='64' height='64' alt='" + safeAlt + "' style='display: block; width: 64px; height: 64px; object-fit: contain;' />" +
@@ -48,6 +62,49 @@
       return "<div class='cuti-ttd-slot cuti-ttd-slot-empty' style='width: 64px; height: 64px; margin: 2px 0 4px 0; display: block; box-sizing: border-box; flex-shrink: 0;'></div>";
   }
   if (typeof window !== 'undefined') window.buildCutiTtdSlotHtml = buildCutiTtdSlotHtml;
+
+  function fetchAuthorizedCutiSignatures(cutiId) {
+      return new Promise(function(resolve) {
+          if (!cutiId || typeof google === 'undefined' || !google.script || !google.script.run) {
+              return resolve({});
+          }
+          const token = (typeof localStorage !== 'undefined' && (localStorage.getItem('transkep_session_token') || localStorage.getItem('transkep_token'))) || '';
+          const callerNip = (typeof state !== 'undefined' && state.user && state.user.nip)
+              || (typeof localStorage !== 'undefined' && (localStorage.getItem('transkep_active_nip') || localStorage.getItem('transkep_user_nip')))
+              || '';
+          if (!callerNip || !token) return resolve({});
+          let settled = false;
+          const timer = setTimeout(function() {
+              if (!settled) {
+                  settled = true;
+                  resolve({});
+              }
+          }, 6000);
+          try {
+              google.script.run
+                  .withSuccessHandler(function(res) {
+                      if (settled) return;
+                      settled = true;
+                      clearTimeout(timer);
+                      resolve((res && res.status === 'success' && res.signatures) ? res.signatures : {});
+                  })
+                  .withFailureHandler(function() {
+                      if (settled) return;
+                      settled = true;
+                      clearTimeout(timer);
+                      resolve({});
+                  })
+                  .getCutiAuthorizedSignatures(cutiId, callerNip, token);
+          } catch (eRpc) {
+              if (!settled) {
+                  settled = true;
+                  clearTimeout(timer);
+                  resolve({});
+              }
+          }
+      });
+  }
+  if (typeof window !== 'undefined') window.fetchAuthorizedCutiSignatures = fetchAuthorizedCutiSignatures;
 
   async function printCutiForm(id) {
       // =========================================================================
@@ -177,8 +234,27 @@
       let atasanJabatanStr = formatJabatanSingkat(atasan.jabatan);
       let pejabatJabatanStr = formatJabatanSingkat(pejabat.jabatan);
 
-      let viewQrAtasan = buildCutiTtdSlotHtml(log.status_atasan === 'Disetujui' ? qrAtasan : '', 'QR Atasan');
-      let viewQrPejabat = buildCutiTtdSlotHtml(log.status_pejabat === 'Disetujui' ? qrPejabat : '', 'QR Pejabat');
+      // Ambil TTD Basah Scan Terotorisasi dari Brankas Privat Drive (Paraf Petugas tetap QR)
+      const authSigs = await fetchAuthorizedCutiSignatures(log.id);
+      const wetPemohon = authSigs && authSigs.pemohon && authSigs.pemohon.dataUri ? authSigs.pemohon : null;
+      const wetAtasan = authSigs && authSigs.atasan && authSigs.atasan.dataUri ? authSigs.atasan : null;
+      const wetPejabat = authSigs && authSigs.pejabat && authSigs.pejabat.dataUri ? authSigs.pejabat : null;
+
+      let viewPemohonSig = wetPemohon
+          ? buildCutiTtdSlotHtml(wetPemohon.dataUri, 'TTD Pemohon', { isWetSignature: true, scale_pct: wetPemohon.scale_pct, offset_y_px: wetPemohon.offset_y_px })
+          : buildCutiTtdSlotHtml(qrPegawai, 'TTE Pegawai');
+
+      let viewQrAtasan = (log.status_atasan === 'Disetujui')
+          ? (wetAtasan
+              ? buildCutiTtdSlotHtml(wetAtasan.dataUri, 'TTD Atasan', { isWetSignature: true, scale_pct: wetAtasan.scale_pct, offset_y_px: wetAtasan.offset_y_px })
+              : buildCutiTtdSlotHtml(qrAtasan, 'QR Atasan'))
+          : buildCutiTtdSlotHtml('', 'QR Atasan');
+
+      let viewQrPejabat = (log.status_pejabat === 'Disetujui')
+          ? (wetPejabat
+              ? buildCutiTtdSlotHtml(wetPejabat.dataUri, 'TTD Pejabat', { isWetSignature: true, scale_pct: wetPejabat.scale_pct, offset_y_px: wetPejabat.offset_y_px })
+              : buildCutiTtdSlotHtml(qrPejabat, 'QR Pejabat'))
+          : buildCutiTtdSlotHtml('', 'QR Pejabat');
 
       let atasanSig = "<div style='width: 100%; display: flex; justify-content: flex-end;'>" +
                             "<div style='width: 38%; display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-width: 180px;'>" +
@@ -188,7 +264,7 @@
                               "</div>" +
                               
                               viewQrAtasan +
-                              "<div style='font-size: 10pt !important; line-height: 1.2; font-family: \"Times New Roman\", Times, serif; margin-top: 2px;'>" +
+                              "<div style='font-size: 10pt !important; line-height: 1.2; font-family: \"Times New Roman\", Times, serif; margin-top: 2px; position: relative; z-index: 1;'>" +
                                 "<span style='text-decoration: underline; font-weight: bold;'>" + atasan.nama + "</span><br>" +
                                 "NIP. " + atasan.nip +
                               "</div>" +
@@ -204,7 +280,7 @@
                                "</div>" +
                                
                                viewQrPejabat +
-                               "<div style='font-size: 10pt !important; line-height: 1.2; font-family: \"Times New Roman\", Times, serif; margin-top: 2px;'>" +
+                               "<div style='font-size: 10pt !important; line-height: 1.2; font-family: \"Times New Roman\", Times, serif; margin-top: 2px; position: relative; z-index: 1;'>" +
                                  "<span style='text-decoration: underline; font-weight: bold;'>" + pejabat.nama + "</span><br>" +
                                  "NIP. " + pejabat.nip +
                                "</div>" +
@@ -256,7 +332,7 @@
           "{{cuti_melahirkan}}": (pns.s_melahirkan || 0), "{{cuti_penting}}": (pns.s_penting || 0),
           "{{cuti_cltn}}": (pns.s_cltn || 0),
           
-          "{{qrPegawaiImg}}": buildCutiTtdSlotHtml(qrPegawai, 'TTE Pegawai'),
+          "{{qrPegawaiImg}}": viewPemohonSig,
           "{{qrParafImg}}": "<img src='" + qrParaf + "' width='45' height='45' alt='Paraf' style='margin: 0 auto; display: block;' />",
           "{{qrPegawaiUrl}}": qrPegawai,
           "{{qrParafUrl}}": qrParaf,

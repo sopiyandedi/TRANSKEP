@@ -351,7 +351,7 @@ ${absXrefOffset}
      * @param {Object} qrDataUrls { pemohon, atasan, pejabat, paraf }
      * @returns {Promise<Uint8Array>}
      */
-    async buildSignedCutiPdf(log, pns, atasan, pejabat, qrDataUrls) {
+    async buildSignedCutiPdf(log, pns, atasan, pejabat, qrDataUrls, options = {}) {
       if (!this.isReady()) throw new Error('Pustaka pdf-lib atau forge belum siap.');
       const PDFLib = global.PDFLib;
       const { PDFDocument, StandardFonts, rgb, PDFName, PDFNumber, PDFHexString, PDFString } = PDFLib;
@@ -368,19 +368,62 @@ ${absXrefOffset}
       const black = rgb(0, 0, 0);
       const headerBg = rgb(0.95, 0.95, 0.95); // Shading abu-abu resmi #f2f2f2
 
-      // Embed Barcodes PNG
+      // Embed Barcodes PNG & TTD Basah Scan Transparan (jika tersedia)
       let qrPemohonImg = null;
       let qrAtasanImg = null;
       let qrPejabatImg = null;
       let qrParafImg = null;
+      let wetPemohonImg = null;
+      let wetAtasanImg = null;
+      let wetPejabatImg = null;
+      const wetSigs = (options && options.wetSigs) ? options.wetSigs : {};
 
       try {
         if (qrDataUrls && qrDataUrls.pemohon) qrPemohonImg = await pdfDoc.embedPng(qrDataUrls.pemohon);
         if (qrDataUrls && qrDataUrls.atasan) qrAtasanImg = await pdfDoc.embedPng(qrDataUrls.atasan);
         if (qrDataUrls && qrDataUrls.pejabat) qrPejabatImg = await pdfDoc.embedPng(qrDataUrls.pejabat);
         if (qrDataUrls && qrDataUrls.paraf) qrParafImg = await pdfDoc.embedPng(qrDataUrls.paraf);
+        if (wetSigs.pemohon && wetSigs.pemohon.dataUri) wetPemohonImg = await pdfDoc.embedPng(wetSigs.pemohon.dataUri);
+        if (wetSigs.atasan && wetSigs.atasan.dataUri) wetAtasanImg = await pdfDoc.embedPng(wetSigs.atasan.dataUri);
+        if (wetSigs.pejabat && wetSigs.pejabat.dataUri) wetPejabatImg = await pdfDoc.embedPng(wetSigs.pejabat.dataUri);
       } catch (err) {
-        console.warn('⚠️ Gagal embed barcode PNG:', err);
+        console.warn('⚠️ Gagal embed barcode / TTD PNG:', err);
+      }
+
+      const qrSize = 44;
+      function drawSigOrQr(wetImg, wetMeta, qrImg, x, baselineBottomY) {
+        if (wetImg) {
+          const rawScale = Number(wetMeta && wetMeta.scale_pct);
+          const scalePct = isNaN(rawScale) ? 100 : Math.max(50, Math.min(200, rawScale));
+          const rawOffset = Number(wetMeta && wetMeta.offset_y_px);
+          const offsetY = (wetMeta && wetMeta.offset_y_px !== undefined && wetMeta.offset_y_px !== null && wetMeta.offset_y_px !== '' && !isNaN(rawOffset))
+            ? Math.max(-30, Math.min(30, rawOffset))
+            : -8;
+          const targetH = 54 * (scalePct / 100);
+          const maxW = 145 * Math.max(1, scalePct / 100);
+          const aspect = (wetImg.width && wetImg.height) ? (wetImg.width / wetImg.height) : 2.0;
+          let drawH = targetH;
+          let drawW = drawH * aspect;
+          if (drawW > maxW) {
+            drawW = maxW;
+            drawH = drawW / Math.max(0.2, aspect);
+          }
+          page.drawImage(wetImg, {
+            x: x,
+            y: baselineBottomY + (offsetY * 0.75),
+            width: drawW,
+            height: drawH
+          });
+          return;
+        }
+        if (qrImg) {
+          page.drawImage(qrImg, {
+            x: x,
+            y: baselineBottomY,
+            width: qrSize,
+            height: qrSize
+          });
+        }
       }
 
       const marginX = 20;
@@ -972,19 +1015,11 @@ ${absXrefOffset}
       const pemohonY = currentY;
       page.drawText('Hormat Saya,', { x: pemohonX, y: currentY - 10, size: 9.5, font: fontRegular, color: black });
 
-      const qrSize = 44;
-      if (qrPemohonImg) {
-        page.drawImage(qrPemohonImg, {
-          x: pemohonX,
-          y: currentY - 13 - qrSize,
-          width: qrSize,
-          height: qrSize
-        });
-      }
+      const ttdBottomY = currentY - 13 - qrSize;
+      drawSigOrQr(wetPemohonImg, wetSigs.pemohon, qrPemohonImg, pemohonX, ttdBottomY);
 
       const pnsNama = safeWinAnsi(pns.nama || '-');
       const pnsNamaW = fontBold.widthOfTextAtSize(pnsNama, 9.5);
-      const ttdBottomY = currentY - 13 - qrSize;
       page.drawText(pnsNama, { x: pemohonX, y: ttdBottomY - 12, size: 9.5, font: fontBold, color: black });
       page.drawLine({
         start: { x: pemohonX, y: ttdBottomY - 13.5 },
@@ -1040,13 +1075,8 @@ ${absXrefOffset}
       const atasanJabatan = safeWinAnsi(this.formatJabatanSingkat(atasan.jabatan) || 'Atasan Langsung');
       page.drawText(atasanJabatan, { x: atasanX, y: currentY - 10, size: 9.5, font: fontBold, color: black });
 
-      if (isSetujuAtasan && qrAtasanImg) {
-        page.drawImage(qrAtasanImg, {
-          x: atasanX,
-          y: currentY - 14 - qrSize,
-          width: qrSize,
-          height: qrSize
-        });
+      if (isSetujuAtasan) {
+        drawSigOrQr(wetAtasanImg, wetSigs.atasan, qrAtasanImg, atasanX, currentY - 14 - qrSize);
       }
 
       const atasanNama = safeWinAnsi(atasan.nama || '-');
@@ -1090,13 +1120,8 @@ ${absXrefOffset}
       const pejabatY = currentY;
       page.drawText(safeWinAnsi(pejabat.jabatan || 'Ketua'), { x: pejabatX, y: currentY - 10, size: 9.5, font: fontBold, color: black });
 
-      if (isSetujuPejabat && qrPejabatImg) {
-        page.drawImage(qrPejabatImg, {
-          x: pejabatX,
-          y: currentY - 14 - qrSize,
-          width: qrSize,
-          height: qrSize
-        });
+      if (isSetujuPejabat) {
+        drawSigOrQr(wetPejabatImg, wetSigs.pejabat, qrPejabatImg, pejabatX, currentY - 14 - qrSize);
       }
 
       const pejabatNama = safeWinAnsi(pejabat.nama || '-');
@@ -1292,12 +1317,21 @@ ${absXrefOffset}
           qrParafDataUrl = await qrEngine.generateQrDataUrl('Sudah diparaf oleh Petugas Cuti PA Indramayu', { size: 100 });
         }
 
+        let wetSigs = {};
+        if (typeof window !== 'undefined' && typeof window.fetchAuthorizedCutiSignatures === 'function') {
+          try {
+            wetSigs = await window.fetchAuthorizedCutiSignatures(log.id);
+          } catch (eWet) {
+            wetSigs = {};
+          }
+        }
+
         const signedBytes = await this.buildSignedCutiPdf(log, pns, atasan, pejabat, {
           pemohon: qrPemohonDataUrl,
           atasan: qrAtasanDataUrl,
           pejabat: qrPejabatDataUrl,
           paraf: qrParafDataUrl
-        });
+        }, { wetSigs });
 
         // Trigger browser file download dengan nama terstandarisasi
         const blob = new Blob([signedBytes], { type: 'application/pdf' });

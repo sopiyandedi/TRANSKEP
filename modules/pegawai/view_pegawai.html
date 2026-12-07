@@ -39,6 +39,9 @@
               <button @click="openBulkFotoModal" class="flex-1 sm:flex-none px-3 py-2.5 bg-cyan-500/10 hover:bg-cyan-600 border border-cyan-500/20 hover:border-cyan-500 text-cyan-400 hover:text-white font-bold rounded-xl transition flex items-center justify-center gap-1.5 text-xs shadow-lg shadow-cyan-900/20" title="Upload Foto Profil Massal (Sesuai NIP)">
                 <i class="fa-solid fa-images"></i> <span class="hidden sm:inline">Foto</span>
               </button>
+              <button @click="openBulkTtdModal" class="flex-1 sm:flex-none px-3 py-2.5 bg-violet-500/10 hover:bg-violet-600 border border-violet-500/20 hover:border-violet-500 text-violet-400 hover:text-white font-bold rounded-xl transition flex items-center justify-center gap-1.5 text-xs shadow-lg shadow-violet-900/20" title="Upload TTD Basah Scan Massal ke Brankas Privat (Khusus Admin)">
+                <i class="fa-solid fa-signature"></i> <span class="hidden sm:inline">TTD</span>
+              </button>
           </div>
 
           <button @click="openPegawaiModal('add')" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-1.5 text-xs uppercase tracking-wider">
@@ -76,7 +79,10 @@
                       <span v-else>{{ getInitials(u.nama) }}</span>
                     </div>
                     <div>
-                      <div class="font-bold text-slate-200">{{ u.nama }}</div>
+                      <div class="font-bold text-slate-200 flex items-center gap-1.5 flex-wrap">
+                        <span>{{ u.nama }}</span>
+                        <span v-if="hasUserTtd(u.nip)" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[9px] font-semibold" title="TTD Basah Scan tersimpan di Brankas Privat">✓ TTD</span>
+                      </div>
                       <div class="text-[10px] text-slate-500 mt-0.5 font-mono">NIP: {{ u.nip }}</div>
                     </div>
                   </div>
@@ -179,6 +185,73 @@
                   <i class="fa-solid fa-trash-can"></i> Hapus Foto
                 </button>
                 <input type="file" ref="singleAvatarInput" accept="image/jpeg,image/png,image/webp" class="hidden" @change="handleSingleAvatarSelect">
+              </div>
+            </div>
+          </div>
+
+          <!-- TANDA TANGAN BASAH SCAN (BRANKAS PRIVAT - KHUSUS ADMIN) -->
+          <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-slate-200 text-xs flex items-center gap-2">
+                  <i class="fa-solid fa-signature text-violet-400"></i>
+                  <span>Tanda Tangan Basah Scan (Brankas Privat — Khusus Admin)</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">Disimpan aman di Google Drive privat. Kolom tanda tangan tetap 64px, ukuran &amp; posisi TTD bisa diatur agar pas di atas nama.</p>
+              </div>
+              <span v-if="formTtdLoading" class="text-[11px] text-violet-300 shrink-0"><i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Memuat TTD...</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <!-- Mini-Preview Kertas Putih Form Cuti -->
+              <div class="sm:col-span-5 bg-white text-black rounded-xl p-3 border border-slate-700 shadow-inner" style="font-family: 'Times New Roman', Times, serif;">
+                <div class="text-[11px] font-bold leading-tight mb-0.5 truncate">{{ formPegawai.jabatan || 'Jabatan' }}</div>
+                <div style="width: 100%; min-width: 64px; height: 64px; margin: 2px 0 4px 0; position: relative; overflow: visible; border: 1px dashed #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                  <img v-if="formTtdPreview" :src="formTtdPreview" alt="Preview TTD Basah" :style="getTtdPreviewImgStyle()">
+                  <div v-else class="w-full h-full flex items-center justify-center text-[10px] text-slate-400 italic" style="font-family: sans-serif;">Belum ada TTD scan (pakai QR)</div>
+                </div>
+                <div class="text-[11px] leading-tight relative z-10">
+                  <span class="underline font-bold">{{ formPegawai.nama || 'Nama Pegawai' }}</span><br>
+                  <span>NIP. {{ formPegawai.nip || '-' }}</span>
+                </div>
+              </div>
+
+              <!-- Kontrol Upload & Slider -->
+              <div class="sm:col-span-7 space-y-2.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" @click="$refs.singleTtdInput.click()" class="px-3 py-1.5 bg-violet-500/15 hover:bg-violet-600 text-violet-300 hover:text-white border border-violet-500/30 rounded-lg font-semibold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-pen-nib"></i> {{ formTtdPreview ? 'Ganti Scan TTD' : 'Pilih Scan TTD' }}
+                  </button>
+                  <button v-if="formTtdPreview" type="button" @click="removeSingleTtd" class="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/20 rounded-lg font-semibold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-trash-can"></i> Hapus TTD
+                  </button>
+                  <button v-if="formTtdPreview" type="button" @click="resetSingleTtdPosition" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg font-semibold transition text-[11px]">
+                    Reset Posisi
+                  </button>
+                  <input type="file" ref="singleTtdInput" accept="image/png,image/jpeg,image/webp" class="hidden" @change="handleSingleTtdSelect">
+                </div>
+
+                <label class="inline-flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer select-none">
+                  <input type="checkbox" v-model="formTtdRemoveBg" class="rounded border-slate-700 bg-slate-900 text-violet-500 focus:ring-violet-500">
+                  <span>Hapus Background Putih Otomatis (PNG Transparan)</span>
+                </label>
+
+                <div v-if="formTtdPreview" class="space-y-2 pt-1 border-t border-slate-800/80">
+                  <div>
+                    <div class="flex justify-between text-[11px] text-slate-300 mb-0.5">
+                      <span>Ukuran TTD</span>
+                      <span class="font-mono font-bold text-violet-300">{{ formTtdScalePct }}%</span>
+                    </div>
+                    <input type="range" v-model.number="formTtdScalePct" @input="markTtdMetaChanged" min="50" max="200" step="5" class="w-full accent-violet-500 cursor-pointer">
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-[11px] text-slate-300 mb-0.5">
+                      <span>Posisi Vertikal di Atas Nama</span>
+                      <span class="font-mono font-bold text-violet-300">{{ formTtdOffsetYPx }} px</span>
+                    </div>
+                    <input type="range" v-model.number="formTtdOffsetYPx" @input="markTtdMetaChanged" min="-30" max="30" step="1" class="w-full accent-violet-500 cursor-pointer">
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -406,6 +479,87 @@
               <i v-if="isUploadingBulkFoto" class="fa-solid fa-circle-notch fa-spin"></i>
               <i v-else class="fa-solid fa-cloud-arrow-up"></i>
               <span>Simpan Foto Cocok ({{ bulkFotoQueue.filter(x => x.matched && !x.uploaded).length }})</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL UPLOAD TTD BASAH SCAN MASSAL (TAHAP 211 - KHUSUS ADMIN) -->
+    <div v-if="showModalBulkTtd" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[65] flex items-center justify-center p-4">
+      <div class="w-full max-w-3xl glass border border-slate-800 p-6 rounded-3xl shadow-2xl h-[85vh] flex flex-col transition-all">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0">
+          <div>
+            <h3 class="text-lg font-bold text-white"><i class="fa-solid fa-signature text-violet-400 mr-2"></i> Upload TTD Basah Scan Massal (Brankas Privat)</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">Namai file sesuai NIP (mis. <span class="font-mono text-violet-300">197309081998031001.png</span>). Sistem otomatis memotong area kosong &amp; membuat PNG transparan.</p>
+          </div>
+          <button @click="closeBulkTtdModal" type="button" :disabled="isUploadingBulkTtd" class="text-slate-400 hover:text-slate-100 disabled:opacity-40"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 mt-3 shrink-0">
+          <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+            <input type="checkbox" v-model="bulkTtdRemoveBg" class="rounded border-slate-700 bg-slate-900 text-violet-500 focus:ring-violet-500">
+            <span>Hapus Background Putih Otomatis menjadi PNG Transparan</span>
+          </label>
+        </div>
+
+        <div @dragover.prevent="isDraggingBulkTtd = true"
+             @dragleave.prevent="isDraggingBulkTtd = false"
+             @drop.prevent="handleBulkTtdDrop($event)"
+             @click="!isUploadingBulkTtd && $refs.bulkTtdInput.click()"
+             :class="isDraggingBulkTtd ? 'border-violet-400 bg-violet-500/15 ring-2 ring-violet-400/30' : 'border-slate-700 hover:border-violet-500/60 bg-slate-900/50'"
+             class="mt-3 p-5 border-2 border-dashed rounded-2xl text-center cursor-pointer transition shrink-0">
+          <input type="file" ref="bulkTtdInput" multiple accept="image/png,image/jpeg,image/webp" class="hidden" @change="handleBulkTtdFiles($event.target.files)">
+          <i class="fa-solid fa-cloud-arrow-up text-2xl text-violet-400 mb-2"></i>
+          <div class="text-xs font-bold text-slate-200">Seret &amp; Lepas Banyak Scan TTD Pegawai ke Sini, atau Klik untuk Memilih</div>
+          <div class="text-[11px] text-slate-400 mt-1">Mendukung PNG, JPG, WEBP • Disimpan privat ke Brankas Drive (hanya Admin)</div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs mt-4 mb-2 shrink-0">
+          <div class="flex items-center gap-3">
+            <span class="text-slate-400">Total antrean: <strong class="text-slate-200">{{ bulkTtdQueue.length }}</strong></span>
+            <span class="text-emerald-400 font-semibold">Cocok: {{ bulkTtdQueue.filter(x => x.matched).length }}</span>
+            <span v-if="bulkTtdQueue.some(x => !x.matched)" class="text-rose-400 font-semibold">Tidak cocok: {{ bulkTtdQueue.filter(x => !x.matched).length }}</span>
+          </div>
+          <button v-if="bulkTtdQueue.length > 0 && !isUploadingBulkTtd" type="button" @click="bulkTtdQueue = []" class="text-[11px] text-slate-400 hover:text-rose-400 transition">Bersihkan Antrean</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+          <div v-if="isProcessingBulkTtd" class="text-center p-6 text-violet-300 text-xs"><i class="fa-solid fa-circle-notch fa-spin mr-2"></i> Memproses scan tanda tangan...</div>
+          <div v-else-if="bulkTtdQueue.length === 0" class="text-center p-8 text-slate-500 text-xs">Belum ada file TTD dipilih. Pilih satu atau puluhan scan TTD pegawai sekaligus.</div>
+          <div v-for="(item, idx) in bulkTtdQueue" :key="item.fileName + '-' + idx" class="bg-slate-900/60 border border-slate-800 rounded-xl p-2.5 flex items-center gap-3 text-xs">
+            <div class="w-24 h-12 rounded-xl overflow-hidden shrink-0 border border-slate-700 bg-white flex items-center justify-center p-1">
+              <img v-if="item.dataUri" :src="item.dataUri" :alt="item.fileName" class="max-w-full max-h-full object-contain">
+              <i v-else class="fa-solid fa-triangle-exclamation text-rose-500"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold text-slate-200 truncate">{{ item.matched ? item.matched.nama : item.fileName }}</div>
+              <div class="text-[10px] font-mono text-slate-400 mt-0.5 truncate">
+                <span v-if="item.matched" class="text-emerald-400">✓ NIP {{ item.matched.nip }}</span>
+                <span v-else class="text-rose-400">✗ {{ item.error || 'NIP tidak ditemukan di Direktori Pegawai' }}</span>
+                <span v-if="item.sizeKb"> • {{ item.sizeKb }} KB (PNG)</span>
+                <span class="text-slate-500"> • {{ item.fileName }}</span>
+              </div>
+            </div>
+            <span v-if="item.uploaded" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">Tersimpan</span>
+            <button v-else-if="!isUploadingBulkTtd" type="button" @click="removeBulkTtdItem(idx)" class="p-1.5 text-slate-500 hover:text-rose-400 transition" title="Hapus dari antrean"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-800 mt-3 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+          <div v-if="isUploadingBulkTtd" class="w-full sm:w-1/2">
+            <div class="text-[11px] text-violet-300 mb-1">Mengunggah {{ bulkTtdProgress.done }} / {{ bulkTtdProgress.total }} TTD ke Brankas Privat...</div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-violet-500 transition-all" :style="{ width: (bulkTtdProgress.total ? Math.round((bulkTtdProgress.done / bulkTtdProgress.total) * 100) : 0) + '%' }"></div>
+            </div>
+          </div>
+          <div v-else class="text-[11px] text-slate-500">Hanya file berstatus <span class="text-emerald-400 font-semibold">Cocok</span> yang akan disimpan ke Brankas TTD Privat.</div>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" @click="closeBulkTtdModal" :disabled="isUploadingBulkTtd" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs disabled:opacity-40">Tutup</button>
+            <button type="button" @click="submitBulkTtdUpload" :disabled="isUploadingBulkTtd || isProcessingBulkTtd || bulkTtdQueue.filter(x => x.matched && !x.uploaded).length === 0" class="px-4 py-2 bg-violet-600 hover:bg-violet-500 text-white font-bold rounded-xl text-xs shadow-lg flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+              <i v-if="isUploadingBulkTtd" class="fa-solid fa-circle-notch fa-spin"></i>
+              <i v-else class="fa-solid fa-cloud-arrow-up"></i>
+              <span>Simpan TTD Cocok ({{ bulkTtdQueue.filter(x => x.matched && !x.uploaded).length }})</span>
             </button>
           </div>
         </div>

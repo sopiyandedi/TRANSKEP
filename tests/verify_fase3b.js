@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.57'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.57'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.58'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.58'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -6001,6 +6001,209 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'Slot TTD terisi sesudah barcode harus memakai dimensi 64x64px & object-fit: contain yang sama'
     );
     console.log('[PASS] Tahap 210 Penyeragaman Ukuran Kolom TTD Form Cuti (Sebelum & Sesudah Barcode) verified.');
+
+    // =========================================================================
+    // TAHAP 211: BRANKAS TTD BASAH SCAN PEGAWAI (ADMIN-ONLY) & PENEMPELAN FORM CUTI
+    // =========================================================================
+    const apiRouter211 = fs.readFileSync(path.join(repoRoot158, 'api_router.js'), 'utf8');
+    const codeJs211 = fs.readFileSync(path.join(repoRoot158, 'code.js'), 'utf8');
+    const mPeg211 = fs.readFileSync(path.join(repoRoot158, 'pegawai/manajemen_pegawai.js'), 'utf8');
+    const viewPeg211 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/view_pegawai.html'), 'utf8');
+    const pegJs211 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
+    const pegData211 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai_data.js'), 'utf8');
+    const pdfSigner211 = fs.readFileSync(path.join(repoRoot158, 'core/pdf_signer.js'), 'utf8');
+    const persetujuan211 = fs.readFileSync(path.join(repoRoot158, 'permohonan/persetujuan.js'), 'utf8');
+
+    for (const rpcName of ['uploadPegawaiTtd', 'deletePegawaiTtd', 'getPegawaiTtdAdminList', 'getPegawaiTtdPreviewAdmin', 'getCutiAuthorizedSignatures']) {
+      assert.ok(apiRouter211.includes(`${rpcName}: true`), `api_router.js wajib mendaftarkan ${rpcName} di AUTHENTICATED_RPC_METHODS_`);
+    }
+    assert.ok(
+      codeJs211.includes("meta.names.indexOf('Brankas TTD Pegawai TRANSKEP') !== -1"),
+      'code.js canUserAccessDriveFile_ wajib memblokir akses langsung non-admin ke Brankas TTD Pegawai TRANSKEP'
+    );
+
+    // Simulasi VM penuh Brankas TTD di pegawai/manajemen_pegawai.js
+    const adminNip211 = '198001012005011001';
+    const pemohonNip211 = '199002022015012002';
+    const atasanNip211 = '197502021999031002';
+    const pejabatNip211 = '197001011995031001';
+    const intruderNip211 = '199999999999999999';
+
+    let sharingCalled211 = false;
+    const driveFiles211 = {};
+    let fileSeq211 = 1;
+    const vaultFolder211 = {
+      getName: () => 'Brankas TTD Pegawai TRANSKEP',
+      createFile: (blob) => {
+        const fid = 'TTD_FILE_' + (fileSeq211++);
+        const fObj = {
+          _id: fid,
+          _name: blob.getName(),
+          _bytes: blob.getBytes(),
+          _trashed: false,
+          getId: () => fid,
+          getBlob: () => ({ getBytes: () => fObj._bytes }),
+          isTrashed: () => fObj._trashed,
+          setTrashed: (v) => { fObj._trashed = !!v; },
+          setSharing: () => { sharingCalled211 = true; }
+        };
+        driveFiles211[fid] = fObj;
+        return fObj;
+      },
+      setSharing: () => { sharingCalled211 = true; }
+    };
+    const sheets211 = {
+      cuti_log: [
+        ['ID', 'TGL', 'NIP', 'JENIS', 'MULAI', 'SELESAI', 'ALASAN', 'STATUS', 'CATATAN', 'ATASAN_NIP', 'PEJABAT_NIP', 'DURASI', 'CAT_PEJ', 'STATUS_ATASAN', 'STATUS_PEJABAT'],
+        ['CT-211-PENDING', '07/12/2026', pemohonNip211, 'Tahunan', '2026-12-10', '2026-12-11', 'Urusan Keluarga', 'Menunggu', '', atasanNip211, pejabatNip211, '2', '', 'Menunggu', 'Menunggu'],
+        ['CT-211-ACC', '07/12/2026', pemohonNip211, 'Tahunan', '2026-12-10', '2026-12-11', 'Urusan Keluarga', 'Disetujui', '', atasanNip211, pejabatNip211, '2', '', 'Disetujui', 'Disetujui'],
+        ['CT-211-TOLAK', '07/12/2026', pemohonNip211, 'Tahunan', '2026-12-10', '2026-12-11', 'Urusan Keluarga', 'Ditolak', '', atasanNip211, pejabatNip211, '2', '', 'Tidak Disetujui', 'Menunggu']
+      ]
+    };
+    function makeSheetMock211(name) {
+      return {
+        getName: () => name,
+        hideSheet: () => {},
+        appendRow: (row) => { sheets211[name].push(row.slice()); },
+        getLastRow: () => sheets211[name].length,
+        getRange: (r, c, nr, nc) => ({
+          setFontWeight: () => {},
+          setNumberFormat: () => {},
+          setValues: (vals) => {
+            for (let ri = 0; ri < vals.length; ri++) {
+              const targetRow = sheets211[name][r - 1 + ri] || [];
+              for (let ci = 0; ci < vals[ri].length; ci++) targetRow[c - 1 + ci] = vals[ri][ci];
+              sheets211[name][r - 1 + ri] = targetRow;
+            }
+          },
+          setValue: (v) => { sheets211[name][r - 1][c - 1] = v; }
+        }),
+        getDataRange: () => ({ getDisplayValues: () => sheets211[name].map(r => r.slice()) }),
+        deleteRow: (rowIdx) => { sheets211[name].splice(rowIdx - 1, 1); }
+      };
+    }
+    const dbMock211 = {
+      getSheetByName: (name) => (sheets211[name] ? makeSheetMock211(name) : null),
+      insertSheet: (name) => { sheets211[name] = []; return makeSheetMock211(name); }
+    };
+    const mPegCtx211 = vm.createContext({
+      console, Date, Math, Array, Object, String, Number, Boolean, JSON, Error, RegExp, parseInt, isNaN,
+      SpreadsheetApp: { flush: () => {} },
+      DriveApp: {
+        getFoldersByName: (n) => (n === 'Brankas TTD Pegawai TRANSKEP' && Object.keys(driveFiles211).length > 0
+          ? { hasNext: () => true, next: () => vaultFolder211 }
+          : { hasNext: () => false }),
+        createFolder: () => vaultFolder211,
+        getFileById: (fid) => driveFiles211[fid] || null
+      },
+      Utilities: {
+        base64Decode: (b64) => Buffer.from(b64, 'base64'),
+        base64Encode: (buf) => Buffer.from(buf).toString('base64'),
+        newBlob: (bytes, mime, name) => ({ getBytes: () => bytes, getContentType: () => mime, getName: () => name })
+      },
+      getDB: () => dbMock211,
+      cekOtorisasiAdmin: (nip, tok) => nip === adminNip211 && tok === 'TOK_ADMIN',
+      resolveCallerSession_: (nip, tok) => {
+        if (tok === 'TOK_ADMIN' && nip === adminNip211) return { nip: adminNip211, role: 'Admin' };
+        if (tok === 'TOK_USER' && nip === pemohonNip211) return { nip: pemohonNip211, role: 'Pegawai' };
+        if (tok === 'TOK_INTRUDER' && nip === intruderNip211) return { nip: intruderNip211, role: 'Pegawai' };
+        return null;
+      },
+      isAdminRole_: (role) => String(role || '').toLowerCase() === 'admin',
+      readCutiSheetDecrypted_: (sh) => sh.getDataRange().getDisplayValues(),
+      encryptField_: (v) => 'ENC:' + String(v),
+      decryptField_: (v) => String(v || '').startsWith('ENC:') ? String(v).slice(4) : String(v || ''),
+      sanitizeRowArray: (r) => r,
+      logAuditEventServer_: () => {}
+    });
+    vm.runInContext(mPeg211, mPegCtx211);
+
+    const samplePngUri211 = 'data:image/png;base64,' + Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4]).toString('base64');
+    // 1. Non-admin wajib ditolak
+    const nonAdmUp211 = mPegCtx211.uploadPegawaiTtd({ nip: pemohonNip211, sigDataUri: samplePngUri211 }, pemohonNip211, 'TOK_USER');
+    const nonAdmList211 = mPegCtx211.getPegawaiTtdAdminList(pemohonNip211, 'TOK_USER');
+    const nonAdmPrev211 = mPegCtx211.getPegawaiTtdPreviewAdmin(pemohonNip211, pemohonNip211, 'TOK_USER');
+    const nonAdmDel211 = mPegCtx211.deletePegawaiTtd(pemohonNip211, pemohonNip211, 'TOK_USER');
+    assert.ok(
+      nonAdmUp211.status === 'error' && nonAdmList211.status === 'error' &&
+      nonAdmPrev211.status === 'error' && nonAdmDel211.status === 'error',
+      'Upload, list, preview & hapus brankas TTD wajib ditolak untuk selain Admin'
+    );
+
+    // 2. Admin unggah TTD untuk Pemohon, Atasan & Pejabat tanpa setSharing
+    const upPemohon211 = mPegCtx211.uploadPegawaiTtd({ nip: pemohonNip211, sigDataUri: samplePngUri211, scale_pct: 100, offset_y_px: -8 }, adminNip211, 'TOK_ADMIN');
+    const upAtasan211 = mPegCtx211.uploadPegawaiTtd({ nip: atasanNip211, sigDataUri: samplePngUri211, scale_pct: 110, offset_y_px: -10 }, adminNip211, 'TOK_ADMIN');
+    const upPejabat211 = mPegCtx211.uploadPegawaiTtd({ nip: pejabatNip211, sigDataUri: samplePngUri211, scale_pct: 120, offset_y_px: -6 }, adminNip211, 'TOK_ADMIN');
+    assert.strictEqual(upPemohon211.status, 'success');
+    assert.strictEqual(upAtasan211.status, 'success');
+    assert.strictEqual(upPejabat211.status, 'success');
+    assert.strictEqual(sharingCalled211, false, 'Brankas TTD Drive dilarang memanggil setSharing / public sharing');
+
+    // Update skala & offset tanpa re-upload gambar
+    const updScale211 = mPegCtx211.uploadPegawaiTtd({ nip: pemohonNip211, sigDataUri: '', scale_pct: 125, offset_y_px: -12 }, adminNip211, 'TOK_ADMIN');
+    assert.ok(updScale211.status === 'success' && updScale211.scale_pct === 125 && updScale211.offset_y_px === -12);
+
+    const admListRes211 = mPegCtx211.getPegawaiTtdAdminList(adminNip211, 'TOK_ADMIN');
+    assert.ok(admListRes211.status === 'success' && admListRes211.items[pemohonNip211].has_ttd === true && !admListRes211.items[pemohonNip211].fileId && !admListRes211.items[pemohonNip211].dataUri,
+      'getPegawaiTtdAdminList hanya mengirim status/skala tanpa fileId atau byte gambar');
+
+    const admPrevRes211 = mPegCtx211.getPegawaiTtdPreviewAdmin(pemohonNip211, adminNip211, 'TOK_ADMIN');
+    assert.ok(admPrevRes211.status === 'success' && admPrevRes211.dataUri === samplePngUri211 && admPrevRes211.scale_pct === 125 && admPrevRes211.offset_y_px === -12);
+
+    // 3. Anti-IDOR & Approval Gate pada getCutiAuthorizedSignatures
+    const idorSig211 = mPegCtx211.getCutiAuthorizedSignatures('CT-211-ACC', intruderNip211, 'TOK_INTRUDER');
+    assert.strictEqual(idorSig211.status, 'error', 'Pihak ketiga tidak terkait wajib ditolak mengakses TTD cuti');
+
+    const pendSig211 = mPegCtx211.getCutiAuthorizedSignatures('CT-211-PENDING', pemohonNip211, 'TOK_USER');
+    assert.ok(
+      pendSig211.status === 'success' &&
+      pendSig211.signatures.pemohon && pendSig211.signatures.pemohon.dataUri === samplePngUri211 &&
+      pendSig211.signatures.atasan === null &&
+      pendSig211.signatures.pejabat === null,
+      'TTD Atasan & Pejabat wajib null sebelum status Disetujui'
+    );
+
+    const rejSig211 = mPegCtx211.getCutiAuthorizedSignatures('CT-211-TOLAK', pemohonNip211, 'TOK_USER');
+    assert.ok(rejSig211.status === 'success' && rejSig211.signatures.atasan === null, 'Status "Tidak Disetujui" tidak boleh membocorkan TTD Atasan');
+
+    const accSig211 = mPegCtx211.getCutiAuthorizedSignatures('CT-211-ACC', pemohonNip211, 'TOK_USER');
+    assert.ok(
+      accSig211.status === 'success' &&
+      accSig211.signatures.pemohon.dataUri === samplePngUri211 &&
+      accSig211.signatures.atasan.dataUri === samplePngUri211 &&
+      accSig211.signatures.pejabat.dataUri === samplePngUri211,
+      'TTD Atasan & Pejabat hanya dikirim sesudah status Disetujui'
+    );
+
+    // 4. Slot TTD basah di cetak_cuti.js menjaga tinggi 64px & posisi di atas nama
+    const wetSlot211 = cutiWin210.buildCutiTtdSlotHtml(samplePngUri211, 'TTD Pejabat', { isWetSignature: true, scale_pct: 125, offset_y_px: -12 });
+    assert.ok(
+      wetSlot211.includes('cuti-ttd-slot-wet') &&
+      wetSlot211.includes('height: 64px; margin: 2px 0 4px 0; position: relative; overflow: visible;') &&
+      wetSlot211.includes('cuti-ttd-wet-img') &&
+      wetSlot211.includes('bottom: -12px; height: 95px;'),
+      'Slot TTD basah cetak_cuti.js wajib menjaga tinggi kolom 64px serta skala & posisi vertikal presisi di atas nama'
+    );
+
+    // 5. Paraf Petugas Cuti tetap QR di ke-3 engine & UI Admin TTD terpasang rapi
+    assert.ok(
+      cutiJs210.includes('Sudah diparaf oleh Petugas Cuti PA Indramayu') &&
+      pdfSigner211.includes('Sudah diparaf oleh Petugas Cuti PA Indramayu') &&
+      pdfSigner211.includes('fetchAuthorizedCutiSignatures') &&
+      persetujuan211.includes('Sudah diparaf oleh Petugas Cuti PA Indramayu') &&
+      persetujuan211.includes('getPegawaiTtdDataUriServer_'),
+      'Paraf Petugas Cuti wajib tetap QR sementara 3 engine cetak/PDF cuti membaca TTD basah scan'
+    );
+    assert.ok(
+      viewPeg211.includes('openBulkTtdModal') &&
+      viewPeg211.includes('formTtdScalePct') &&
+      viewPeg211.includes('formTtdOffsetYPx') &&
+      pegJs211.includes('processWetSignatureFile') &&
+      pegData211.includes('uploadPegawaiTtd') &&
+      pegData211.includes('getTtdPreviewAdmin'),
+      'UI & DataService Manajemen Pegawai wajib memiliki kontrol upload & slider TTD basah Admin-only'
+    );
+    console.log('[PASS] Tahap 211 Brankas TTD Basah Scan Pegawai (Admin-Only) & Penempelan Otomatis Form Cuti verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

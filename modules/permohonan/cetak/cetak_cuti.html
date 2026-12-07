@@ -100,6 +100,26 @@
       max-height: 100%;
       object-fit: contain;
     }
+    .cuti-ttd-slot-wet {
+      width: 100%;
+      min-width: 64px;
+      height: 64px;
+      margin: 2px 0 4px 0;
+      position: relative;
+      overflow: visible;
+      box-sizing: border-box;
+      flex-shrink: 0;
+    }
+    .cuti-ttd-slot-wet img.cuti-ttd-wet-img {
+      position: absolute;
+      left: 0;
+      object-fit: contain;
+      object-position: left bottom;
+      pointer-events: none;
+      max-width: none;
+      max-height: none;
+      z-index: 2;
+    }
   </style>
 
   <!-- =========================================================================
@@ -304,7 +324,7 @@
               Hormat Saya,
             </div>
             {{qrPegawaiImg}} 
-            <div style="text-align: left; font-size: 10pt !important; line-height: 1.2; font-family: 'Times New Roman', Times, serif;">
+            <div style="text-align: left; font-size: 10pt !important; line-height: 1.2; font-family: 'Times New Roman', Times, serif; position: relative; z-index: 1;">
               <span style="text-decoration: underline; font-weight: bold;">{{pns_nama}}</span><br>
               NIP. {{pns_nip}}
             </div>
