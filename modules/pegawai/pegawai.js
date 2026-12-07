@@ -33,6 +33,22 @@
           formAvatarHeight: 328,
           formAvatarRemoved: false,
           formAvatarChanged: false,
+          ttdStatusMap: {},
+          formTtdPreview: "",
+          formTtdScalePct: 100,
+          formTtdOffsetYPx: -8,
+          formTtdRemoveBg: true,
+          formTtdChanged: false,
+          formTtdRemoved: false,
+          formTtdMetaChanged: false,
+          formTtdLoading: false,
+          showModalBulkTtd: false,
+          bulkTtdQueue: [],
+          bulkTtdRemoveBg: true,
+          isProcessingBulkTtd: false,
+          isUploadingBulkTtd: false,
+          bulkTtdProgress: { done: 0, total: 0 },
+          isDraggingBulkTtd: false,
           hierarkiJabatan: [
             "Ketua", "Wakil Ketua", "Hakim Utama Muda", "Panitera", "Sekretaris",
             "Panitera Muda Gugatan", "Panitera Muda Permohonan", "Panitera Muda Hukum",
@@ -168,6 +184,14 @@
           this.formAvatarRemoved = false;
           this.formAvatarWidth = 240;
           this.formAvatarHeight = 328;
+          this.formTtdPreview = "";
+          this.formTtdScalePct = 100;
+          this.formTtdOffsetYPx = -8;
+          this.formTtdRemoveBg = true;
+          this.formTtdChanged = false;
+          this.formTtdRemoved = false;
+          this.formTtdMetaChanged = false;
+          this.formTtdLoading = false;
           if (mode === 'edit' && user) {
             this.formPegawai = { ...user, originalNip: user.nip };
             if (this.formPegawai.pass && String(this.formPegawai.pass).startsWith('SHA256$')) {
@@ -177,6 +201,7 @@
             this.formPegawai.tmt_kgb = this.parseDateToHTML5(user.tmt_kgb);
             this.formPegawai.tmt_knp = this.parseDateToHTML5(user.tmt_knp);
             this.formAvatarPreview = this.getUserAvatarUri(user.nip);
+            this.loadSingleTtdPreviewForEdit(user.nip);
           } else {
             this.formPegawai = this.getEmptyForm();
             this.formAvatarPreview = "";
@@ -194,6 +219,12 @@
           const avatarChanged = this.formAvatarChanged;
           const avatarRemoved = this.formAvatarRemoved;
           const avatarUri = this.formAvatarPreview;
+          const ttdChanged = this.formTtdChanged;
+          const ttdRemoved = this.formTtdRemoved;
+          const ttdMetaChanged = this.formTtdMetaChanged;
+          const ttdUri = this.formTtdPreview;
+          const ttdScalePct = this.formTtdScalePct;
+          const ttdOffsetYPx = this.formTtdOffsetYPx;
           const targetNipClean = String(this.formPegawai.nip || '').replace(/[^0-9]/g, '');
 
           this.isSubmittingPegawai = true;
@@ -215,17 +246,52 @@
             if (!res || res.status !== 'success') {
               this.usersList = backupUsers;
               if(window.showNotify) window.showNotify("Gagal Menyimpan", (res ? res.message : "Gagal menyimpan data.") + " (Data dikembalikan)", "error");
-            } else if ((avatarChanged || avatarRemoved) && targetNipClean && window.TranskepFirebase) {
-              if (avatarRemoved && typeof window.TranskepFirebase.deleteUserAvatarFromFirestore === 'function') {
-                await window.TranskepFirebase.deleteUserAvatarFromFirestore(targetNipClean);
-                const nextMap = { ...this.avatarsMap };
-                delete nextMap[targetNipClean];
-                this.avatarsMap = nextMap;
-                if (typeof window.setCachedUserAvatar === 'function') window.setCachedUserAvatar(targetNipClean, '');
-              } else if (avatarChanged && avatarUri && typeof window.TranskepFirebase.saveUserAvatarToFirestore === 'function') {
-                await window.TranskepFirebase.saveUserAvatarToFirestore(targetNipClean, avatarUri, { mime_type: 'image/jpeg', size_bytes: avatarUri.length, width: this.formAvatarWidth || 240, height: this.formAvatarHeight || 328 });
-                this.avatarsMap = { ...this.avatarsMap, [targetNipClean]: { nip: targetNipClean, photo_data_uri: avatarUri } };
-                if (typeof window.setCachedUserAvatar === 'function') window.setCachedUserAvatar(targetNipClean, avatarUri);
+            } else {
+              if ((avatarChanged || avatarRemoved) && targetNipClean && window.TranskepFirebase) {
+                if (avatarRemoved && typeof window.TranskepFirebase.deleteUserAvatarFromFirestore === 'function') {
+                  await window.TranskepFirebase.deleteUserAvatarFromFirestore(targetNipClean);
+                  const nextMap = { ...this.avatarsMap };
+                  delete nextMap[targetNipClean];
+                  this.avatarsMap = nextMap;
+                  if (typeof window.setCachedUserAvatar === 'function') window.setCachedUserAvatar(targetNipClean, '');
+                } else if (avatarChanged && avatarUri && typeof window.TranskepFirebase.saveUserAvatarToFirestore === 'function') {
+                  await window.TranskepFirebase.saveUserAvatarToFirestore(targetNipClean, avatarUri, { mime_type: 'image/jpeg', size_bytes: avatarUri.length, width: this.formAvatarWidth || 240, height: this.formAvatarHeight || 328 });
+                  this.avatarsMap = { ...this.avatarsMap, [targetNipClean]: { nip: targetNipClean, photo_data_uri: avatarUri } };
+                  if (typeof window.setCachedUserAvatar === 'function') window.setCachedUserAvatar(targetNipClean, avatarUri);
+                }
+              }
+
+              if ((ttdRemoved || ttdChanged || ttdMetaChanged) && targetNipClean && window.PegawaiDataService) {
+                if (ttdRemoved && typeof window.PegawaiDataService.deletePegawaiTtd === 'function') {
+                  const resDelTtd = await window.PegawaiDataService.deletePegawaiTtd(targetNipClean, adminNip, token);
+                  if (resDelTtd && resDelTtd.status === 'success') {
+                    const nextTtd = { ...this.ttdStatusMap };
+                    delete nextTtd[targetNipClean];
+                    this.ttdStatusMap = nextTtd;
+                  } else if (window.showNotify) {
+                    window.showNotify('Gagal Hapus TTD', (resDelTtd && resDelTtd.message) || 'Gagal menghapus TTD dari brankas.', 'error');
+                  }
+                } else if ((ttdChanged || ttdMetaChanged) && typeof window.PegawaiDataService.uploadPegawaiTtd === 'function') {
+                  const resUpTtd = await window.PegawaiDataService.uploadPegawaiTtd({
+                    nip: targetNipClean,
+                    sigDataUri: ttdChanged ? ttdUri : '',
+                    scale_pct: ttdScalePct,
+                    offset_y_px: ttdOffsetYPx
+                  }, adminNip, token);
+                  if (resUpTtd && resUpTtd.status === 'success') {
+                    this.ttdStatusMap = {
+                      ...this.ttdStatusMap,
+                      [targetNipClean]: {
+                        has_ttd: true,
+                        scale_pct: resUpTtd.scale_pct || ttdScalePct,
+                        offset_y_px: resUpTtd.offset_y_px !== undefined ? resUpTtd.offset_y_px : ttdOffsetYPx,
+                        updated_at: resUpTtd.updated_at || new Date().toISOString()
+                      }
+                    };
+                  } else if (window.showNotify) {
+                    window.showNotify('Gagal Simpan TTD', (resUpTtd && resUpTtd.message) || 'Gagal menyimpan TTD ke brankas privat.', 'error');
+                  }
+                }
               }
             }
           } catch (err) {
@@ -594,12 +660,304 @@
           } finally {
             this.isUploadingBulkFoto = false;
           }
+        },
+        cleanNipKey(nip) {
+          return String(nip || '').replace(/[^0-9]/g, '');
+        },
+        hasUserTtd(nip) {
+          const clean = this.cleanNipKey(nip);
+          return Boolean(clean && this.ttdStatusMap && this.ttdStatusMap[clean] && this.ttdStatusMap[clean].has_ttd);
+        },
+        markTtdMetaChanged() {
+          if (this.formTtdPreview) {
+            this.formTtdMetaChanged = true;
+          }
+        },
+        resetSingleTtdPosition() {
+          this.formTtdScalePct = 100;
+          this.formTtdOffsetYPx = -8;
+          this.markTtdMetaChanged();
+        },
+        getTtdPreviewImgStyle() {
+          const scale = Math.max(50, Math.min(200, Number(this.formTtdScalePct) || 100));
+          const offsetY = Math.max(-30, Math.min(30, Number(this.formTtdOffsetYPx) !== undefined && !isNaN(Number(this.formTtdOffsetYPx)) ? Number(this.formTtdOffsetYPx) : -8));
+          const imgH = Math.round(76 * scale / 100);
+          const maxW = Math.round(185 * Math.max(1, scale / 100));
+          return {
+            position: 'absolute',
+            left: '0px',
+            bottom: `${offsetY}px`,
+            height: `${imgH}px`,
+            width: 'auto',
+            maxWidth: `${maxW}px`,
+            objectFit: 'contain',
+            objectPosition: 'left bottom',
+            pointerEvents: 'none',
+            zIndex: 2
+          };
+        },
+        async loadTtdStatusFromServer() {
+          const role = String((this.currentUser && this.currentUser.role) || '').trim().toLowerCase();
+          if (role !== 'admin') return;
+          if (!window.PegawaiDataService || typeof window.PegawaiDataService.getTtdAdminList !== 'function') return;
+          const token = localStorage.getItem('transkep_session_token');
+          const adminNip = (this.currentUser && this.currentUser.nip) || localStorage.getItem('transkep_active_nip');
+          if (!adminNip || !token) return;
+          try {
+            const res = await window.PegawaiDataService.getTtdAdminList(adminNip, token);
+            if (res && res.status === 'success' && res.items && typeof res.items === 'object') {
+              this.ttdStatusMap = res.items;
+            }
+          } catch (err) {
+            console.warn('[Pegawai] Gagal memuat daftar status TTD brankas:', err);
+          }
+        },
+        async loadSingleTtdPreviewForEdit(nip) {
+          const clean = this.cleanNipKey(nip);
+          if (!clean || !this.hasUserTtd(clean)) return;
+          if (!window.PegawaiDataService || typeof window.PegawaiDataService.getTtdPreviewAdmin !== 'function') return;
+          const token = localStorage.getItem('transkep_session_token');
+          const adminNip = (this.currentUser && this.currentUser.nip) || localStorage.getItem('transkep_active_nip');
+          if (!adminNip || !token) return;
+          this.formTtdLoading = true;
+          try {
+            const res = await window.PegawaiDataService.getTtdPreviewAdmin(clean, adminNip, token);
+            if (res && res.status === 'success' && res.has_ttd && res.dataUri) {
+              this.formTtdPreview = res.dataUri;
+              this.formTtdScalePct = Number(res.scale_pct) || 100;
+              this.formTtdOffsetYPx = (res.offset_y_px !== undefined && !isNaN(Number(res.offset_y_px))) ? Number(res.offset_y_px) : -8;
+            }
+          } catch (err) {
+            console.warn('[Pegawai] Gagal memuat pratinjau TTD brankas:', err);
+          } finally {
+            this.formTtdLoading = false;
+          }
+        },
+        processWetSignatureFile(file, removeWhiteBg = true) {
+          return new Promise((resolve, reject) => {
+            if (!file || (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type || '') && !/\.(jpe?g|png|webp)$/i.test(file.name || ''))) {
+              return reject(new Error('Format file TTD bukan gambar PNG/JPG/WEBP.'));
+            }
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error('Gagal membaca file gambar TTD.'));
+            reader.onload = (ev) => {
+              const img = new Image();
+              img.onerror = () => reject(new Error('Gambar TTD tidak valid atau rusak.'));
+              img.onload = () => {
+                const maxW = 720;
+                const maxH = 320;
+                const natW = Math.max(1, img.naturalWidth || img.width);
+                const natH = Math.max(1, img.naturalHeight || img.height);
+                const scale = Math.min(1, maxW / natW, maxH / natH);
+                const w = Math.max(1, Math.round(natW * scale));
+                const h = Math.max(1, Math.round(natH * scale));
+
+                const srcCanvas = document.createElement('canvas');
+                srcCanvas.width = w;
+                srcCanvas.height = h;
+                const sCtx = srcCanvas.getContext('2d');
+                sCtx.clearRect(0, 0, w, h);
+                sCtx.drawImage(img, 0, 0, w, h);
+
+                const imgData = sCtx.getImageData(0, 0, w, h);
+                const data = imgData.data;
+
+                if (removeWhiteBg) {
+                  for (let i = 0; i < data.length; i += 4) {
+                    const r = data[i];
+                    const g = data[i + 1];
+                    const b = data[i + 2];
+                    const a = data[i + 3];
+                    if (a === 0) continue;
+                    const maxC = Math.max(r, g, b);
+                    const minC = Math.min(r, g, b);
+                    const lum = (r + g + b) / 3;
+                    const sat = maxC - minC;
+                    if (sat < 42 && lum >= 225) {
+                      data[i + 3] = 0;
+                    } else if (sat < 42 && lum > 185) {
+                      data[i + 3] = Math.round(a * ((225 - lum) / 40));
+                    }
+                  }
+                  sCtx.putImageData(imgData, 0, 0);
+                }
+
+                // Auto-crop bounding box piksel tinta non-transparan + padding 6px
+                let minX = w, minY = h, maxX = -1, maxY = -1;
+                for (let y = 0; y < h; y++) {
+                  for (let x = 0; x < w; x++) {
+                    const alpha = data[((y * w + x) * 4) + 3];
+                    if (alpha > 8) {
+                      if (x < minX) minX = x;
+                      if (x > maxX) maxX = x;
+                      if (y < minY) minY = y;
+                      if (y > maxY) maxY = y;
+                    }
+                  }
+                }
+
+                let cropX = 0, cropY = 0, cropW = w, cropH = h;
+                if (maxX >= minX && maxY >= minY) {
+                  const pad = 6;
+                  cropX = Math.max(0, minX - pad);
+                  cropY = Math.max(0, minY - pad);
+                  cropW = Math.min(w - cropX, (maxX - minX + 1) + pad * 2);
+                  cropH = Math.min(h - cropY, (maxY - minY + 1) + pad * 2);
+                }
+
+                const outCanvas = document.createElement('canvas');
+                outCanvas.width = Math.max(1, cropW);
+                outCanvas.height = Math.max(1, cropH);
+                const oCtx = outCanvas.getContext('2d');
+                oCtx.clearRect(0, 0, outCanvas.width, outCanvas.height);
+                oCtx.drawImage(srcCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+                const outUri = outCanvas.toDataURL('image/png');
+                const byteEstimate = Math.round((outUri.split(',')[1] || '').length * 0.75);
+                resolve({
+                  dataUri: outUri,
+                  width: outCanvas.width,
+                  height: outCanvas.height,
+                  sizeBytes: byteEstimate,
+                  sizeKb: Math.max(1, Math.round(byteEstimate / 1024))
+                });
+              };
+              img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+          });
+        },
+        async handleSingleTtdSelect(ev) {
+          const file = ev && ev.target && ev.target.files && ev.target.files[0];
+          if (!file) return;
+          try {
+            const res = await this.processWetSignatureFile(file, this.formTtdRemoveBg);
+            this.formTtdPreview = res.dataUri;
+            this.formTtdChanged = true;
+            this.formTtdRemoved = false;
+            this.formTtdMetaChanged = true;
+          } catch (err) {
+            if (window.showNotify) window.showNotify('File TTD Tidak Valid', err.message || 'Gagal memproses gambar TTD.', 'error');
+          } finally {
+            if (ev && ev.target) ev.target.value = '';
+          }
+        },
+        removeSingleTtd() {
+          this.formTtdPreview = '';
+          this.formTtdRemoved = true;
+          this.formTtdChanged = false;
+          this.formTtdMetaChanged = false;
+        },
+        openBulkTtdModal() {
+          this.bulkTtdQueue = [];
+          this.isDraggingBulkTtd = false;
+          this.showModalBulkTtd = true;
+        },
+        closeBulkTtdModal() {
+          if (this.isUploadingBulkTtd) return;
+          this.showModalBulkTtd = false;
+        },
+        handleBulkTtdDrop(ev) {
+          this.isDraggingBulkTtd = false;
+          const files = ev && ev.dataTransfer && ev.dataTransfer.files ? ev.dataTransfer.files : [];
+          this.handleBulkTtdFiles(files);
+        },
+        async handleBulkTtdFiles(files) {
+          const arr = Array.prototype.slice.call(files || []);
+          if (arr.length === 0) return;
+          this.isProcessingBulkTtd = true;
+          try {
+            for (const f of arr) {
+              const matchInfo = this.extractNipAndMatchUser(f.name);
+              try {
+                const processed = await this.processWetSignatureFile(f, this.bulkTtdRemoveBg);
+                this.bulkTtdQueue.push({
+                  fileName: f.name,
+                  nip: matchInfo.nip,
+                  matched: matchInfo.matched,
+                  dataUri: processed.dataUri,
+                  sizeBytes: processed.sizeBytes,
+                  sizeKb: processed.sizeKb,
+                  width: processed.width,
+                  height: processed.height,
+                  uploaded: false,
+                  error: matchInfo.matched ? '' : (matchInfo.nip ? `NIP ${matchInfo.nip} tidak ditemukan` : 'Nama file tidak mengandung NIP')
+                });
+              } catch (errProc) {
+                this.bulkTtdQueue.push({
+                  fileName: f.name,
+                  nip: matchInfo.nip,
+                  matched: null,
+                  dataUri: '',
+                  sizeBytes: 0,
+                  sizeKb: 0,
+                  uploaded: false,
+                  error: errProc.message || 'File TTD rusak / tidak valid'
+                });
+              }
+            }
+          } finally {
+            this.isProcessingBulkTtd = false;
+            if (this.$refs && this.$refs.bulkTtdInput) this.$refs.bulkTtdInput.value = '';
+          }
+        },
+        removeBulkTtdItem(idx) {
+          this.bulkTtdQueue.splice(idx, 1);
+        },
+        async submitBulkTtdUpload() {
+          if (this.isUploadingBulkTtd) return;
+          if (!window.PegawaiDataService || typeof window.PegawaiDataService.uploadPegawaiTtd !== 'function') {
+            if (window.showNotify) window.showNotify('Error', 'Layanan upload TTD belum siap.', 'error');
+            return;
+          }
+          const targets = this.bulkTtdQueue.filter(item => item.matched && item.dataUri && !item.uploaded);
+          if (targets.length === 0) return;
+          const token = localStorage.getItem('transkep_session_token');
+          const adminNip = (this.currentUser && this.currentUser.nip) || localStorage.getItem('transkep_active_nip');
+          this.isUploadingBulkTtd = true;
+          this.bulkTtdProgress = { done: 0, total: targets.length };
+          let okCount = 0;
+          try {
+            for (const item of targets) {
+              const cleanNip = this.cleanNipKey(item.matched.nip);
+              const existingMeta = (this.ttdStatusMap && this.ttdStatusMap[cleanNip]) || {};
+              const resUp = await window.PegawaiDataService.uploadPegawaiTtd({
+                nip: cleanNip,
+                sigDataUri: item.dataUri,
+                scale_pct: existingMeta.scale_pct || 100,
+                offset_y_px: (existingMeta.offset_y_px !== undefined && !isNaN(Number(existingMeta.offset_y_px))) ? Number(existingMeta.offset_y_px) : -8
+              }, adminNip, token);
+              if (resUp && resUp.status === 'success') {
+                item.uploaded = true;
+                this.ttdStatusMap = {
+                  ...this.ttdStatusMap,
+                  [cleanNip]: {
+                    has_ttd: true,
+                    scale_pct: resUp.scale_pct || 100,
+                    offset_y_px: resUp.offset_y_px !== undefined ? resUp.offset_y_px : -8,
+                    updated_at: resUp.updated_at || new Date().toISOString()
+                  }
+                };
+                okCount++;
+                this.bulkTtdProgress.done = okCount;
+              } else {
+                item.error = (resUp && resUp.message) || 'Gagal menyimpan TTD';
+                item.matched = null;
+              }
+            }
+            if (window.showNotify) window.showNotify('Upload TTD Selesai', `${okCount} scan TTD basah berhasil disimpan ke Brankas Privat Drive.`, 'success');
+          } catch (err) {
+            if (window.showNotify) window.showNotify('Sebagian Gagal', `Tersimpan ${okCount}/${targets.length} TTD. Error: ${err && err.message ? err.message : err}`, 'error');
+          } finally {
+            this.isUploadingBulkTtd = false;
+          }
         }
       },
       mounted() {
         setTimeout(() => {
           this.fetchResetQueue();
           this.loadAvatarsFromFirestore();
+          this.loadTtdStatusFromServer();
         }, 1500);
       }
     }).mount('#vue-manajemen-pegawai');

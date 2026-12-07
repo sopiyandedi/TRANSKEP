@@ -1,10 +1,10 @@
 // =========================================================================
 // FILE: sw.js (TRANSKEP Progressive Web App Service Worker)
 // DESKRIPSI: Offline Asset Caching, Fast Load & Network Pass-Through
-// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.57 - Tahap 210: Penyeragaman Ukuran Kolom Tanda Tangan Form Cuti (Sebelum & Sesudah Barcode))
+// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.58 - Tahap 211: Brankas TTD Basah Scan Pegawai (Admin-Only) + Penempelan Otomatis & Slider Posisi di Form Cuti)
 // =========================================================================
 
-const CACHE_NAME = 'transkep-v3.9.57';
+const CACHE_NAME = 'transkep-v3.9.58';
 
 // Daftar aset inti yang di-cache saat Service Worker dipasang (Install)
 const PRECACHE_ASSETS = [

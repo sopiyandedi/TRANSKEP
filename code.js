@@ -3196,6 +3196,10 @@ function canUserAccessDriveFile_(file, fileId, callerSess, ss) {
 
   // 2. Cek folder brankas/arsip & dokumen PDF terbitan
   const meta = collectDriveAncestorMeta_(file, 5);
+  // Brankas TTD Basah Pegawai bersifat rahasia mutlak (non-admin dilarang via getDriveFileBlob)
+  if (meta.names.indexOf('Brankas TTD Pegawai TRANSKEP') !== -1) {
+    return false;
+  }
   const publicInternalFolders = ['TRANSKEP SK', 'TRANSKEP SOP', 'Arsip SK TRANSKEP', 'Arsip SOP TRANSKEP', 'Arsip Dokumen Jobdes TRANSKEP', 'Arsip Foto Rapat TRANSKEP'];
   for (let i = 0; i < publicInternalFolders.length; i++) {
     if (meta.names.indexOf(publicInternalFolders[i]) !== -1) return true;
