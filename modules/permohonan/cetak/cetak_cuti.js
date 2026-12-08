@@ -79,7 +79,7 @@
                   settled = true;
                   resolve({});
               }
-          }, 6000);
+          }, 20000);
           try {
               google.script.run
                   .withSuccessHandler(function(res) {
