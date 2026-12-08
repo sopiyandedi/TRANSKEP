@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.62'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.62'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.63'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.63'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -6557,6 +6557,72 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'Popup Tambah/Perbarui Pegawai wajib memakai tata letak lebar max-w-6xl 2-kolom (lg:col-span-5 & lg:col-span-7), ringkas 5 jenis cuti sebaris (sm:grid-cols-5), dan footer aksi pinned (Batal & Simpan)'
     );
     console.log('[PASS] Tahap 214 Layout Lebar 2-Kolom Anti-Scroll Popup Tambah & Perbarui Pegawai verified.');
+
+    // =========================================================================
+    // TAHAP 215: PERSISTENSI, AUTO-RELOAD, & SINKRONISASI UPLOAD BRANKAS TTD BASAH
+    // =========================================================================
+    const pegJs215 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
+    const coreJs215 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
+    const mPeg215 = fs.readFileSync(path.join(repoRoot158, 'pegawai/manajemen_pegawai.js'), 'utf8');
+    const viewPeg215 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/view_pegawai.html'), 'utf8');
+
+    // 1. Frontend pegawai.js harus memantau currentUser secara reaktif, mendukung Admin/Operator + fallback localStorage,
+    //    menghidrasi ttdStatusMap dari loadSingleTtdPreviewForEdit tanpa gerbang !hasUserTtd, dan menahan tutup modal sampai upload TTD selesai
+    assert.ok(
+      pegJs215.includes('isAdminOrOperator()') &&
+      pegJs215.includes("localStorage.getItem('transkep_user_role')") &&
+      pegJs215.includes("role === 'admin' || role === 'operator'") &&
+      pegJs215.includes('currentUser: {') &&
+      pegJs215.includes('immediate: true') &&
+      pegJs215.includes('this.loadTtdStatusFromServer()') &&
+      pegJs215.includes('isTtdListLoading: false'),
+      'pegawai.js wajib memantau currentUser secara reaktif & mendukung Admin/Operator dengan fallback localStorage'
+    );
+    assert.ok(
+      !pegJs215.includes('if (!clean || !this.hasUserTtd(clean)) return;') &&
+      pegJs215.includes('if (this.cleanNipKey(this.formPegawai.nip) !== clean) return;') &&
+      pegJs215.includes('const hasTtdMutation = Boolean((ttdRemoved || ttdChanged || ttdMetaChanged) && targetNipClean);') &&
+      pegJs215.includes('Profil & TTD Tersimpan') &&
+      viewPeg215.includes("Menyimpan ke Brankas TTD..."),
+      'loadSingleTtdPreviewForEdit wajib memuat pratinjau langsung tanpa blokir hasUserTtd & submitPegawai wajib menunggu upload TTD selesai'
+    );
+
+    // 2. core.js switchMenu('manajemen') wajib menyegarkan status TTD Brankas
+    const switchMenuManajemenIdx215 = coreJs215.indexOf("menuId === 'manajemen' && window.vmPegawai");
+    assert.ok(switchMenuManajemenIdx215 !== -1, 'Block switchMenu("manajemen") wajib ada di core/core.js');
+    const switchMenuManajemenSlice215 = coreJs215.slice(switchMenuManajemenIdx215, switchMenuManajemenIdx215 + 700);
+    assert.ok(
+      switchMenuManajemenSlice215.includes('loadTtdStatusFromServer'),
+      'switchMenu("manajemen") di core/core.js wajib memanggil loadTtdStatusFromServer()'
+    );
+
+    // 3. Uji runtime readTtdVaultMap_ dengan prefix apostrof (') defensif pada fileId & offset_y_px negatif
+    const vaultRows215 = [
+      ['NIP_KEY', 'FILE_ID', 'SCALE_PCT', 'OFFSET_Y_PX', 'UPDATED_AT', 'UPDATED_BY'],
+      ["'ENC:197309081998031001", "'-1AbcDriveId", "'115", "'-12", "'2026-12-08T10:00:00Z", "'198001012005011001"]
+    ];
+    const mPegCtx215 = vm.createContext({
+      console, Date, Math, Object, Array, String, Number, Boolean, parseInt, isNaN,
+      decryptField_: (v) => {
+        const s = String(v || '').replace(/^'+/, '');
+        return s.startsWith('ENC:') ? s.slice(4) : s;
+      }
+    });
+    vm.runInContext(mPeg215, mPegCtx215);
+    const mockSs215 = {
+      getSheetByName: (name) => name === 'ttd_pegawai_vault' ? {
+        getDataRange: () => ({ getDisplayValues: () => vaultRows215 })
+      } : null
+    };
+    const parsedMap215 = mPegCtx215.readTtdVaultMap_(mockSs215);
+    const entry215 = parsedMap215['197309081998031001'];
+    assert.ok(entry215, 'readTtdVaultMap_ wajib membaca entri meskipun kolom berawalan tanda kutip satu');
+    assert.strictEqual(entry215.fileId, '-1AbcDriveId', 'fileId berawalan tanda minus atau apostrof wajib terbaca utuh tanpa tanda kutip');
+    assert.strictEqual(entry215.scale_pct, 115);
+    assert.strictEqual(entry215.offset_y_px, -12, 'offset_y_px negatif berawalan apostrof wajib tetap terbaca -12');
+    assert.strictEqual(entry215.updated_at, '2026-12-08T10:00:00Z');
+    assert.strictEqual(entry215.updated_by, '198001012005011001');
+    console.log('[PASS] Tahap 215 Persistensi, Auto-Reload, & Sinkronisasi Upload Brankas TTD Basah verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

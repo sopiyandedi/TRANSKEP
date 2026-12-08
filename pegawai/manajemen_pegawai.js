@@ -265,13 +265,15 @@ function normalizeTtdNip_(nip) {
 }
 
 function clampTtdScalePct_(val) {
-  const n = parseInt(val, 10);
+  const cleaned = String(val == null ? '' : val).replace(/^'+/, '').trim();
+  const n = parseInt(cleaned, 10);
   if (isNaN(n)) return 100;
   return Math.max(50, Math.min(200, n));
 }
 
 function clampTtdOffsetYPx_(val) {
-  const n = parseInt(val, 10);
+  const cleaned = String(val == null ? '' : val).replace(/^'+/, '').trim();
+  const n = parseInt(cleaned, 10);
   if (isNaN(n)) return -8;
   return Math.max(-30, Math.min(30, n));
 }
@@ -316,15 +318,15 @@ function readTtdVaultMap_(ss) {
     }
     const cleanNip = normalizeTtdNip_(rawNip);
     if (!cleanNip) continue;
-    const fileId = String(rows[i][1] || '').trim();
+    const fileId = String(rows[i][1] || '').replace(/^'+/, '').trim();
     if (!fileId) continue;
     map[cleanNip] = {
       rowIndex: i + 1,
       fileId: fileId,
       scale_pct: clampTtdScalePct_(rows[i][2]),
       offset_y_px: clampTtdOffsetYPx_(rows[i][3]),
-      updated_at: String(rows[i][4] || '').trim(),
-      updated_by: String(rows[i][5] || '').trim()
+      updated_at: String(rows[i][4] || '').replace(/^'+/, '').trim(),
+      updated_by: String(rows[i][5] || '').replace(/^'+/, '').trim()
     };
   }
   return map;
