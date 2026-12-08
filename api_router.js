@@ -335,6 +335,7 @@ var AUTHENTICATED_RPC_METHODS_ = {
   getPegawaiTtdAdminList: true,
   getPegawaiTtdPreviewAdmin: true,
   getCutiAuthorizedSignatures: true,
+  setCutiTtdMode: true,
   getResetPasswordQueue: true,
   markResetAsDone: true,
   submitIzinKeluar: true,

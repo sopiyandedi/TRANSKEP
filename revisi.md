@@ -7927,3 +7927,19 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 - [`core/core.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/core/core.js): Menambahkan pemanggilan `window.vmPegawai.loadTtdStatusFromServer()` di `switchMenu('manajemen')` sehingga status `✓ TTD` selalu tersinkron saat berpindah ke menu Manajemen Pegawai.
 - [`pegawai/manajemen_pegawai.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/pegawai/manajemen_pegawai.js): Menambahkan strip defensif prefix tanda kutip satu (`'`) pada `readTtdVaultMap_`, `clampTtdScalePct_`, dan `clampTtdOffsetYPx_` agar `fileId` maupun `offset_y_px` negatif tetap terbaca akurat.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan uji regresi **Tahap 215** dan menyinkronkan versi 3-titik PWA ke **`v3.9.63`**.
+
+---
+
+## REVISI TAHAP 216: SAKELAR GLOBAL 1 TOMBOL (`TTD SCAN ↔ MODE QR`), CUTOFF CUTI BARU, & OPTIMASI AMBIL TTD DRIVE (`v3.9.64`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`pegawai/manajemen_pegawai.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/pegawai/manajemen_pegawai.js) & [`api_router.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/api_router.js):
+  1. Menambahkan konfigurasi global server (`PropertiesService`: `TRANSKEP_CUTI_TTD_MODE` = `'wet' | 'qr'` dan `TRANSKEP_CUTI_TTD_CUTOFF_MS`), helper `getCutiTtdConfigServer_()` & `isCutiEligibleForWetTtd_()`, serta endpoint RPC terotorisasi Admin `setCutiTtdMode` (+ audit log `UBAH_MODE_TTD_CUTI`).
+  2. Mengunci cuti lama (sebelum *cutoff*) agar tetap konsisten memakai **QR Barcode**, sementara pengajuan cuti baru otomatis mengikuti posisi sakelar global tanpa pernah menghapus isi Brankas TTD di Drive dan dengan **TTE Digital 3 Pihak** tetap aktif.
+  3. Mengoptimalkan `getPegawaiTtdDataUriServer_(targetNip, ss, preloadedMap)` agar `getCutiAuthorizedSignatures` cukup membaca sheet `ttd_pegawai_vault` **1 kali** dalam satu permintaan cetak.
+- [`permohonan/persetujuan.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/permohonan/persetujuan.js) & [`modules/permohonan/cetak/cetak_cuti.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/permohonan/cetak/cetak_cuti.js):
+  - Menyelaraskan engine PDF server (`getCutiTtdConfigServer_`, `isCutiEligibleForWetTtd_`, `readTtdVaultMap_`) serta menaikkan timeout `fetchAuthorizedCutiSignatures` dari 6 detik menjadi **20 detik** agar pengambilan PNG dari Drive tidak gagal saat *cold start*.
+- [`modules/pegawai/pegawai_data.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/pegawai/pegawai_data.js), [`modules/pegawai/pegawai.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/pegawai/pegawai.js), & [`modules/pegawai/view_pegawai.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/pegawai/view_pegawai.html):
+  - Memasang **1 tombol sakelar global minimalis** tepat di samping tombol **`TTD`** pada toolbar Direktori Pegawai Aktif (`● TTD Scan` ↔ `⊞ Mode QR`) lengkap dengan dialog konfirmasi aman.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan uji **Tahap 216** dan menyinkronkan versi 3-titik PWA ke **`v3.9.64`**.

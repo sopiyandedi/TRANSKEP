@@ -35,6 +35,8 @@
           formAvatarChanged: false,
           ttdStatusMap: {},
           isTtdListLoading: false,
+          globalCutiTtdMode: 'wet',
+          isUpdatingTtdMode: false,
           formTtdPreview: "",
           formTtdScalePct: 100,
           formTtdOffsetYPx: -8,
@@ -757,6 +759,9 @@
             const res = await window.PegawaiDataService.getTtdAdminList(adminNip, token);
             if (res && res.status === 'success' && res.items && typeof res.items === 'object') {
               this.ttdStatusMap = res.items;
+              if (res.ttd_mode === 'wet' || res.ttd_mode === 'qr') {
+                this.globalCutiTtdMode = res.ttd_mode;
+              }
             } else if (retryCount < 1) {
               shouldRetry = true;
             }
@@ -770,6 +775,53 @@
                 this.loadTtdStatusFromServer(retryCount + 1);
               }, 2500);
             }
+          }
+        },
+        async applyGlobalCutiTtdMode_(nextMode) {
+          if (this.isUpdatingTtdMode || !this.isAdminOrOperator()) return;
+          if (!window.PegawaiDataService || typeof window.PegawaiDataService.setCutiTtdMode !== 'function') {
+            if (window.showNotify) window.showNotify('Error', 'Layanan sakelar mode TTD belum siap.', 'error');
+            return;
+          }
+          const token = localStorage.getItem('transkep_session_token') || localStorage.getItem('transkep_token');
+          const adminNip = (this.currentUser && this.currentUser.nip) || localStorage.getItem('transkep_active_nip') || localStorage.getItem('transkep_user_nip');
+          if (!adminNip || !token) return;
+          this.isUpdatingTtdMode = true;
+          try {
+            const res = await window.PegawaiDataService.setCutiTtdMode(nextMode, adminNip, token);
+            if (res && res.status === 'success') {
+              this.globalCutiTtdMode = (res.ttd_mode === 'qr' || res.ttd_mode === 'wet') ? res.ttd_mode : nextMode;
+              if (window.showNotify) {
+                window.showNotify(
+                  this.globalCutiTtdMode === 'wet' ? 'Mode TTD Scan Aktif ✓' : 'Mode QR Barcode Aktif ✓',
+                  res.message || 'Mode TTD Form Cuti baru berhasil diperbarui.',
+                  'success'
+                );
+              }
+            } else if (window.showNotify) {
+              window.showNotify('Gagal Mengubah Mode', (res && res.message) || 'Tidak dapat menyimpan mode TTD.', 'error');
+            }
+          } catch (err) {
+            if (window.showNotify) window.showNotify('Error Jaringan', err && err.message ? err.message : String(err), 'error');
+          } finally {
+            this.isUpdatingTtdMode = false;
+          }
+        },
+        toggleGlobalCutiTtdMode() {
+          if (this.isUpdatingTtdMode || !this.isAdminOrOperator()) return;
+          const nextMode = this.globalCutiTtdMode === 'wet' ? 'qr' : 'wet';
+          const title = nextMode === 'wet'
+            ? 'Aktifkan Mode TTD Basah Scan?'
+            : 'Alihkan ke Mode QR Barcode?';
+          const desc = nextMode === 'wet'
+            ? 'Seluruh pengajuan cuti baru akan menampilkan TTD Basah Scan dari Brankas (TTE Digital tetap aktif & cuti lama tetap QR).'
+            : 'Seluruh pengajuan cuti baru akan kembali menampilkan QR Barcode berlogo. Seluruh file scan di Brankas TTD tetap tersimpan aman (tidak dihapus) & TTE Digital tetap aktif.';
+          if (typeof window.showCustomConfirm === 'function') {
+            window.showCustomConfirm(title, desc, () => {
+              this.applyGlobalCutiTtdMode_(nextMode);
+            });
+          } else {
+            this.applyGlobalCutiTtdMode_(nextMode);
           }
         },
         async loadSingleTtdPreviewForEdit(nip) {

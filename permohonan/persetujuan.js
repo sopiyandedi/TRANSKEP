@@ -989,9 +989,18 @@ function generateCutiPdfBase64Server_(id, logRecord, namaPemohon, nip, nomorSura
     ];
 
     const isFnTtdServer = typeof getPegawaiTtdDataUriServer_ === 'function';
-    const wetPemohonObj = isFnTtdServer ? getPegawaiTtdDataUriServer_(pns.nip, ss) : null;
-    const wetAtasanObj = isFnTtdServer ? getPegawaiTtdDataUriServer_(atasan.nip, ss) : null;
-    const wetPejabatObj = isFnTtdServer ? getPegawaiTtdDataUriServer_(pejabat.nip, ss) : null;
+    const wetCfgServer = (typeof getCutiTtdConfigServer_ === 'function')
+      ? getCutiTtdConfigServer_()
+      : { mode: 'wet', cutoff_ms: 0 };
+    const allowWetServer = (typeof isCutiEligibleForWetTtd_ === 'function')
+      ? isCutiEligibleForWetTtd_(logRecord, wetCfgServer)
+      : (wetCfgServer.mode === 'wet');
+    const preloadedVaultMap = (isFnTtdServer && allowWetServer && typeof readTtdVaultMap_ === 'function')
+      ? readTtdVaultMap_(ss)
+      : null;
+    const wetPemohonObj = (isFnTtdServer && allowWetServer) ? getPegawaiTtdDataUriServer_(pns.nip, ss, preloadedVaultMap) : null;
+    const wetAtasanObj = (isFnTtdServer && allowWetServer) ? getPegawaiTtdDataUriServer_(atasan.nip, ss, preloadedVaultMap) : null;
+    const wetPejabatObj = (isFnTtdServer && allowWetServer) ? getPegawaiTtdDataUriServer_(pejabat.nip, ss, preloadedVaultMap) : null;
 
     const buildServerCutiSigHtml_ = function (wetObj, qrFallbackImg, altLabel) {
       if (wetObj && wetObj.dataUri) {

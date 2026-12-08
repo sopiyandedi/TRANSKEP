@@ -173,6 +173,22 @@ const PegawaiDataService = {
         .withFailureHandler((err) => reject(err))
         .deletePegawaiTtd(targetNip, adminNip, authToken);
     });
+  },
+
+  /**
+   * Mengubah sakelar global visual TTD Form Cuti baru ('wet' atau 'qr') (khusus Admin)
+   */
+  setCutiTtdMode(mode, adminNip, token) {
+    const authToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('transkep_session_token') : '') || '';
+    return new Promise((resolve, reject) => {
+      if (typeof google === 'undefined' || !google.script || !google.script.run) {
+        return reject(new Error("Koneksi google.script.run tidak tersedia."));
+      }
+      google.script.run
+        .withSuccessHandler((res) => resolve(res))
+        .withFailureHandler((err) => reject(err))
+        .setCutiTtdMode(mode, adminNip, authToken);
+    });
   }
 };
 

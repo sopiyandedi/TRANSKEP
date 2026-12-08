@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.63'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.63'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.64'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.64'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -6623,6 +6623,131 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.strictEqual(entry215.updated_at, '2026-12-08T10:00:00Z');
     assert.strictEqual(entry215.updated_by, '198001012005011001');
     console.log('[PASS] Tahap 215 Persistensi, Auto-Reload, & Sinkronisasi Upload Brankas TTD Basah verified.');
+
+    // =========================================================================
+    // TAHAP 216: SAKELAR GLOBAL 1 TOMBOL (TTD SCAN <-> MODE QR), CUTOFF CUTI BARU, & OPTIMASI AMBIL TTD
+    // =========================================================================
+    const apiRouter216 = fs.readFileSync(path.join(repoRoot158, 'api_router.js'), 'utf8');
+    const mPeg216 = fs.readFileSync(path.join(repoRoot158, 'pegawai/manajemen_pegawai.js'), 'utf8');
+    const persetujuan216 = fs.readFileSync(path.join(repoRoot158, 'permohonan/persetujuan.js'), 'utf8');
+    const cetakCuti216 = fs.readFileSync(path.join(repoRoot158, 'modules/permohonan/cetak/cetak_cuti.js'), 'utf8');
+    const viewPeg216 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/view_pegawai.html'), 'utf8');
+    const pegJs216 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
+    const pegData216 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai_data.js'), 'utf8');
+
+    assert.ok(apiRouter216.includes('setCutiTtdMode: true'), 'api_router.js wajib mendaftarkan RPC setCutiTtdMode');
+    assert.ok(cetakCuti216.includes('20000'), 'cetak_cuti.js wajib menaikkan timeout fetchAuthorizedCutiSignatures ke 20 detik');
+    assert.ok(
+      persetujuan216.includes('getCutiTtdConfigServer_') &&
+      persetujuan216.includes('isCutiEligibleForWetTtd_') &&
+      persetujuan216.includes('readTtdVaultMap_'),
+      'permohonan/persetujuan.js wajib menghormati mode & cutoff cuti baru serta preloaded vaultMap'
+    );
+    const ttdBtnPos216 = viewPeg216.indexOf('openBulkTtdModal');
+    const switchBtnPos216 = viewPeg216.indexOf('toggleGlobalCutiTtdMode');
+    assert.ok(
+      ttdBtnPos216 !== -1 && switchBtnPos216 > ttdBtnPos216 && switchBtnPos216 - ttdBtnPos216 < 700 &&
+      viewPeg216.includes('TTD Scan') && viewPeg216.includes('Mode QR') &&
+      pegJs216.includes('globalCutiTtdMode') && pegJs216.includes('toggleGlobalCutiTtdMode') &&
+      pegData216.includes('setCutiTtdMode('),
+      'Toolbar Kelola Pegawai wajib menempatkan sakelar global 1 tombol tepat di samping tombol TTD'
+    );
+
+    // VM Runtime Test: cutoff cuti lama vs baru & toggle wet <-> qr tanpa hapus brankas
+    const cutoff216 = 1796745000000;
+    const scriptPropsStore216 = {
+      TRANSKEP_CUTI_TTD_MODE: 'wet',
+      TRANSKEP_CUTI_TTD_CUTOFF_MS: String(cutoff216)
+    };
+    const oldCutiId216 = 'CUTI-' + (cutoff216 - 500000) + '12';
+    const newCutiId216 = 'CUTI-' + (cutoff216 + 500000) + '34';
+    const adminNip216 = '198001012005011001';
+    const pemohonNip216 = '199002022015012002';
+    const atasanNip216 = '197502021999031002';
+    const pejabatNip216 = '197309081998031001';
+    const samplePngUri216 = 'data:image/png;base64,' + Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 9, 8, 7, 6]).toString('base64');
+    const samplePngBytes216 = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 9, 8, 7, 6]);
+
+    const sheets216 = {
+      cuti_log: [
+        ['ID', 'TGL', 'NIP', 'JENIS', 'MULAI', 'SELESAI', 'ALASAN', 'STATUS', 'CATATAN', 'ATASAN_NIP', 'PEJABAT_NIP', 'DURASI', 'CAT_PEJ', 'STATUS_ATASAN', 'STATUS_PEJABAT'],
+        [oldCutiId216, '07/12/2026', pemohonNip216, 'Tahunan', '2026-12-08', '2026-12-09', 'Lama', 'Disetujui', '', atasanNip216, pejabatNip216, '2', '', 'Disetujui', 'Disetujui'],
+        [newCutiId216, '08/12/2026', pemohonNip216, 'Tahunan', '2026-12-10', '2026-12-11', 'Baru', 'Disetujui', '', atasanNip216, pejabatNip216, '2', '', 'Disetujui', 'Disetujui']
+      ],
+      ttd_pegawai_vault: [
+        ['NIP_KEY', 'FILE_ID', 'SCALE_PCT', 'OFFSET_Y_PX', 'UPDATED_AT', 'UPDATED_BY'],
+        ['ENC:' + pemohonNip216, 'FILE_PEM_216', '100', '-8', '2026-12-08T15:00:00Z', adminNip216],
+        ['ENC:' + atasanNip216, 'FILE_AT_216', '110', '-10', '2026-12-08T15:00:00Z', adminNip216],
+        ['ENC:' + pejabatNip216, 'FILE_PJ_216', '120', '-6', '2026-12-08T15:00:00Z', adminNip216]
+      ]
+    };
+    const dbMock216 = {
+      getSheetByName: (name) => sheets216[name] ? {
+        getDataRange: () => ({ getDisplayValues: () => sheets216[name].map(r => r.slice()) })
+      } : null
+    };
+    const driveFiles216 = {
+      FILE_PEM_216: { isTrashed: () => false, getBlob: () => ({ getBytes: () => samplePngBytes216 }) },
+      FILE_AT_216: { isTrashed: () => false, getBlob: () => ({ getBytes: () => samplePngBytes216 }) },
+      FILE_PJ_216: { isTrashed: () => false, getBlob: () => ({ getBytes: () => samplePngBytes216 }) }
+    };
+    const mPegCtx216 = vm.createContext({
+      console, Date, Math, Array, Object, String, Number, Boolean, JSON, Error, RegExp, parseInt, isNaN,
+      PropertiesService: {
+        getScriptProperties: () => ({
+          getProperty: (k) => (k in scriptPropsStore216 ? scriptPropsStore216[k] : null),
+          setProperty: (k, v) => { scriptPropsStore216[k] = String(v); }
+        })
+      },
+      DriveApp: { getFileById: (fid) => driveFiles216[fid] || null },
+      Utilities: { base64Encode: (buf) => Buffer.from(buf).toString('base64') },
+      getDB: () => dbMock216,
+      cekOtorisasiAdmin: (nip, tok) => nip === adminNip216 && tok === 'TOK_ADMIN',
+      resolveCallerSession_: (nip, tok) => {
+        if (tok === 'TOK_ADMIN' && nip === adminNip216) return { nip: adminNip216, role: 'Admin' };
+        if (tok === 'TOK_USER' && nip === pemohonNip216) return { nip: pemohonNip216, role: 'Pegawai' };
+        return null;
+      },
+      isAdminRole_: (role) => String(role || '').toLowerCase() === 'admin',
+      readCutiSheetDecrypted_: (sh) => sh.getDataRange().getDisplayValues(),
+      decryptField_: (v) => String(v || '').startsWith('ENC:') ? String(v).slice(4) : String(v || ''),
+      logAuditEventServer_: () => {}
+    });
+    vm.runInContext(mPeg216, mPegCtx216);
+
+    // Non-admin ditolak mengubah sakelar mode
+    const denySwitch216 = mPegCtx216.setCutiTtdMode('qr', pemohonNip216, 'TOK_USER');
+    assert.strictEqual(denySwitch216.status, 'error');
+
+    // Mode 'wet': cuti lama tetap QR, cuti baru pakai TTD scan
+    const oldSigRes216 = mPegCtx216.getCutiAuthorizedSignatures(oldCutiId216, pemohonNip216, 'TOK_USER');
+    assert.ok(oldSigRes216.status === 'success' && oldSigRes216.wet_applied === false && oldSigRes216.signatures.pemohon === null,
+      'Pengajuan cuti lama sebelum cutoff wajib tetap memakai QR Barcode');
+
+    const newSigWet216 = mPegCtx216.getCutiAuthorizedSignatures(newCutiId216, pemohonNip216, 'TOK_USER');
+    assert.ok(
+      newSigWet216.status === 'success' && newSigWet216.wet_applied === true &&
+      newSigWet216.signatures.pemohon && newSigWet216.signatures.pemohon.dataUri === samplePngUri216 &&
+      newSigWet216.signatures.atasan && newSigWet216.signatures.pejabat,
+      'Pengajuan cuti baru sesudah cutoff saat mode TTD Scan wajib mengembalikan TTD Basah Scan'
+    );
+
+    // Admin switch ke 'qr': cuti baru ikut fallback ke QR tapi Brankas TTD tetap utuh
+    const switchQr216 = mPegCtx216.setCutiTtdMode('qr', adminNip216, 'TOK_ADMIN');
+    assert.ok(switchQr216.status === 'success' && switchQr216.ttd_mode === 'qr');
+    const newSigQr216 = mPegCtx216.getCutiAuthorizedSignatures(newCutiId216, pemohonNip216, 'TOK_USER');
+    assert.ok(newSigQr216.status === 'success' && newSigQr216.wet_applied === false && newSigQr216.signatures.pemohon === null,
+      'Saat sakelar global berada di Mode QR, pengajuan cuti baru wajib menampilkan QR Barcode');
+    assert.strictEqual(sheets216.ttd_pegawai_vault.length, 4, 'Berpindah ke Mode QR dilarang menghapus data di Brankas TTD');
+
+    // Switch balik ke 'wet': langsung aktif kembali tanpa ubah cutoff
+    const switchWet216 = mPegCtx216.setCutiTtdMode('wet', adminNip216, 'TOK_ADMIN');
+    assert.ok(switchWet216.status === 'success' && switchWet216.ttd_mode === 'wet' && switchWet216.ttd_cutoff_ms === cutoff216);
+    const listAdm216 = mPegCtx216.getPegawaiTtdAdminList(adminNip216, 'TOK_ADMIN');
+    assert.ok(listAdm216.status === 'success' && listAdm216.ttd_mode === 'wet' && listAdm216.items[pemohonNip216].has_ttd === true);
+    const newSigBack216 = mPegCtx216.getCutiAuthorizedSignatures(newCutiId216, pemohonNip216, 'TOK_USER');
+    assert.ok(newSigBack216.status === 'success' && newSigBack216.wet_applied === true && newSigBack216.signatures.pemohon.dataUri === samplePngUri216);
+    console.log('[PASS] Tahap 216 Sakelar Global 1 Tombol (TTD Scan <-> Mode QR), Cutoff Cuti Baru, & Optimasi Ambil TTD verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

@@ -259,6 +259,60 @@ var simpanDataMassal = importBulkUsers;
 // =========================================================================
 var TTD_VAULT_FOLDER_NAME_ = 'Brankas TTD Pegawai TRANSKEP';
 var TTD_VAULT_SHEET_NAME_ = 'ttd_pegawai_vault';
+var CUTI_TTD_MODE_PROP_ = 'TRANSKEP_CUTI_TTD_MODE';
+var CUTI_TTD_CUTOFF_PROP_ = 'TRANSKEP_CUTI_TTD_CUTOFF_MS';
+
+function getCutiTtdConfigServer_() {
+  try {
+    if (typeof PropertiesService !== 'undefined' && typeof PropertiesService.getScriptProperties === 'function') {
+      const props = PropertiesService.getScriptProperties();
+      let rawMode = String(props.getProperty(CUTI_TTD_MODE_PROP_) || '').trim().toLowerCase();
+      let rawCutoff = String(props.getProperty(CUTI_TTD_CUTOFF_PROP_) || '').trim();
+      if (rawMode !== 'qr' && rawMode !== 'wet') {
+        rawMode = 'wet';
+        try { props.setProperty(CUTI_TTD_MODE_PROP_, rawMode); } catch (ePropMode) {}
+      }
+      let cutoffMs = parseInt(rawCutoff, 10);
+      if (isNaN(cutoffMs) || cutoffMs <= 0) {
+        cutoffMs = Date.now();
+        try { props.setProperty(CUTI_TTD_CUTOFF_PROP_, String(cutoffMs)); } catch (ePropCut) {}
+      }
+      return { mode: rawMode, cutoff_ms: cutoffMs };
+    }
+  } catch (eProps) {}
+  return { mode: 'wet', cutoff_ms: 0 };
+}
+
+function isCutiEligibleForWetTtd_(logRow, cfg) {
+  if (!cfg || cfg.mode !== 'wet') return false;
+  if (!cfg.cutoff_ms || cfg.cutoff_ms <= 0) return true;
+  if (!logRow) return false;
+  const rawId = String(logRow[0] || '').trim();
+  const idMatch = rawId.match(/^(?:CUTI|DL)-(\d{13})/i);
+  if (idMatch) {
+    return Number(idMatch[1]) >= Number(cfg.cutoff_ms);
+  }
+  const rawDate = String(logRow[1] || '').trim();
+  let y = 0, m = 0, d = 0;
+  let dateMatch = rawDate.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (dateMatch) {
+    y = parseInt(dateMatch[1], 10);
+    m = parseInt(dateMatch[2], 10);
+    d = parseInt(dateMatch[3], 10);
+  } else {
+    dateMatch = rawDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (dateMatch) {
+      d = parseInt(dateMatch[1], 10);
+      m = parseInt(dateMatch[2], 10);
+      y = parseInt(dateMatch[3], 10);
+    }
+  }
+  if (y > 0 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+    const endOfDayWibMs = Date.UTC(y, m - 1, d, 16, 59, 59, 999);
+    return endOfDayWibMs >= Number(cfg.cutoff_ms);
+  }
+  return false;
+}
 
 function normalizeTtdNip_(nip) {
   return String(nip || '').replace(/^'+/, '').replace(/[^0-9]/g, '').trim();
@@ -332,12 +386,12 @@ function readTtdVaultMap_(ss) {
   return map;
 }
 
-function getPegawaiTtdDataUriServer_(targetNip, ss) {
+function getPegawaiTtdDataUriServer_(targetNip, ss, preloadedMap) {
   try {
     const cleanNip = normalizeTtdNip_(targetNip);
     if (!cleanNip) return null;
-    const db = ss || getDB();
-    const map = readTtdVaultMap_(db);
+    const db = ss || (preloadedMap ? null : getDB());
+    const map = preloadedMap || readTtdVaultMap_(db);
     const entry = map[cleanNip];
     if (!entry || !entry.fileId) return null;
     const file = DriveApp.getFileById(entry.fileId);
@@ -501,6 +555,7 @@ function getPegawaiTtdAdminList(adminNip, clientToken) {
     }
     const ss = getDB();
     const map = readTtdVaultMap_(ss);
+    const cfg = getCutiTtdConfigServer_();
     const items = {};
     Object.keys(map).forEach(function (nip) {
       const entry = map[nip];
@@ -512,9 +567,59 @@ function getPegawaiTtdAdminList(adminNip, clientToken) {
         updated_by: entry.updated_by
       };
     });
-    return { status: 'success', items: items };
+    return {
+      status: 'success',
+      items: items,
+      ttd_mode: cfg.mode,
+      ttd_cutoff_ms: cfg.cutoff_ms
+    };
   } catch (err) {
     return { status: 'error', message: 'Gagal memuat daftar status TTD: ' + err.toString() };
+  }
+}
+
+function setCutiTtdMode(mode, adminNip, clientToken) {
+  try {
+    if (!cekOtorisasiAdmin(adminNip, clientToken)) {
+      return { status: 'error', message: 'Akses Ditolak: Hanya Admin yang berwenang mengubah mode TTD Form Cuti.' };
+    }
+    const cleanMode = String(mode || '').trim().toLowerCase();
+    if (cleanMode !== 'wet' && cleanMode !== 'qr') {
+      return { status: 'error', message: 'Mode TTD tidak valid (harus "wet" atau "qr").' };
+    }
+    const prevCfg = getCutiTtdConfigServer_();
+    let cutoffMs = prevCfg.cutoff_ms || Date.now();
+    if (typeof PropertiesService !== 'undefined' && typeof PropertiesService.getScriptProperties === 'function') {
+      const props = PropertiesService.getScriptProperties();
+      props.setProperty(CUTI_TTD_MODE_PROP_, cleanMode);
+      const existingCutoff = parseInt(String(props.getProperty(CUTI_TTD_CUTOFF_PROP_) || '').trim(), 10);
+      if (!isNaN(existingCutoff) && existingCutoff > 0) {
+        cutoffMs = existingCutoff;
+      } else {
+        cutoffMs = Date.now();
+        props.setProperty(CUTI_TTD_CUTOFF_PROP_, String(cutoffMs));
+      }
+    }
+    if (typeof logAuditEventServer_ === 'function') {
+      logAuditEventServer_({
+        actor_nip: adminNip,
+        kategori: 'TTD_VAULT',
+        aksi: 'UBAH_MODE_TTD_CUTI',
+        target: cleanMode,
+        detail: 'Mengubah sakelar global visual TTD Form Cuti baru ke ' + (cleanMode === 'wet' ? 'TTD Basah Scan (Brankas)' : 'QR Barcode (Klasik)') + ' — Brankas TTD Drive tetap tersimpan & TTE Digital tetap aktif.',
+        severity: 'info'
+      });
+    }
+    return {
+      status: 'success',
+      ttd_mode: cleanMode,
+      ttd_cutoff_ms: cutoffMs,
+      message: cleanMode === 'wet'
+        ? 'Mode Form Cuti baru diaktifkan ke TTD Basah Scan (TTE Digital tetap aktif).'
+        : 'Mode Form Cuti baru dialihkan ke QR Barcode (file TTD di Brankas tetap aman tersimpan).'
+    };
+  } catch (err) {
+    return { status: 'error', message: 'Gagal menyimpan mode TTD Form Cuti: ' + err.toString() };
   }
 }
 
@@ -608,15 +713,36 @@ function getCutiAuthorizedSignatures(cutiId, callerNip, clientToken) {
       return { status: 'error', message: 'Akses Ditolak: Anda tidak memiliki otorisasi untuk mengakses tanda tangan dokumen cuti ini.' };
     }
 
+    const ttdCfg = getCutiTtdConfigServer_();
+    const allowWet = isCutiEligibleForWetTtd_(logRow, ttdCfg);
+
+    if (!allowWet) {
+      return {
+        status: 'success',
+        cuti_id: cleanCutiId,
+        ttd_mode: ttdCfg.mode,
+        wet_applied: false,
+        signatures: {
+          pemohon: null,
+          atasan: null,
+          pejabat: null
+        }
+      };
+    }
+
     const isApprovedStatus = function (rawStatus) {
       const s = String(rawStatus || '').trim().toLowerCase();
-      if (!s || s.indexOf('tidak') !== -1 || s.indexOf('tolak') !== -1) return false;
-      return s === 'disetujui' || s.indexOf('setuju') !== -1 || s.indexOf('acc') !== -1;
+      if (!s || s.indexOf('tidak') !== -1 || s.indexOf('tolak') !== -1 || s.indexOf('menunggu') !== -1 || s.indexOf('batal') !== -1) return false;
+      return s === 'disetujui' || s.indexOf('setuju') !== -1 || s.indexOf('acc') !== -1 || s.indexOf('selesai') !== -1;
     };
 
-    const pemohonSig = pemohonNip ? getPegawaiTtdDataUriServer_(pemohonNip, ss) : null;
-    const atasanSig = (atasanNip && isApprovedStatus(logRow[13])) ? getPegawaiTtdDataUriServer_(atasanNip, ss) : null;
-    const pejabatSig = (pejabatNip && isApprovedStatus(logRow[14])) ? getPegawaiTtdDataUriServer_(pejabatNip, ss) : null;
+    const isAtasanApproved = isApprovedStatus(logRow[13]) || (!String(logRow[13] || '').trim() && isApprovedStatus(logRow[7]));
+    const isPejabatApproved = isApprovedStatus(logRow[14]) || (!String(logRow[14] || '').trim() && isApprovedStatus(logRow[7]));
+
+    const vaultMap = readTtdVaultMap_(ss);
+    const pemohonSig = pemohonNip ? getPegawaiTtdDataUriServer_(pemohonNip, ss, vaultMap) : null;
+    const atasanSig = (atasanNip && isAtasanApproved) ? getPegawaiTtdDataUriServer_(atasanNip, ss, vaultMap) : null;
+    const pejabatSig = (pejabatNip && isPejabatApproved) ? getPegawaiTtdDataUriServer_(pejabatNip, ss, vaultMap) : null;
 
     if (typeof logAuditEventServer_ === 'function') {
       logAuditEventServer_({
@@ -635,6 +761,8 @@ function getCutiAuthorizedSignatures(cutiId, callerNip, clientToken) {
     return {
       status: 'success',
       cuti_id: cleanCutiId,
+      ttd_mode: ttdCfg.mode,
+      wet_applied: true,
       signatures: {
         pemohon: pemohonSig,
         atasan: atasanSig,
