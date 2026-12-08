@@ -7904,12 +7904,12 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
 
 ---
 
-## REVISI TAHAP 214: LAYOUT LEBAR 2-KOLOM ANTI-SCROLL POPUP TAMBAH & PERBARUI PEGAWAI (`v3.9.61`)
+## REVISI TAHAP 214: LAYOUT LEBAR 2-KOLOM ANTI-SCROLL & Z-INDEX ATAS SIDEBAR POPUP TAMBAH & PERBARUI PEGAWAI (`v3.9.62`)
 **Status:** `[SELESAI & TERVERIFIKASI]`
 
 ### 1. Rincian Perubahan
 - [`modules/pegawai/view_pegawai.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/pegawai/view_pegawai.html):
-  - Memperlebar modal **Tambah Pegawai Baru / Perbarui Profil Pegawai** (`showModalPegawai`) dari `max-w-2xl` menjadi **`max-w-6xl`** dengan tinggi adaptif `max-h-[94vh]`.
+  - Memperlebar modal **Tambah Pegawai Baru / Perbarui Profil Pegawai** (`showModalPegawai`) dari `max-w-2xl` menjadi **`max-w-6xl`** dengan tinggi adaptif `max-h-[94vh]` dan menaikkan *z-index* seluruh modal pegawai (`showModalPegawai`, `showModalAntrean`, `showModalBulkFoto`, `showModalBulkTtd`) ke **`z-[200]`** agar tampil di atas *sidebar* (`z-[100]`) dan tidak terpotong atau tertimpa.
   - Menata ulang form menjadi **2 kolom seimbang (`lg:grid-cols-12`)**: kolom kiri (`lg:col-span-5`) memuat kartu *Pas Foto Profil*, *Tanda Tangan Basah Scan (Brankas Privat)* + mini-preview & slider, serta *Inisialisasi Jatah Sisa Cuti* (5 jenis cuti tambahan `Sakit`, `Penting`, `Besar`, `Lahir`, `CLTN` disusun sejajar 1 baris `sm:grid-cols-5`); kolom kanan (`lg:col-span-7`) memuat kartu *Identitas & Akses Akun PNS* serta kartu *Kategori Jenis Jabatan & Informasi Kepangkatan / Pensiun*.
   - Memasang footer aksi tetap (*pinned*) di bagian bawah modal (`Batal` & `Simpan Data Master PNS`) agar seluruh form tampil rapi tanpa perlu *scroll* di layar desktop.
-- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan uji **Tahap 214** dan menyinkronkan versi 3-titik PWA ke **`v3.9.61`**.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan uji **Tahap 214** (termasuk assertion `z-[200]`) dan menyinkronkan versi 3-titik PWA ke **`v3.9.62`**.

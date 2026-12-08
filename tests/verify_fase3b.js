@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.61'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.61'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.62'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.62'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -6544,6 +6544,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const modalPegBlock214 = viewPeg214.slice(modalPegStart214, modalPegEnd214);
     assert.ok(
       modalPegBlock214.includes('max-w-6xl') &&
+      modalPegBlock214.includes('z-[200]') &&
       !modalPegBlock214.includes('max-w-2xl') &&
       modalPegBlock214.includes('lg:grid-cols-12') &&
       modalPegBlock214.includes('lg:col-span-5') &&
