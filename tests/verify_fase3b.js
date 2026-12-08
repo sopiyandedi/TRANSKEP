@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.60'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.60'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.61'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.61'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -6533,6 +6533,29 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.strictEqual(akipMembersGrid213[13].nama, 'Daryatno, A.Md.');
     assert.strictEqual(akipMembersGrid213[13].jabatan_tim, 'Anggota');
     console.log('[PASS] Tahap 213 Anti-False-Stop isStopRow pada Sel Ketua/Sekretaris dalam Tabel SK verified.');
+
+    // =========================================================================
+    // TAHAP 214: LAYOUT LEBAR 2-KOLOM ANTI-SCROLL POPUP TAMBAH & PERBARUI PEGAWAI
+    // =========================================================================
+    const viewPeg214 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/view_pegawai.html'), 'utf8');
+    const modalPegStart214 = viewPeg214.indexOf('<div v-if="showModalPegawai"');
+    const modalPegEnd214 = viewPeg214.indexOf('<div v-if="showModalAntrean"');
+    assert.ok(modalPegStart214 !== -1 && modalPegEnd214 > modalPegStart214, 'Blok modal showModalPegawai wajib ditemukan di view_pegawai.html');
+    const modalPegBlock214 = viewPeg214.slice(modalPegStart214, modalPegEnd214);
+    assert.ok(
+      modalPegBlock214.includes('max-w-6xl') &&
+      !modalPegBlock214.includes('max-w-2xl') &&
+      modalPegBlock214.includes('lg:grid-cols-12') &&
+      modalPegBlock214.includes('lg:col-span-5') &&
+      modalPegBlock214.includes('lg:col-span-7') &&
+      modalPegBlock214.includes('sm:grid-cols-5') &&
+      modalPegBlock214.includes('s_cltn') &&
+      modalPegBlock214.includes('@click="closePegawaiModal"') &&
+      modalPegBlock214.includes(':disabled="isSubmittingPegawai"') &&
+      modalPegBlock214.includes('Simpan Data Master PNS'),
+      'Popup Tambah/Perbarui Pegawai wajib memakai tata letak lebar max-w-6xl 2-kolom (lg:col-span-5 & lg:col-span-7), ringkas 5 jenis cuti sebaris (sm:grid-cols-5), dan footer aksi pinned (Batal & Simpan)'
+    );
+    console.log('[PASS] Tahap 214 Layout Lebar 2-Kolom Anti-Scroll Popup Tambah & Perbarui Pegawai verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
