@@ -34,6 +34,7 @@
           formAvatarRemoved: false,
           formAvatarChanged: false,
           ttdStatusMap: {},
+          isTtdListLoading: false,
           formTtdPreview: "",
           formTtdScalePct: 100,
           formTtdOffsetYPx: -8,
@@ -108,6 +109,15 @@
           
           // Tutup juga semua password yang sedang di-intip (opsional, untuk keamanan)
           this.visiblePasswords = [];
+        },
+        currentUser: {
+          immediate: true,
+          deep: false,
+          handler(newUser) {
+            if (newUser && newUser.nip && this.isAdminOrOperator()) {
+              this.loadTtdStatusFromServer();
+            }
+          }
         }
       },
       // ==========================================
@@ -214,8 +224,8 @@
         async submitPegawai() {
           if (this.isSubmittingPegawai) return;
           this.formPegawai.pangkat = this.normalizePangkat(this.formPegawai.pangkat);
-          const token = localStorage.getItem('transkep_session_token');
-          const adminNip = (this.currentUser && this.currentUser.nip) || localStorage.getItem('transkep_active_nip');
+          const token = localStorage.getItem('transkep_session_token') || localStorage.getItem('transkep_token');
+          const adminNip = (this.currentUser && this.currentUser.nip) || localStorage.getItem('transkep_active_nip') || localStorage.getItem('transkep_user_nip');
           const avatarChanged = this.formAvatarChanged;
           const avatarRemoved = this.formAvatarRemoved;
           const avatarUri = this.formAvatarPreview;
@@ -226,27 +236,43 @@
           const ttdScalePct = this.formTtdScalePct;
           const ttdOffsetYPx = this.formTtdOffsetYPx;
           const targetNipClean = String(this.formPegawai.nip || '').replace(/[^0-9]/g, '');
+          const hasTtdMutation = Boolean((ttdRemoved || ttdChanged || ttdMetaChanged) && targetNipClean);
+          const modeSnapshot = this.modalPegMode;
+          const formSnapshot = { ...this.formPegawai };
 
           this.isSubmittingPegawai = true;
-          // OPTIMISTIC UI TAHAP 4 (0ms Update & Auto-Rollback)
-          this.closePegawaiModal();
           const backupUsers = JSON.parse(JSON.stringify(this.usersList));
+          let profileSaved = false;
 
-          if (this.modalPegMode === 'add') {
-            this.usersList.push({ ...this.formPegawai });
-            if(window.showNotify) window.showNotify("Pegawai Ditambahkan ⚡", "Data akun pegawai baru telah dicatat (0ms).", "success");
-          } else {
-            const idx = this.usersList.findIndex(u => String(u.nip) === String(this.formPegawai.nip));
-            if (idx !== -1) this.usersList[idx] = { ...this.usersList[idx], ...this.formPegawai };
-            if(window.showNotify) window.showNotify("Profil Diperbarui ⚡", "Perubahan data pegawai disimpan (0ms).", "success");
+          if (!hasTtdMutation) {
+            // OPTIMISTIC UI TAHAP 4 (0ms Update & Auto-Rollback untuk mutasi non-TTD)
+            this.closePegawaiModal();
+            if (modeSnapshot === 'add') {
+              this.usersList.push({ ...formSnapshot });
+              if(window.showNotify) window.showNotify("Pegawai Ditambahkan ⚡", "Data akun pegawai baru telah dicatat (0ms).", "success");
+            } else {
+              const idx = this.usersList.findIndex(u => String(u.nip) === String(formSnapshot.nip));
+              if (idx !== -1) this.usersList[idx] = { ...this.usersList[idx], ...formSnapshot };
+              if(window.showNotify) window.showNotify("Profil Diperbarui ⚡", "Perubahan data pegawai disimpan (0ms).", "success");
+            }
           }
 
           try {
-            const res = await window.PegawaiDataService.savePegawai(this.formPegawai, this.modalPegMode, adminNip, token);
+            const res = await window.PegawaiDataService.savePegawai(formSnapshot, modeSnapshot, adminNip, token);
             if (!res || res.status !== 'success') {
-              this.usersList = backupUsers;
-              if(window.showNotify) window.showNotify("Gagal Menyimpan", (res ? res.message : "Gagal menyimpan data.") + " (Data dikembalikan)", "error");
+              if (!hasTtdMutation) this.usersList = backupUsers;
+              if(window.showNotify) window.showNotify("Gagal Menyimpan", (res ? res.message : "Gagal menyimpan data.") + (hasTtdMutation ? "" : " (Data dikembalikan)"), "error");
             } else {
+              profileSaved = true;
+              if (hasTtdMutation) {
+                if (modeSnapshot === 'add') {
+                  this.usersList.push({ ...formSnapshot });
+                } else {
+                  const idx = this.usersList.findIndex(u => String(u.nip) === String(formSnapshot.nip));
+                  if (idx !== -1) this.usersList[idx] = { ...this.usersList[idx], ...formSnapshot };
+                }
+              }
+
               if ((avatarChanged || avatarRemoved) && targetNipClean && window.TranskepFirebase) {
                 if (avatarRemoved && typeof window.TranskepFirebase.deleteUserAvatarFromFirestore === 'function') {
                   await window.TranskepFirebase.deleteUserAvatarFromFirestore(targetNipClean);
@@ -261,13 +287,17 @@
                 }
               }
 
-              if ((ttdRemoved || ttdChanged || ttdMetaChanged) && targetNipClean && window.PegawaiDataService) {
+              if (hasTtdMutation && window.PegawaiDataService) {
+                let ttdOk = false;
                 if (ttdRemoved && typeof window.PegawaiDataService.deletePegawaiTtd === 'function') {
                   const resDelTtd = await window.PegawaiDataService.deletePegawaiTtd(targetNipClean, adminNip, token);
                   if (resDelTtd && resDelTtd.status === 'success') {
                     const nextTtd = { ...this.ttdStatusMap };
                     delete nextTtd[targetNipClean];
                     this.ttdStatusMap = nextTtd;
+                    this.formTtdRemoved = false;
+                    ttdOk = true;
+                    if (window.showNotify) window.showNotify("Profil & TTD Diperbarui", "Data pegawai diperbarui dan TTD basah dihapus dari Brankas Privat.", "success");
                   } else if (window.showNotify) {
                     window.showNotify('Gagal Hapus TTD', (resDelTtd && resDelTtd.message) || 'Gagal menghapus TTD dari brankas.', 'error');
                   }
@@ -288,15 +318,27 @@
                         updated_at: resUpTtd.updated_at || new Date().toISOString()
                       }
                     };
+                    this.formTtdChanged = false;
+                    this.formTtdMetaChanged = false;
+                    ttdOk = true;
+                    if (window.showNotify) window.showNotify("Profil & TTD Tersimpan ✓", "Data pegawai & scan TTD basah berhasil diamankan ke Brankas Privat.", "success");
                   } else if (window.showNotify) {
-                    window.showNotify('Gagal Simpan TTD', (resUpTtd && resUpTtd.message) || 'Gagal menyimpan TTD ke brankas privat.', 'error');
+                    window.showNotify('Gagal Simpan TTD', (resUpTtd && resUpTtd.message) || 'Gagal menyimpan TTD ke brankas privat. Silakan klik Simpan ulang.', 'error');
                   }
+                }
+                if (ttdOk) {
+                  this.closePegawaiModal();
+                } else if (modeSnapshot === 'add') {
+                  this.modalPegMode = 'edit';
+                  this.formPegawai.originalNip = formSnapshot.nip;
                 }
               }
             }
           } catch (err) {
-            this.usersList = backupUsers;
-            if(window.showNotify) window.showNotify("Error Sistem", err.toString() + " (Data dikembalikan)", "error");
+            if (!profileSaved && !hasTtdMutation) {
+              this.usersList = backupUsers;
+            }
+            if(window.showNotify) window.showNotify("Error Sistem", err.toString() + (!profileSaved && !hasTtdMutation ? " (Data dikembalikan)" : ""), "error");
           } finally {
             this.isSubmittingPegawai = false;
           }
@@ -661,6 +703,12 @@
             this.isUploadingBulkFoto = false;
           }
         },
+        isAdminOrOperator() {
+          const stateRole = (this.currentUser && this.currentUser.role) || '';
+          const storedRole = (typeof localStorage !== 'undefined' && localStorage.getItem('transkep_user_role')) || '';
+          const role = String(stateRole || storedRole).trim().toLowerCase();
+          return role === 'admin' || role === 'operator';
+        },
         cleanNipKey(nip) {
           return String(nip || '').replace(/[^0-9]/g, '');
         },
@@ -696,36 +744,66 @@
             zIndex: 2
           };
         },
-        async loadTtdStatusFromServer() {
-          const role = String((this.currentUser && this.currentUser.role) || '').trim().toLowerCase();
-          if (role !== 'admin') return;
+        async loadTtdStatusFromServer(retryCount = 0) {
+          if (!this.isAdminOrOperator()) return;
+          if (this.isTtdListLoading) return;
           if (!window.PegawaiDataService || typeof window.PegawaiDataService.getTtdAdminList !== 'function') return;
-          const token = localStorage.getItem('transkep_session_token');
-          const adminNip = (this.currentUser && this.currentUser.nip) || localStorage.getItem('transkep_active_nip');
+          const token = localStorage.getItem('transkep_session_token') || localStorage.getItem('transkep_token');
+          const adminNip = (this.currentUser && this.currentUser.nip) || localStorage.getItem('transkep_active_nip') || localStorage.getItem('transkep_user_nip');
           if (!adminNip || !token) return;
+          this.isTtdListLoading = true;
+          let shouldRetry = false;
           try {
             const res = await window.PegawaiDataService.getTtdAdminList(adminNip, token);
             if (res && res.status === 'success' && res.items && typeof res.items === 'object') {
               this.ttdStatusMap = res.items;
+            } else if (retryCount < 1) {
+              shouldRetry = true;
             }
           } catch (err) {
             console.warn('[Pegawai] Gagal memuat daftar status TTD brankas:', err);
+            if (retryCount < 1) shouldRetry = true;
+          } finally {
+            this.isTtdListLoading = false;
+            if (shouldRetry && retryCount < 1) {
+              setTimeout(() => {
+                this.loadTtdStatusFromServer(retryCount + 1);
+              }, 2500);
+            }
           }
         },
         async loadSingleTtdPreviewForEdit(nip) {
           const clean = this.cleanNipKey(nip);
-          if (!clean || !this.hasUserTtd(clean)) return;
+          if (!clean || !this.isAdminOrOperator()) return;
           if (!window.PegawaiDataService || typeof window.PegawaiDataService.getTtdPreviewAdmin !== 'function') return;
-          const token = localStorage.getItem('transkep_session_token');
-          const adminNip = (this.currentUser && this.currentUser.nip) || localStorage.getItem('transkep_active_nip');
+          const token = localStorage.getItem('transkep_session_token') || localStorage.getItem('transkep_token');
+          const adminNip = (this.currentUser && this.currentUser.nip) || localStorage.getItem('transkep_active_nip') || localStorage.getItem('transkep_user_nip');
           if (!adminNip || !token) return;
           this.formTtdLoading = true;
           try {
             const res = await window.PegawaiDataService.getTtdPreviewAdmin(clean, adminNip, token);
-            if (res && res.status === 'success' && res.has_ttd && res.dataUri) {
-              this.formTtdPreview = res.dataUri;
-              this.formTtdScalePct = Number(res.scale_pct) || 100;
-              this.formTtdOffsetYPx = (res.offset_y_px !== undefined && !isNaN(Number(res.offset_y_px))) ? Number(res.offset_y_px) : -8;
+            if (this.cleanNipKey(this.formPegawai.nip) !== clean) return;
+            if (res && res.status === 'success') {
+              if (res.has_ttd && res.dataUri) {
+                if (!this.formTtdChanged) {
+                  this.formTtdPreview = res.dataUri;
+                  this.formTtdScalePct = Number(res.scale_pct) || 100;
+                  this.formTtdOffsetYPx = (res.offset_y_px !== undefined && !isNaN(Number(res.offset_y_px))) ? Number(res.offset_y_px) : -8;
+                }
+                this.ttdStatusMap = {
+                  ...this.ttdStatusMap,
+                  [clean]: {
+                    has_ttd: true,
+                    scale_pct: Number(res.scale_pct) || 100,
+                    offset_y_px: (res.offset_y_px !== undefined && !isNaN(Number(res.offset_y_px))) ? Number(res.offset_y_px) : -8,
+                    updated_at: res.updated_at || ''
+                  }
+                };
+              } else if (this.ttdStatusMap && this.ttdStatusMap[clean]) {
+                const nextTtd = { ...this.ttdStatusMap };
+                delete nextTtd[clean];
+                this.ttdStatusMap = nextTtd;
+              }
             }
           } catch (err) {
             console.warn('[Pegawai] Gagal memuat pratinjau TTD brankas:', err);

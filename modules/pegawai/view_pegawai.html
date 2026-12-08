@@ -407,7 +407,7 @@
               </button>
               <button type="submit" :disabled="isSubmittingPegawai" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                 <i v-if="isSubmittingPegawai" class="fa-solid fa-circle-notch fa-spin"></i>
-                <span>{{ isSubmittingPegawai ? 'Menyimpan...' : 'Simpan Data Master PNS' }}</span>
+                <span>{{ isSubmittingPegawai ? ((formTtdChanged || formTtdRemoved || formTtdMetaChanged) ? 'Menyimpan ke Brankas TTD...' : 'Menyimpan...') : 'Simpan Data Master PNS' }}</span>
                 <i v-if="!isSubmittingPegawai" class="fa-solid fa-circle-check ml-1 text-xs"></i>
               </button>
             </div>

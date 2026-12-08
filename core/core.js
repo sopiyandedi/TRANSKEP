@@ -2181,15 +2181,19 @@ function switchMenu(menuId) {
       else if (menuId === 'sop' && typeof renderSopView === 'function') renderSopView();
       else if (menuId === 'kinerja' && typeof renderKinerjaView === 'function') renderKinerjaView();
       else if (menuId === 'eoffice' && typeof renderEofficeView === 'function') renderEofficeView();
-      else if (menuId === 'manajemen' && window.vmPegawai && typeof window.vmPegawai.fetchResetQueue === 'function') window.vmPegawai.fetchResetQueue();
+      else if (menuId === 'manajemen' && window.vmPegawai) {
+        if (typeof window.vmPegawai.fetchResetQueue === 'function') window.vmPegawai.fetchResetQueue();
+        if (typeof window.vmPegawai.loadTtdStatusFromServer === 'function') window.vmPegawai.loadTtdStatusFromServer();
+      }
       window.vueState.rendered[menuId] = true;
     } else {
       if (menuId === 'dashboard' && typeof renderDashboardView === 'function') {
         renderDashboardView();
       } else if (menuId === 'eoffice' && typeof window.refreshEofficeData === 'function') {
         window.refreshEofficeData();
-      } else if (menuId === 'manajemen' && window.vmPegawai && typeof window.vmPegawai.fetchResetQueue === 'function') {
-        window.vmPegawai.fetchResetQueue();
+      } else if (menuId === 'manajemen' && window.vmPegawai) {
+        if (typeof window.vmPegawai.fetchResetQueue === 'function') window.vmPegawai.fetchResetQueue();
+        if (typeof window.vmPegawai.loadTtdStatusFromServer === 'function') window.vmPegawai.loadTtdStatusFromServer();
       }
     }
 
