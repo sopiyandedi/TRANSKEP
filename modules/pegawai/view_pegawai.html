@@ -155,238 +155,263 @@
       </div>
     </div>
 
-    <!-- MODAL EDIT/TAMBAH PEGAWAI -->
-    <div v-if="showModalPegawai" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
-      <div class="w-full max-w-2xl glass border border-slate-800 p-6 rounded-3xl shadow-2xl h-[90vh] flex flex-col scale-95 transition-all">
-        <div class="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0">
-          <h3 class="text-lg font-bold text-white">
-            <i class="fa-solid fa-user-plus text-indigo-400 mr-2" v-if="modalPegMode === 'add'"></i>
-            <i class="fa-solid fa-user-pen text-indigo-400 mr-2" v-else></i>
-            {{ modalPegMode === 'add' ? 'Tambah Pegawai Baru' : 'Perbarui Profil Pegawai' }}
+    <!-- MODAL EDIT/TAMBAH PEGAWAI (TAHAP 214: LAYOUT 2-KOLOM LEBAR ANTI-SCROLL) -->
+    <div v-if="showModalPegawai" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] flex items-center justify-center p-3 sm:p-4">
+      <div class="w-full max-w-6xl glass border border-slate-800 px-5 py-4 rounded-3xl shadow-2xl max-h-[94vh] flex flex-col transition-all">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800 shrink-0">
+          <h3 class="text-lg font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-user-plus text-indigo-400" v-if="modalPegMode === 'add'"></i>
+            <i class="fa-solid fa-user-pen text-indigo-400" v-else></i>
+            <span>{{ modalPegMode === 'add' ? 'Tambah Pegawai Baru' : 'Perbarui Profil Pegawai' }}</span>
           </h3>
-          <button @click="closePegawaiModal" class="text-slate-400 hover:text-slate-100"><i class="fa-solid fa-xmark text-lg"></i></button>
+          <button @click="closePegawaiModal" type="button" class="text-slate-400 hover:text-slate-100 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
         </div>
 
-        <form @submit.prevent="submitPegawai" class="flex-1 overflow-y-auto py-4 space-y-4 text-xs pr-2">
-          <!-- PAS FOTO PROFIL PEGAWAI (TAHAP 154) -->
-          <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center gap-4">
-            <div class="w-16 h-16 rounded-2xl shrink-0 overflow-hidden border border-indigo-400/30 bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xl font-black shadow-lg">
-              <img v-if="formAvatarPreview" :src="formAvatarPreview" :alt="formPegawai.nama || 'Foto'" class="w-full h-full object-cover object-top">
-              <span v-else>{{ getInitials(formPegawai.nama) }}</span>
-            </div>
-            <div class="flex-1 text-center sm:text-left">
-              <div class="font-bold text-slate-200 text-xs">Pas Foto Profil Pegawai</div>
-              <p class="text-[11px] text-slate-400 mt-0.5">Otomatis dipotong persegi &amp; dikompresi rapi (240×240 px). Pegawai tidak dapat mengubah foto secara mandiri.</p>
-              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-2.5">
-                <button type="button" @click="$refs.singleAvatarInput.click()" class="px-3 py-1.5 bg-cyan-500/15 hover:bg-cyan-600 text-cyan-300 hover:text-white border border-cyan-500/30 rounded-lg font-semibold transition flex items-center gap-1.5">
-                  <i class="fa-solid fa-camera"></i> {{ formAvatarPreview ? 'Ganti Foto' : 'Pilih Foto' }}
-                </button>
-                <button v-if="formAvatarPreview" type="button" @click="removeSingleAvatar" class="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/20 rounded-lg font-semibold transition flex items-center gap-1.5">
-                  <i class="fa-solid fa-trash-can"></i> Hapus Foto
-                </button>
-                <input type="file" ref="singleAvatarInput" accept="image/jpeg,image/png,image/webp" class="hidden" @change="handleSingleAvatarSelect">
-              </div>
-            </div>
-          </div>
+        <form @submit.prevent="submitPegawai" class="flex-1 flex flex-col min-h-0 text-xs">
+          <div class="flex-1 overflow-y-auto py-3 pr-1">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-          <!-- TANDA TANGAN BASAH SCAN (BRANKAS PRIVAT - KHUSUS ADMIN) -->
-          <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3.5 space-y-3">
-            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-              <div>
-                <div class="font-bold text-slate-200 text-xs flex items-center gap-2">
-                  <i class="fa-solid fa-signature text-violet-400"></i>
-                  <span>Tanda Tangan Basah Scan (Brankas Privat — Khusus Admin)</span>
-                </div>
-                <p class="text-[11px] text-slate-400 mt-0.5">Disimpan aman di Google Drive privat. Kolom tanda tangan tetap 64px, ukuran &amp; posisi TTD bisa diatur agar pas di atas nama.</p>
-              </div>
-              <span v-if="formTtdLoading" class="text-[11px] text-violet-300 shrink-0"><i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Memuat TTD...</span>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-              <!-- Mini-Preview Kertas Putih Form Cuti -->
-              <div class="sm:col-span-5 bg-white text-black rounded-xl p-3 border border-slate-700 shadow-inner" style="font-family: 'Times New Roman', Times, serif;">
-                <div class="text-[11px] font-bold leading-tight mb-0.5 truncate">{{ formPegawai.jabatan || 'Jabatan' }}</div>
-                <div style="width: 100%; min-width: 64px; height: 64px; margin: 2px 0 4px 0; position: relative; overflow: visible; border: 1px dashed #cbd5e1; border-radius: 6px; box-sizing: border-box;">
-                  <img v-if="formTtdPreview" :src="formTtdPreview" alt="Preview TTD Basah" :style="getTtdPreviewImgStyle()">
-                  <div v-else class="w-full h-full flex items-center justify-center text-[10px] text-slate-400 italic" style="font-family: sans-serif;">Belum ada TTD scan (pakai QR)</div>
-                </div>
-                <div class="text-[11px] leading-tight relative z-10">
-                  <span class="underline font-bold">{{ formPegawai.nama || 'Nama Pegawai' }}</span><br>
-                  <span>NIP. {{ formPegawai.nip || '-' }}</span>
-                </div>
-              </div>
-
-              <!-- Kontrol Upload & Slider -->
-              <div class="sm:col-span-7 space-y-2.5">
-                <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" @click="$refs.singleTtdInput.click()" class="px-3 py-1.5 bg-violet-500/15 hover:bg-violet-600 text-violet-300 hover:text-white border border-violet-500/30 rounded-lg font-semibold transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-pen-nib"></i> {{ formTtdPreview ? 'Ganti Scan TTD' : 'Pilih Scan TTD' }}
-                  </button>
-                  <button v-if="formTtdPreview" type="button" @click="removeSingleTtd" class="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/20 rounded-lg font-semibold transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-trash-can"></i> Hapus TTD
-                  </button>
-                  <button v-if="formTtdPreview" type="button" @click="resetSingleTtdPosition" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg font-semibold transition text-[11px]">
-                    Reset Posisi
-                  </button>
-                  <input type="file" ref="singleTtdInput" accept="image/png,image/jpeg,image/webp" class="hidden" @change="handleSingleTtdSelect">
-                </div>
-
-                <label class="inline-flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer select-none">
-                  <input type="checkbox" v-model="formTtdRemoveBg" class="rounded border-slate-700 bg-slate-900 text-violet-500 focus:ring-violet-500">
-                  <span>Hapus Background Putih Otomatis (PNG Transparan)</span>
-                </label>
-
-                <div v-if="formTtdPreview" class="space-y-2 pt-1 border-t border-slate-800/80">
-                  <div>
-                    <div class="flex justify-between text-[11px] text-slate-300 mb-0.5">
-                      <span>Ukuran TTD</span>
-                      <span class="font-mono font-bold text-violet-300">{{ formTtdScalePct }}%</span>
-                    </div>
-                    <input type="range" v-model.number="formTtdScalePct" @input="markTtdMetaChanged" min="50" max="200" step="5" class="w-full accent-violet-500 cursor-pointer">
+              <!-- KOLOM KIRI: PAS FOTO, TTD BASAH & JATAH CUTI -->
+              <div class="lg:col-span-5 space-y-3">
+                <!-- PAS FOTO PROFIL PEGAWAI (TAHAP 154) -->
+                <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3 flex flex-col sm:flex-row items-center gap-3">
+                  <div class="w-14 h-16 rounded-2xl shrink-0 overflow-hidden border border-indigo-400/30 bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xl font-black shadow-lg">
+                    <img v-if="formAvatarPreview" :src="formAvatarPreview" :alt="formPegawai.nama || 'Foto'" class="w-full h-full object-cover object-top">
+                    <span v-else>{{ getInitials(formPegawai.nama) }}</span>
                   </div>
-                  <div>
-                    <div class="flex justify-between text-[11px] text-slate-300 mb-0.5">
-                      <span>Posisi Vertikal di Atas Nama</span>
-                      <span class="font-mono font-bold text-violet-300">{{ formTtdOffsetYPx }} px</span>
+                  <div class="flex-1 min-w-0 text-center sm:text-left">
+                    <div class="font-bold text-slate-200 text-xs">Pas Foto Profil Pegawai</div>
+                    <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Otomatis dipotong &amp; dikompresi rapi (240×328 px). Khusus Admin.</p>
+                    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-2">
+                      <button type="button" @click="$refs.singleAvatarInput.click()" class="px-2.5 py-1 bg-cyan-500/15 hover:bg-cyan-600 text-cyan-300 hover:text-white border border-cyan-500/30 rounded-lg font-semibold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-camera"></i> {{ formAvatarPreview ? 'Ganti Foto' : 'Pilih Foto' }}
+                      </button>
+                      <button v-if="formAvatarPreview" type="button" @click="removeSingleAvatar" class="px-2.5 py-1 bg-rose-500/10 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/20 rounded-lg font-semibold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-trash-can"></i> Hapus Foto
+                      </button>
+                      <input type="file" ref="singleAvatarInput" accept="image/jpeg,image/png,image/webp" class="hidden" @change="handleSingleAvatarSelect">
                     </div>
-                    <input type="range" v-model.number="formTtdOffsetYPx" @input="markTtdMetaChanged" min="-30" max="30" step="1" class="w-full accent-violet-500 cursor-pointer">
                   </div>
                 </div>
+
+                <!-- TANDA TANGAN BASAH SCAN (BRANKAS PRIVAT - KHUSUS ADMIN) -->
+                <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="font-bold text-slate-200 text-xs flex items-center gap-1.5">
+                      <i class="fa-solid fa-signature text-violet-400"></i>
+                      <span>Tanda Tangan Basah Scan (Brankas Privat)</span>
+                    </div>
+                    <span v-if="formTtdLoading" class="text-[11px] text-violet-300 shrink-0"><i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Memuat...</span>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                    <!-- Mini-Preview Kertas Putih Form Cuti -->
+                    <div class="sm:col-span-5 bg-white text-black rounded-xl p-2.5 border border-slate-700 shadow-inner" style="font-family: 'Times New Roman', Times, serif;">
+                      <div class="text-[10px] font-bold leading-tight mb-0.5 truncate">{{ formPegawai.jabatan || 'Jabatan' }}</div>
+                      <div style="width: 100%; min-width: 64px; height: 64px; margin: 2px 0 4px 0; position: relative; overflow: visible; border: 1px dashed #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                        <img v-if="formTtdPreview" :src="formTtdPreview" alt="Preview TTD Basah" :style="getTtdPreviewImgStyle()">
+                        <div v-else class="w-full h-full flex items-center justify-center text-[9.5px] text-slate-400 italic text-center px-1" style="font-family: sans-serif;">Belum ada TTD scan (pakai QR)</div>
+                      </div>
+                      <div class="text-[10px] leading-tight relative z-10">
+                        <span class="underline font-bold break-words">{{ formPegawai.nama || 'Nama Pegawai' }}</span><br>
+                        <span>NIP. {{ formPegawai.nip || '-' }}</span>
+                      </div>
+                    </div>
+
+                    <!-- Kontrol Upload & Slider -->
+                    <div class="sm:col-span-7 space-y-2">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" @click="$refs.singleTtdInput.click()" class="px-2.5 py-1 bg-violet-500/15 hover:bg-violet-600 text-violet-300 hover:text-white border border-violet-500/30 rounded-lg font-semibold transition flex items-center gap-1.5">
+                          <i class="fa-solid fa-pen-nib"></i> {{ formTtdPreview ? 'Ganti Scan TTD' : 'Pilih Scan TTD' }}
+                        </button>
+                        <button v-if="formTtdPreview" type="button" @click="removeSingleTtd" class="px-2.5 py-1 bg-rose-500/10 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/20 rounded-lg font-semibold transition flex items-center gap-1.5">
+                          <i class="fa-solid fa-trash-can"></i> Hapus TTD
+                        </button>
+                        <button v-if="formTtdPreview" type="button" @click="resetSingleTtdPosition" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg font-semibold transition text-[11px]">
+                          Reset
+                        </button>
+                        <input type="file" ref="singleTtdInput" accept="image/png,image/jpeg,image/webp" class="hidden" @change="handleSingleTtdSelect">
+                      </div>
+
+                      <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none leading-snug">
+                        <input type="checkbox" v-model="formTtdRemoveBg" class="rounded border-slate-700 bg-slate-900 text-violet-500 focus:ring-violet-500">
+                        <span>Hapus Background Putih Otomatis</span>
+                      </label>
+
+                      <div v-if="formTtdPreview" class="space-y-1.5 pt-1 border-t border-slate-800/80">
+                        <div>
+                          <div class="flex justify-between text-[10px] text-slate-300">
+                            <span>Ukuran TTD</span>
+                            <span class="font-mono font-bold text-violet-300">{{ formTtdScalePct }}%</span>
+                          </div>
+                          <input type="range" v-model.number="formTtdScalePct" @input="markTtdMetaChanged" min="50" max="200" step="5" class="w-full accent-violet-500 cursor-pointer h-1.5">
+                        </div>
+                        <div>
+                          <div class="flex justify-between text-[10px] text-slate-300">
+                            <span>Posisi di Atas Nama</span>
+                            <span class="font-mono font-bold text-violet-300">{{ formTtdOffsetYPx }} px</span>
+                          </div>
+                          <input type="range" v-model.number="formTtdOffsetYPx" @input="markTtdMetaChanged" min="-30" max="30" step="1" class="w-full accent-violet-500 cursor-pointer h-1.5">
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- JATAH CUTI -->
+                <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+                  <h4 class="font-bold text-indigo-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                    <i class="fa-solid fa-calendar-check"></i>
+                    <span>Inisialisasi Jatah Sisa Cuti (Hari Kerja)</span>
+                  </h4>
+                  <div class="grid grid-cols-3 gap-2.5">
+                    <div><label class="block font-semibold text-slate-400 uppercase text-[10px] mb-1 truncate">Thn {{ cutiYears[0] }} (N-2)</label><input type="number" v-model.number="formPegawai.s_tahunan_2024" required min="0" max="30" class="w-full px-2.5 py-2 bg-slate-950/70 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                    <div><label class="block font-semibold text-slate-400 uppercase text-[10px] mb-1 truncate">Thn {{ cutiYears[1] }} (N-1)</label><input type="number" v-model.number="formPegawai.s_tahunan_2025" required min="0" max="30" class="w-full px-2.5 py-2 bg-slate-950/70 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                    <div><label class="block font-semibold text-slate-400 uppercase text-[10px] mb-1 truncate">Thn {{ cutiYears[2] }} (N)</label><input type="number" v-model.number="formPegawai.s_tahunan_2026" required min="0" max="30" class="w-full px-2.5 py-2 bg-slate-950/70 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                  </div>
+                  <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    <div><label class="block font-semibold text-slate-400 uppercase text-[10px] mb-1 truncate">Sakit</label><input type="number" v-model.number="formPegawai.s_sakit" required min="0" class="w-full px-2.5 py-2 bg-slate-950/70 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                    <div><label class="block font-semibold text-slate-400 uppercase text-[10px] mb-1 truncate">Penting</label><input type="number" v-model.number="formPegawai.s_penting" required min="0" class="w-full px-2.5 py-2 bg-slate-950/70 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                    <div><label class="block font-semibold text-slate-400 uppercase text-[10px] mb-1 truncate">Besar</label><input type="number" v-model.number="formPegawai.s_besar" required min="0" class="w-full px-2.5 py-2 bg-slate-950/70 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                    <div><label class="block font-semibold text-slate-400 uppercase text-[10px] mb-1 truncate">Lahir</label><input type="number" v-model.number="formPegawai.s_melahirkan" required min="0" class="w-full px-2.5 py-2 bg-slate-950/70 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                    <div><label class="block font-semibold text-slate-400 uppercase text-[10px] mb-1 truncate">CLTN</label><input type="number" v-model.number="formPegawai.s_cltn" required min="0" class="w-full px-2.5 py-2 bg-slate-950/70 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
 
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block font-semibold text-slate-400 uppercase mb-1">NIP Pegawai</label>
-              <input type="text" v-model="formPegawai.nip" :readonly="modalPegMode === 'edit'" required placeholder="Contoh: 19851010..." class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-400 uppercase mb-1">Nama Lengkap & Gelar</label>
-              <input type="text" v-model="formPegawai.nama" required placeholder="Masukkan Nama Lengkap" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            </div>
-          </div>
+              <!-- KOLOM KANAN: IDENTITAS MASTER PNS, AKUN, JENIS JABATAN & KEPANGKATAN -->
+              <div class="lg:col-span-7 space-y-3">
+                <div class="bg-slate-900/50 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+                  <h4 class="font-bold text-indigo-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                    <i class="fa-solid fa-id-card"></i>
+                    <span>Identitas &amp; Akses Akun PNS</span>
+                  </h4>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block font-semibold text-slate-400 uppercase mb-1">NIP Pegawai</label>
+                      <input type="text" v-model="formPegawai.nip" :readonly="modalPegMode === 'edit'" required placeholder="Contoh: 19851010..." class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                      <label class="block font-semibold text-slate-400 uppercase mb-1">Nama Lengkap &amp; Gelar</label>
+                      <input type="text" v-model="formPegawai.nama" required placeholder="Masukkan Nama Lengkap" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                  </div>
 
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block font-semibold text-slate-400 uppercase mb-1">Jabatan Dinas</label>
-              <select v-model="formPegawai.jabatan" required class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none">
-                <option value="" disabled>-- Pilih Jabatan --</option>
-                <option v-for="j in hierarkiJabatan" :value="j">{{ j }}</option>
-              </select>
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-400 uppercase mb-1">Pangkat / Ruang Golongan</label>
-              <select v-model="formPegawai.pangkat" required class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none">
-                <option value="" disabled>-- Pilih Golongan --</option>
-                <optgroup label="Golongan IV"><option value="Pembina Utama (IV/e)">Pembina Utama (IV/e)</option><option value="Pembina Utama Madya (IV/d)">Pembina Utama Madya (IV/d)</option><option value="Pembina Utama Muda (IV/c)">Pembina Utama Muda (IV/c)</option><option value="Pembina Tingkat I (IV/b)">Pembina Tingkat I (IV/b)</option><option value="Pembina (IV/a)">Pembina (IV/a)</option></optgroup>
-                <optgroup label="Golongan III"><option value="Penata Tingkat I (III/d)">Penata Tingkat I (III/d)</option><option value="Penata (III/c)">Penata (III/c)</option><option value="Penata Muda Tingkat I (III/b)">Penata Muda Tingkat I (III/b)</option><option value="Penata Muda (III/a)">Penata Muda (III/a)</option></optgroup>
-                <optgroup label="Golongan II"><option value="Pengatur Tingkat I (II/d)">Pengatur Tingkat I (II/d)</option><option value="Pengatur (II/c)">Pengatur (II/c)</option><option value="Pengatur Muda Tingkat I (II/b)">Pengatur Muda Tingkat I (II/b)</option><option value="Pengatur Muda (II/a)">Pengatur Muda (II/a)</option></optgroup>
-                <optgroup label="Golongan I"><option value="Juru Tingkat I (I/d)">Juru Tingkat I (I/d)</option><option value="Juru (I/c)">Juru (I/c)</option><option value="Juru Muda Tingkat I (I/b)">Juru Muda Tingkat I (I/b)</option><option value="Juru Muda (I/a)">Juru Muda (I/a)</option></optgroup>
-                <optgroup label="Pegawai Pemerintah dengan Perjanjian Kerja (PPPK)">
-                  <option value="PPPK Golongan XVII">PPPK Golongan XVII</option>
-                  <option value="PPPK Golongan XVI">PPPK Golongan XVI</option>
-                  <option value="PPPK Golongan XV">PPPK Golongan XV</option>
-                  <option value="PPPK Golongan XIV">PPPK Golongan XIV</option>
-                  <option value="PPPK Golongan XIII">PPPK Golongan XIII</option>
-                  <option value="PPPK Golongan XII">PPPK Golongan XII</option>
-                  <option value="PPPK Golongan XI">PPPK Golongan XI</option>
-                  <option value="PPPK Golongan X">PPPK Golongan X</option>
-                  <option value="PPPK Golongan IX">PPPK Golongan IX</option>
-                  <option value="PPPK Golongan VIII">PPPK Golongan VIII</option>
-                  <option value="PPPK Golongan VII">PPPK Golongan VII</option>
-                  <option value="PPPK Golongan VI">PPPK Golongan VI</option>
-                  <option value="PPPK Golongan V">PPPK Golongan V</option>
-                  <option value="PPPK Golongan IV">PPPK Golongan IV</option>
-                  <option value="PPPK Golongan III">PPPK Golongan III</option>
-                  <option value="PPPK Golongan II">PPPK Golongan II</option>
-                  <option value="PPPK Golongan I">PPPK Golongan I</option>
-                </optgroup>
-                <optgroup label="Lainnya"><option value="Non-ASN">Non-ASN</option></optgroup>
-              </select>
-            </div>
-          </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block font-semibold text-slate-400 uppercase mb-1">Jabatan Dinas</label>
+                      <select v-model="formPegawai.jabatan" required class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none">
+                        <option value="" disabled>-- Pilih Jabatan --</option>
+                        <option v-for="j in hierarkiJabatan" :value="j">{{ j }}</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block font-semibold text-slate-400 uppercase mb-1">Pangkat / Ruang Golongan</label>
+                      <select v-model="formPegawai.pangkat" required class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none">
+                        <option value="" disabled>-- Pilih Golongan --</option>
+                        <optgroup label="Golongan IV"><option value="Pembina Utama (IV/e)">Pembina Utama (IV/e)</option><option value="Pembina Utama Madya (IV/d)">Pembina Utama Madya (IV/d)</option><option value="Pembina Utama Muda (IV/c)">Pembina Utama Muda (IV/c)</option><option value="Pembina Tingkat I (IV/b)">Pembina Tingkat I (IV/b)</option><option value="Pembina (IV/a)">Pembina (IV/a)</option></optgroup>
+                        <optgroup label="Golongan III"><option value="Penata Tingkat I (III/d)">Penata Tingkat I (III/d)</option><option value="Penata (III/c)">Penata (III/c)</option><option value="Penata Muda Tingkat I (III/b)">Penata Muda Tingkat I (III/b)</option><option value="Penata Muda (III/a)">Penata Muda (III/a)</option></optgroup>
+                        <optgroup label="Golongan II"><option value="Pengatur Tingkat I (II/d)">Pengatur Tingkat I (II/d)</option><option value="Pengatur (II/c)">Pengatur (II/c)</option><option value="Pengatur Muda Tingkat I (II/b)">Pengatur Muda Tingkat I (II/b)</option><option value="Pengatur Muda (II/a)">Pengatur Muda (II/a)</option></optgroup>
+                        <optgroup label="Golongan I"><option value="Juru Tingkat I (I/d)">Juru Tingkat I (I/d)</option><option value="Juru (I/c)">Juru (I/c)</option><option value="Juru Muda Tingkat I (I/b)">Juru Muda Tingkat I (I/b)</option><option value="Juru Muda (I/a)">Juru Muda (I/a)</option></optgroup>
+                        <optgroup label="Pegawai Pemerintah dengan Perjanjian Kerja (PPPK)">
+                          <option value="PPPK Golongan XVII">PPPK Golongan XVII</option>
+                          <option value="PPPK Golongan XVI">PPPK Golongan XVI</option>
+                          <option value="PPPK Golongan XV">PPPK Golongan XV</option>
+                          <option value="PPPK Golongan XIV">PPPK Golongan XIV</option>
+                          <option value="PPPK Golongan XIII">PPPK Golongan XIII</option>
+                          <option value="PPPK Golongan XII">PPPK Golongan XII</option>
+                          <option value="PPPK Golongan XI">PPPK Golongan XI</option>
+                          <option value="PPPK Golongan X">PPPK Golongan X</option>
+                          <option value="PPPK Golongan IX">PPPK Golongan IX</option>
+                          <option value="PPPK Golongan VIII">PPPK Golongan VIII</option>
+                          <option value="PPPK Golongan VII">PPPK Golongan VII</option>
+                          <option value="PPPK Golongan VI">PPPK Golongan VI</option>
+                          <option value="PPPK Golongan V">PPPK Golongan V</option>
+                          <option value="PPPK Golongan IV">PPPK Golongan IV</option>
+                          <option value="PPPK Golongan III">PPPK Golongan III</option>
+                          <option value="PPPK Golongan II">PPPK Golongan II</option>
+                          <option value="PPPK Golongan I">PPPK Golongan I</option>
+                        </optgroup>
+                        <optgroup label="Lainnya"><option value="Non-ASN">Non-ASN</option></optgroup>
+                      </select>
+                    </div>
+                  </div>
 
-          <div class="grid grid-cols-3 gap-4">
-            <div>
-              <label class="block font-semibold text-slate-400 uppercase mb-1">Sistem Role</label>
-              <select v-model="formPegawai.role" required class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none">
-                <option value="Pegawai">Pegawai</option><option value="Atasan Langsung">Atasan Langsung</option><option value="Pejabat Berwenang">Pejabat Berwenang</option><option value="Operator">Operator</option><option value="Admin">Admin</option>
-              </select>
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-400 uppercase mb-1">Nomor WhatsApp Aktif</label>
-              <input type="text" v-model="formPegawai.no_hp" required placeholder="Contoh: 0812345..." class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-400 uppercase mb-1">Kata Sandi Akun</label>
-              <div class="relative">
-                <input type="text" v-model="formPegawai.pass" required placeholder="Sandi Akun" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label class="block font-semibold text-slate-400 uppercase mb-1">Sistem Role</label>
+                      <select v-model="formPegawai.role" required class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none">
+                        <option value="Pegawai">Pegawai</option><option value="Atasan Langsung">Atasan Langsung</option><option value="Pejabat Berwenang">Pejabat Berwenang</option><option value="Operator">Operator</option><option value="Admin">Admin</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block font-semibold text-slate-400 uppercase mb-1">Nomor WhatsApp Aktif</label>
+                      <input type="text" v-model="formPegawai.no_hp" required placeholder="Contoh: 0812345..." class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                      <label class="block font-semibold text-slate-400 uppercase mb-1">Kata Sandi Akun</label>
+                      <input type="text" v-model="formPegawai.pass" required placeholder="Sandi Akun" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block font-semibold text-slate-400 uppercase mb-1">Alamat Domisili Lengkap</label>
+                    <textarea v-model="formPegawai.alamat" required rows="2" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                  </div>
+                </div>
+
+                <!-- KATEGORI JENIS JABATAN & INFORMASI KEPANGKATAN / PENSIUN -->
+                <div class="bg-slate-900/50 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+                  <div>
+                    <h4 class="font-bold text-indigo-400 uppercase mb-2 tracking-wider text-[11px]">Kategori Jenis Jabatan</h4>
+                    <div class="relative flex bg-slate-900 border border-slate-800 rounded-xl p-1 overflow-hidden h-9 items-center">
+                      <!-- Slider Dinamis Vue -->
+                      <div class="absolute top-1 bottom-1 w-[32.5%] rounded-lg transition-all duration-300 ease-in-out shadow" 
+                           :class="{
+                             'left-[4px] bg-indigo-600': formPegawai.jenis_jabatan === 'Struktural',
+                             'left-[calc(67.5%-4px)] bg-amber-600': formPegawai.jenis_jabatan === 'Fungsional',
+                             'left-[33.7%] bg-emerald-600': formPegawai.jenis_jabatan === 'Fungsional Umum'
+                           }"></div>
+                      
+                      <button type="button" @click="formPegawai.jenis_jabatan = 'Struktural'" :class="formPegawai.jenis_jabatan === 'Struktural' ? 'text-white' : 'text-slate-400'" class="relative z-10 flex-1 py-1 text-xs font-bold transition-colors">Struktural</button>
+                      <button type="button" @click="formPegawai.jenis_jabatan = 'Fungsional Umum'" :class="formPegawai.jenis_jabatan === 'Fungsional Umum' ? 'text-white' : 'text-slate-400'" class="relative z-10 flex-1 py-1 text-xs font-bold transition-colors">Fungsional Umum</button>
+                      <button type="button" @click="formPegawai.jenis_jabatan = 'Fungsional'" :class="formPegawai.jenis_jabatan === 'Fungsional' ? 'text-white' : 'text-slate-400'" class="relative z-10 flex-1 py-1 text-xs font-bold transition-colors">Fungsional</button>
+                    </div>
+                  </div>
+
+                  <div class="border-t border-slate-800/80 pt-3">
+                    <h4 class="font-bold text-indigo-400 uppercase mb-2 tracking-wider text-[11px]">Informasi Kepangkatan &amp; Pensiun</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div><label class="block font-semibold text-slate-400 uppercase mb-1">TMT KGB</label><input type="date" v-model="formPegawai.tmt_kgb" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-200"></div>
+                      <div><label class="block font-semibold text-slate-400 uppercase mb-1">TMT Pangkat</label><input type="date" v-model="formPegawai.tmt_knp" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-200"></div>
+                      <div>
+                        <label class="block font-semibold text-slate-400 uppercase mb-1">Batas Usia Pensiun</label>
+                        <select v-model.number="formPegawai.bup" required class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-200">
+                          <option value="58">58 Tahun</option><option value="60">60 Tahun</option><option value="65">65 Tahun</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
+
             </div>
           </div>
 
-          <div>
-            <label class="block font-semibold text-slate-400 uppercase mb-1">Alamat Domisili Lengkap</label>
-            <textarea v-model="formPegawai.alamat" required rows="2" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-          </div>
-
-          <!-- Jatah Cuti -->
-          <div class="border-t border-slate-800 pt-4">
-            <h4 class="font-bold text-indigo-400 uppercase mb-3 tracking-wider">Inisialisasi Jatah Sisa Cuti (Hari Kerja)</h4>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-              <div><label class="block font-semibold text-slate-500 uppercase mb-1">Tahunan {{ cutiYears[0] }} (N-2)</label><input type="number" v-model.number="formPegawai.s_tahunan_2024" required min="0" max="30" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
-              <div><label class="block font-semibold text-slate-500 uppercase mb-1">Tahunan {{ cutiYears[1] }} (N-1)</label><input type="number" v-model.number="formPegawai.s_tahunan_2025" required min="0" max="30" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
-              <div><label class="block font-semibold text-slate-500 uppercase mb-1">Tahunan {{ cutiYears[2] }} (N)</label><input type="number" v-model.number="formPegawai.s_tahunan_2026" required min="0" max="30" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div><label class="block font-semibold text-slate-500 uppercase mb-1">Sakit</label><input type="number" v-model.number="formPegawai.s_sakit" required min="0" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
-              <div><label class="block font-semibold text-slate-500 uppercase mb-1">Alasan Penting</label><input type="number" v-model.number="formPegawai.s_penting" required min="0" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
-              <div><label class="block font-semibold text-slate-500 uppercase mb-1">Besar</label><input type="number" v-model.number="formPegawai.s_besar" required min="0" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
-              <div><label class="block font-semibold text-slate-500 uppercase mb-1">Melahirkan</label><input type="number" v-model.number="formPegawai.s_melahirkan" required min="0" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
-            </div>
-            <div class="mt-4 w-1/4">
-              <label class="block font-semibold text-slate-500 uppercase mb-1">CLTN</label><input type="number" v-model.number="formPegawai.s_cltn" required min="0" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <!-- FOOTER AKSI PINNED -->
+          <div class="shrink-0 pt-3 mt-1 border-t border-slate-800 flex items-center justify-between gap-3">
+            <span class="hidden sm:block text-[11px] text-slate-400">Pastikan NIP, Jabatan, &amp; Role sesuai SK kepegawaian sebelum menyimpan.</span>
+            <div class="flex items-center gap-2 ml-auto">
+              <button type="button" @click="closePegawaiModal" :disabled="isSubmittingPegawai" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl transition disabled:opacity-50">
+                Batal
+              </button>
+              <button type="submit" :disabled="isSubmittingPegawai" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                <i v-if="isSubmittingPegawai" class="fa-solid fa-circle-notch fa-spin"></i>
+                <span>{{ isSubmittingPegawai ? 'Menyimpan...' : 'Simpan Data Master PNS' }}</span>
+                <i v-if="!isSubmittingPegawai" class="fa-solid fa-circle-check ml-1 text-xs"></i>
+              </button>
             </div>
           </div>
-
-          <!-- Kategori Jenis Jabatan -->
-          <div class="border-t border-slate-800 pt-4 mt-2">
-            <h4 class="font-bold text-indigo-400 uppercase mb-3 tracking-wider">Kategori Jenis Jabatan</h4>
-            <div class="relative flex bg-slate-900 border border-slate-800 rounded-xl p-1 overflow-hidden h-10 items-center">
-              <!-- Slider Dinamis Vue -->
-              <div class="absolute top-1 bottom-1 w-[32.5%] rounded-lg transition-all duration-300 ease-in-out shadow" 
-                   :class="{
-                     'left-[4px] bg-indigo-600': formPegawai.jenis_jabatan === 'Struktural',
-                     'left-[calc(67.5%-4px)] bg-amber-600': formPegawai.jenis_jabatan === 'Fungsional',
-                     'left-[33.7%] bg-emerald-600': formPegawai.jenis_jabatan === 'Fungsional Umum'
-                   }"></div>
-              
-              <button type="button" @click="formPegawai.jenis_jabatan = 'Struktural'" :class="formPegawai.jenis_jabatan === 'Struktural' ? 'text-white' : 'text-slate-400'" class="relative z-10 flex-1 py-1 text-xs font-bold transition-colors">Struktural</button>
-              <button type="button" @click="formPegawai.jenis_jabatan = 'Fungsional Umum'" :class="formPegawai.jenis_jabatan === 'Fungsional Umum' ? 'text-white' : 'text-slate-400'" class="relative z-10 flex-1 py-1 text-xs font-bold transition-colors">Fungsional Umum</button>
-              <button type="button" @click="formPegawai.jenis_jabatan = 'Fungsional'" :class="formPegawai.jenis_jabatan === 'Fungsional' ? 'text-white' : 'text-slate-400'" class="relative z-10 flex-1 py-1 text-xs font-bold transition-colors">Fungsional</button>
-            </div>
-          </div>
-
-          <div class="border-t border-slate-800 pt-4 mt-2">
-            <h4 class="font-bold text-indigo-400 uppercase mb-3 tracking-wider">Informasi Kepangkatan & Pensiun</h4>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div><label class="block font-semibold text-slate-500 uppercase mb-1">TMT KGB</label><input type="date" v-model="formPegawai.tmt_kgb" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200"></div>
-              <div><label class="block font-semibold text-slate-500 uppercase mb-1">TMT Pangkat</label><input type="date" v-model="formPegawai.tmt_knp" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200"></div>
-              <div>
-                <label class="block font-semibold text-slate-500 uppercase mb-1">Batas Usia Pensiun</label>
-                <select v-model.number="formPegawai.bup" required class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200">
-                  <option value="58">58 Tahun</option><option value="60">60 Tahun</option><option value="65">65 Tahun</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <button type="submit" :disabled="isSubmittingPegawai" class="w-full py-3.5 mt-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-            <i v-if="isSubmittingPegawai" class="fa-solid fa-circle-notch fa-spin"></i>
-            <span>{{ isSubmittingPegawai ? 'Menyimpan...' : 'Simpan Data Master PNS' }}</span>
-            <i v-if="!isSubmittingPegawai" class="fa-solid fa-circle-check ml-1 text-xs"></i>
-          </button>
         </form>
       </div>
     </div>
