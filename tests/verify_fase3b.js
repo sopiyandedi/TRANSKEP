@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.58'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.58'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.59'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.59'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -6204,6 +6204,207 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'UI & DataService Manajemen Pegawai wajib memiliki kontrol upload & slider TTD basah Admin-only'
     );
     console.log('[PASS] Tahap 211 Brankas TTD Basah Scan Pegawai (Admin-Only) & Penempelan Otomatis Form Cuti verified.');
+
+    // =========================================================================
+    // TAHAP 212: DUKUNGAN SEL MERGE VERTIKAL (ROWSPAN) AUTO-FILL SK PDF & WORD
+    // =========================================================================
+    const kreasiUsers212 = [
+      { nip: '198801012015031006', nama: 'Raden Anantama Havid Ismail, A.Md.', jabatan: 'Juru Sita Pengganti', role: 'User' },
+      { nip: '198902022015031007', nama: 'Agung Sugiarto, S.M.', jabatan: 'Arsiparis Terampil', role: 'User' },
+      { nip: '199003032018012008', nama: 'Widya Aprilianingrum, S.H.', jabatan: 'Klerek - Analis Perkara Peradilan', role: 'User' },
+      { nip: '199104042019031009', nama: 'Daryatno, A.Md.', jabatan: 'Pengelola Layanan Operasional', role: 'User' },
+      { nip: '199205052020121010', nama: 'Dadan Darmawan, S.Sy.', jabatan: 'Penata Layanan Operasional', role: 'User' },
+      { nip: '199306062020122011', nama: 'Putri Langen Endrayani, A.Md., Akt.', jabatan: 'Klerek - Pengolah Data dan Informasi', role: 'User' },
+      { nip: '199407072022032012', nama: 'Valah Mutiara Az Zahra, S.H.', jabatan: 'Klerek - Analis Perkara Peradilan', role: 'User' },
+      { nip: '199508082022031013', nama: 'Agung Kurniawan, A.Md., A.B.', jabatan: 'Klerek - Pengelola Penanganan Perkara', role: 'User' },
+      { nip: '199609092023212014', nama: 'Qonita Kumala Dewi, S.H.', jabatan: 'Klerek - Analis Perkara Peradilan', role: 'User' }
+    ];
+
+    // Uji A: PDF Vector Grid Lines (ala MS Word Save As PDF -> OPS.constructPath + rectangle tipis fill)
+    // Garis horizontal kolom No/Nama/Dinas berhenti di x=415 saat kolom Tim (x=415..550) di-merge
+    const rectOps212 = [];
+    const rectCoords212 = [];
+    const addBorderRect212 = (x, y, w, h) => {
+      rectOps212.push(19); // OPS.rectangle
+      rectCoords212.push(x, y, w, h);
+    };
+    // Garis vertikal tabel (No|Nama|Dinas|Tim + kiri/kanan luar)
+    for (const vx of [45, 72, 275, 415, 550]) {
+      addBorderRect212(vx, 340, 0.75, 340);
+    }
+    // Garis horizontal penuh (header atas/bawah, bawah baris 6, bawah baris 10, bawah baris 12, bawah baris 14)
+    for (const hy of [680, 650, 620, 500, 420, 340]) {
+      addBorderRect212(45, hy, 505, 0.75);
+    }
+    // Garis horizontal pemisah antar baris pegawai yang hanya sampai x=415 (kolom Tim x=415..550 di-merge!)
+    // Baris 7/8 (y=590), 8/9 (y=560), 9/10 (y=530), 11/12 (y=460), 13/14 (y=380)
+    for (const partY of [590, 560, 530, 460, 380]) {
+      addBorderRect212(45, partY, 370, 0.75);
+    }
+    const opList212 = {
+      fnArray: [91, 22], // OPS.constructPath, OPS.fill
+      argsArray: [[rectOps212, rectCoords212, []], []]
+    };
+    const grid212 = SkDocParser.extractPdfPageGridLines(opList212, {
+      save: 10, restore: 11, transform: 12, moveTo: 13, lineTo: 14, curveTo: 15, curveTo2: 16, curveTo3: 17,
+      closePath: 18, rectangle: 19, stroke: 20, closeStroke: 21, fill: 22, eoFill: 23,
+      fillStroke: 24, eoFillStroke: 25, closeFillStroke: 26, closeEOFillStroke: 27, endPath: 28, clip: 29, eoClip: 30, constructPath: 91
+    });
+
+    const rows212 = SkDocParser.groupPdfTextItemsToRows([
+      // Header 2 baris
+      mkItem(430, 668, 'Jabatan', 38),
+      mkItem(52, 660, 'No', 14),
+      mkItem(140, 660, 'Nama', 32),
+      mkItem(320, 654, 'Dinas', 30),
+      mkItem(465, 654, 'Tim', 24),
+      // Baris 6 (1 baris nama, 2 baris Tim)
+      mkItem(54, 632, '6', 8),
+      mkItem(80, 632, 'Raden Anantama Havid Ismail, A.Md.', 175),
+      mkItem(282, 632, 'Juru Sita Pengganti', 95),
+      mkItem(422, 638, 'Kegiatan Bimbingan', 95),
+      mkItem(422, 624, 'Teknis (SIPINTAR)', 92),
+      // Baris 7-10 (Sel Tim di-merge 4 baris: teks di tengah vertikal y=566, 554, 542)
+      mkItem(54, 602, '7', 8),
+      mkItem(80, 602, 'Agung Sugiarto, S.M.', 110),
+      mkItem(282, 602, 'Arsiparis Terampil', 90),
+      mkItem(54, 572, '8', 8),
+      mkItem(80, 572, 'Widya Aprilianingrum, S.H.', 130),
+      mkItem(282, 576, 'Klerek - Analis', 75),
+      mkItem(282, 564, 'Perkara Peradilan', 85),
+      mkItem(422, 566, 'Kegiatan Konten dan', 95),
+      mkItem(422, 554, 'Pemberitaan Media', 92),
+      mkItem(422, 542, 'Sosial dan Website', 92),
+      mkItem(54, 542, '9', 8),
+      mkItem(80, 542, 'Daryatno, A.Md.', 82),
+      mkItem(282, 546, 'Pengelola Layanan', 90),
+      mkItem(282, 534, 'Operasional', 58),
+      mkItem(52, 512, '10', 12),
+      mkItem(80, 512, 'Dadan Darmawan, S.Sy.', 118),
+      mkItem(282, 516, 'Penata Layanan', 78),
+      mkItem(282, 504, 'Operasional', 58),
+      // Baris 11-12 (Sel Tim di-merge 2 baris)
+      mkItem(52, 476, '11', 12),
+      mkItem(80, 476, 'Putri Langen Endrayani, A.Md., Akt.', 170),
+      mkItem(282, 480, 'Klerek - Pengolah', 88),
+      mkItem(282, 468, 'Data dan Informasi', 92),
+      mkItem(422, 474, 'Kegiatan Penata', 80),
+      mkItem(422, 462, 'Keindahan Ruangan', 95),
+      mkItem(422, 450, 'dan Halaman Kantor', 95),
+      mkItem(52, 436, '12', 12),
+      mkItem(80, 436, 'Valah Mutiara Az Zahra, S.H.', 140),
+      mkItem(282, 440, 'Klerek - Analis', 75),
+      mkItem(282, 428, 'Perkara Peradilan', 85),
+      // Baris 13-14 (Sel Tim di-merge 2 baris)
+      mkItem(52, 396, '13', 12),
+      mkItem(80, 396, 'Agung Kurniawan, A.Md., A.B.', 148),
+      mkItem(282, 400, 'Klerek - Pengelola', 90),
+      mkItem(282, 388, 'Penanganan Perkara', 98),
+      mkItem(422, 398, 'Kegiatan', 45),
+      mkItem(422, 386, 'Pengawasan', 60),
+      mkItem(422, 374, 'Kebersihan Ruangan', 96),
+      mkItem(422, 362, 'dan Halaman Kantor', 95),
+      mkItem(52, 356, '14', 12),
+      mkItem(80, 356, 'Qonita Kumala Dewi, S.H.', 128),
+      mkItem(282, 360, 'Klerek - Analis', 75),
+      mkItem(282, 348, 'Perkara Peradilan', 85)
+    ]);
+
+    const pdfKreasiMembers212 = SkDocParser.extractLampiranMembersFromPdfPages([rows212], kreasiUsers212, [grid212]);
+    assert.strictEqual(pdfKreasiMembers212.length, 9, 'PDF SK Kreasi baris 6-14 wajib mengekstrak tepat 9 anggota');
+    assert.strictEqual(pdfKreasiMembers212[0].jabatan_tim, 'Kegiatan Bimbingan Teknis (SIPINTAR)');
+    for (let idx = 1; idx <= 4; idx++) {
+      assert.strictEqual(
+        pdfKreasiMembers212[idx].jabatan_tim,
+        'Kegiatan Konten dan Pemberitaan Media Sosial dan Website',
+        `Anggota PDF ke-${idx + 1} (${pdfKreasiMembers212[idx].nama}) dalam sel merge 4 baris wajib mendapat peran Tim utuh yang sama`
+      );
+    }
+    assert.strictEqual(pdfKreasiMembers212[5].jabatan_tim, 'Kegiatan Penata Keindahan Ruangan dan Halaman Kantor');
+    assert.strictEqual(pdfKreasiMembers212[6].jabatan_tim, 'Kegiatan Penata Keindahan Ruangan dan Halaman Kantor');
+    assert.strictEqual(pdfKreasiMembers212[7].jabatan_tim, 'Kegiatan Pengawasan Kebersihan Ruangan dan Halaman Kantor');
+    assert.strictEqual(pdfKreasiMembers212[8].jabatan_tim, 'Kegiatan Pengawasan Kebersihan Ruangan dan Halaman Kantor');
+
+    // Uji B: HTML .docx dengan <td rowspan="4"> + multi-<p> + kolom ke-5
+    const prevDomParser212 = global.DOMParser;
+    try {
+      const makeHtmlCell212 = (lines, attrs = {}) => ({
+        textContent: Array.isArray(lines) ? lines.join(' ') : String(lines || ''),
+        getAttribute: (k) => (attrs[k] !== undefined ? String(attrs[k]) : null),
+        querySelectorAll: (sel) => {
+          if (sel === 'p, li' && Array.isArray(lines)) {
+            return lines.map(t => ({ textContent: t }));
+          }
+          return [];
+        }
+      });
+      const makeHtmlRow212 = (cells) => ({
+        querySelectorAll: () => cells
+      });
+      const htmlTable212 = {
+        querySelectorAll: (sel) => {
+          if (sel === 'tr') {
+            return [
+              makeHtmlRow212([
+                makeHtmlCell212('No', { rowspan: 2 }),
+                makeHtmlCell212('Nama', { rowspan: 2 }),
+                makeHtmlCell212('Jabatan', { colspan: 2 }),
+                makeHtmlCell212('Keterangan', { rowspan: 2 })
+              ]),
+              makeHtmlRow212([
+                makeHtmlCell212('Dinas'),
+                makeHtmlCell212('Tim')
+              ]),
+              makeHtmlRow212([
+                makeHtmlCell212('7'),
+                makeHtmlCell212('Agung Sugiarto, S.M.'),
+                makeHtmlCell212('Arsiparis Terampil'),
+                makeHtmlCell212(['Kegiatan Konten dan', 'Pemberitaan Media', 'Sosial dan Website'], { rowspan: 4 }),
+                makeHtmlCell212('Aktif-7')
+              ]),
+              makeHtmlRow212([
+                makeHtmlCell212('8'),
+                makeHtmlCell212('Widya Aprilianingrum, S.H.'),
+                makeHtmlCell212('Klerek - Analis Perkara Peradilan'),
+                makeHtmlCell212('Aktif-8')
+              ]),
+              makeHtmlRow212([
+                makeHtmlCell212('9'),
+                makeHtmlCell212('Daryatno, A.Md.'),
+                makeHtmlCell212('Pengelola Layanan Operasional'),
+                makeHtmlCell212('Aktif-9')
+              ]),
+              makeHtmlRow212([
+                makeHtmlCell212('10'),
+                makeHtmlCell212('Dadan Darmawan, S.Sy.'),
+                makeHtmlCell212('Penata Layanan Operasional'),
+                makeHtmlCell212('Aktif-10')
+              ])
+            ];
+          }
+          return [];
+        }
+      };
+      global.DOMParser = function () {
+        this.parseFromString = () => ({
+          querySelectorAll: (sel) => (sel === 'table' ? [htmlTable212] : [])
+        });
+      };
+      const htmlRes212 = SkDocParser.parseHtmlTablesForLampiran('<table></table>', kreasiUsers212);
+      assert.ok(htmlRes212 && htmlRes212.rows.length === 4, 'HTML Word tabel <td rowspan="4"> wajib menghasilkan 4 baris anggota');
+      htmlRes212.rows.forEach((r, idx) => {
+        assert.strictEqual(
+          r.jabatan_tim,
+          'Kegiatan Konten dan Pemberitaan Media Sosial dan Website',
+          `Baris Word ke-${idx + 1} wajib mewarisi seluruh teks multi-paragraf <td rowspan="4">`
+        );
+        assert.strictEqual(r.extra, `Aktif-${7 + idx}`, `Kolom ke-5 pada baris Word ke-${idx + 1} tidak boleh bergeser karena rowspan`);
+      });
+    } finally {
+      if (prevDomParser212 === undefined) delete global.DOMParser;
+      else global.DOMParser = prevDomParser212;
+    }
+    console.log('[PASS] Tahap 212 Dukungan Sel Merge Vertikal (Rowspan) Auto-Fill SK PDF & Word verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

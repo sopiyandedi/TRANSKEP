@@ -382,31 +382,83 @@
         const extractedRows = [];
         let lastJabatanTim = 'Anggota';
 
+        const numCols = Math.max(headerCells.length, 4);
+        const occupiedGrid = [];
+        const getCellLines = (cell) => {
+          if (!cell) return [''];
+          const pList = Array.from(cell.querySelectorAll('p, li'));
+          if (pList.length > 1) {
+            return pList.map(p => (p.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+          }
+          return [(cell.textContent || '').replace(/\s+/g, ' ').trim()];
+        };
+        const getJoinedCellText = (cell) => {
+          if (!cell) return '';
+          const pList = Array.from(cell.querySelectorAll('p, li'));
+          if (pList.length > 0) {
+            return pList.map(p => (p.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+          }
+          return (cell.textContent || '').replace(/\s+/g, ' ').trim();
+        };
+
         for (let r = headerRowIdx + 1; r < trs.length; r++) {
-          const tdEls = Array.from(trs[r].querySelectorAll('td, th'));
-          if (tdEls.length < 2) continue;
+          const rawCells = Array.from(trs[r].querySelectorAll('td, th'));
+          if (rawCells.length === 0) continue;
 
-          const getCellLines = (colIdx) => {
-            if (colIdx < 0 || colIdx >= tdEls.length) return [''];
-            const cell = tdEls[colIdx];
-            const pList = Array.from(cell.querySelectorAll('p, li'));
-            if (pList.length > 1) {
-              return pList.map(p => (p.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+          const rowEntries = new Array(numCols).fill(null);
+          let rawPtr = 0;
+          for (let c = 0; c < numCols; c++) {
+            if (occupiedGrid[r] && occupiedGrid[r][c]) {
+              rowEntries[c] = occupiedGrid[r][c];
+              continue;
             }
-            return [(cell.textContent || '').replace(/\s+/g, ' ').trim()];
-          };
+            if (rawPtr >= rawCells.length) break;
+            const cell = rawCells[rawPtr++];
+            const rs = Math.max(1, parseInt((cell.getAttribute && cell.getAttribute('rowspan')) || '1', 10));
+            const cs = Math.max(1, parseInt((cell.getAttribute && cell.getAttribute('colspan')) || '1', 10));
+            const baseEntry = { cell, rowspan: rs, colspan: cs, fromRowSpan: false };
+            for (let cc = 0; cc < cs && (c + cc) < numCols; cc++) {
+              rowEntries[c + cc] = baseEntry;
+              if (rs > 1) {
+                for (let rr = 1; rr < rs; rr++) {
+                  if (!occupiedGrid[r + rr]) occupiedGrid[r + rr] = [];
+                  occupiedGrid[r + rr][c + cc] = { cell, rowspan: rs, colspan: cs, fromRowSpan: true };
+                }
+              }
+            }
+            c += (cs - 1);
+          }
 
-          const namaLines = getCellLines(idxNama !== -1 ? idxNama : 1);
-          const dinasLines = getCellLines(idxDinas !== -1 ? idxDinas : 2);
-          const timLines = getCellLines(idxTim !== -1 ? idxTim : 3);
-          const extraLines = idxExtra !== -1 ? getCellLines(idxExtra) : [''];
+          if (rawCells.length < 2 && !rowEntries.some(e => e && e.fromRowSpan)) continue;
+
+          const pickEntry = (colIdx) => (colIdx >= 0 && colIdx < rowEntries.length) ? rowEntries[colIdx] : null;
+          const namaEntry = pickEntry(idxNama !== -1 ? idxNama : 1);
+          const dinasEntry = pickEntry(idxDinas !== -1 ? idxDinas : 2);
+          const timEntry = pickEntry(idxTim !== -1 ? idxTim : 3);
+          const extraEntry = idxExtra !== -1 ? pickEntry(idxExtra) : null;
+
+          const namaLines = getCellLines(namaEntry && namaEntry.cell);
+          const dinasLines = getCellLines(dinasEntry && dinasEntry.cell);
+          const timLines = getCellLines(timEntry && timEntry.cell);
+          const extraLines = extraEntry ? getCellLines(extraEntry.cell) : [''];
+
+          const timFullJoined = getJoinedCellText(timEntry && timEntry.cell);
+          const extraFullJoined = getJoinedCellText(extraEntry && extraEntry.cell);
+          const isTimMergedOrSinglePerson =
+            (timEntry && (timEntry.rowspan > 1 || timEntry.fromRowSpan)) ||
+            namaLines.length <= 1 ||
+            timLines.length !== namaLines.length;
 
           const maxSubRows = Math.max(namaLines.length, dinasLines.length);
           for (let s = 0; s < maxSubRows; s++) {
             const nm = namaLines[s] !== undefined ? namaLines[s] : (namaLines[0] || '');
             const dn = dinasLines[s] !== undefined ? dinasLines[s] : (dinasLines[0] || '');
-            let tm = timLines[s] !== undefined ? timLines[s] : (timLines[0] || '');
-            const ex = extraLines[s] !== undefined ? extraLines[s] : (extraLines[0] || '');
+            let tm = isTimMergedOrSinglePerson
+              ? timFullJoined
+              : (timLines[s] !== undefined ? timLines[s] : timFullJoined);
+            const ex = (extraLines.length === namaLines.length && extraLines[s] !== undefined)
+              ? extraLines[s]
+              : extraFullJoined;
 
             if (tm) lastJabatanTim = tm;
             else tm = lastJabatanTim;
@@ -632,9 +684,202 @@
   }
 
   /**
+   * Mengekstrak segmen garis horizontal dan vertikal tabel dari operator grafis PDF.js (`page.getOperatorList()`).
+   * Mendukung garis stroke maupun rectangle tipis hasil ekspor MS Word / Chrome / PDF-lib.
+   */
+  function extractPdfPageGridLines(opList, customOps) {
+    const OPS = customOps || (global.pdfjsLib && global.pdfjsLib.OPS) || {
+      save: 10, restore: 11, transform: 12,
+      moveTo: 13, lineTo: 14, curveTo: 15, curveTo2: 16, curveTo3: 17,
+      closePath: 18, rectangle: 19,
+      stroke: 20, closeStroke: 21, fill: 22, eoFill: 23,
+      fillStroke: 24, eoFillStroke: 25, closeFillStroke: 26, closeEOFillStroke: 27,
+      endPath: 28, clip: 29, eoClip: 30, constructPath: 91
+    };
+    const emptyRes = { hLines: [], vLines: [] };
+    if (!opList || !Array.isArray(opList.fnArray) || !Array.isArray(opList.argsArray)) return emptyRes;
+
+    const mulMat = (m1, m2) => [
+      m1[0] * m2[0] + m1[2] * m2[1],
+      m1[1] * m2[0] + m1[3] * m2[1],
+      m1[0] * m2[2] + m1[2] * m2[3],
+      m1[1] * m2[2] + m1[3] * m2[3],
+      m1[0] * m2[4] + m1[2] * m2[5] + m1[4],
+      m1[1] * m2[4] + m1[3] * m2[5] + m1[5]
+    ];
+    const applyPt = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+
+    let ctm = [1, 0, 0, 1, 0, 0];
+    const stack = [];
+    let curX = 0, curY = 0, startX = 0, startY = 0;
+    let pendingLines = [];
+    let pendingRects = [];
+    const rawH = [];
+    const rawV = [];
+
+    const pushLineSeg = (x1, y1, x2, y2) => {
+      const dx = Math.abs(x2 - x1);
+      const dy = Math.abs(y2 - y1);
+      if (dy <= 1.8 && dx >= 10) {
+        rawH.push({ y: (y1 + y2) / 2, x1: Math.min(x1, x2), x2: Math.max(x1, x2) });
+      } else if (dx <= 1.8 && dy >= 8) {
+        rawV.push({ x: (x1 + x2) / 2, y1: Math.min(y1, y2), y2: Math.max(y1, y2) });
+      }
+    };
+
+    const commitPath = (paintMode) => {
+      // paintMode: 'stroke' | 'fill' | 'fillStroke'
+      if (paintMode === 'stroke' || paintMode === 'fillStroke') {
+        pendingLines.forEach(l => pushLineSeg(l.x1, l.y1, l.x2, l.y2));
+        pendingRects.forEach(rc => {
+          if (rc.h <= 4.0 && rc.w >= 10) {
+            rawH.push({ y: (rc.minY + rc.maxY) / 2, x1: rc.minX, x2: rc.maxX });
+          } else if (rc.w <= 4.0 && rc.h >= 8) {
+            rawV.push({ x: (rc.minX + rc.maxX) / 2, y1: rc.minY, y2: rc.maxY });
+          } else if (rc.w >= 10 && rc.h >= 8) {
+            rawH.push({ y: rc.maxY, x1: rc.minX, x2: rc.maxX });
+            rawH.push({ y: rc.minY, x1: rc.minX, x2: rc.maxX });
+            rawV.push({ x: rc.minX, y1: rc.minY, y2: rc.maxY });
+            rawV.push({ x: rc.maxX, y1: rc.minY, y2: rc.maxY });
+          }
+        });
+      } else if (paintMode === 'fill') {
+        // MS Word mencetak border tabel sebagai rectangle tipis terisi (fill)
+        pendingRects.forEach(rc => {
+          if (rc.h <= 4.0 && rc.w >= 10) {
+            rawH.push({ y: (rc.minY + rc.maxY) / 2, x1: rc.minX, x2: rc.maxX });
+          } else if (rc.w <= 4.0 && rc.h >= 8) {
+            rawV.push({ x: (rc.minX + rc.maxX) / 2, y1: rc.minY, y2: rc.maxY });
+          }
+        });
+      }
+      pendingLines = [];
+      pendingRects = [];
+    };
+
+    const handlePathOp = (subOp, a0, a1, a2, a3, a4, a5) => {
+      if (subOp === OPS.moveTo) {
+        const pt = applyPt(ctm, a0, a1);
+        curX = pt[0]; curY = pt[1];
+        startX = curX; startY = curY;
+      } else if (subOp === OPS.lineTo) {
+        const pt = applyPt(ctm, a0, a1);
+        pendingLines.push({ x1: curX, y1: curY, x2: pt[0], y2: pt[1] });
+        curX = pt[0]; curY = pt[1];
+      } else if (subOp === OPS.curveTo) {
+        const pt = applyPt(ctm, a4, a5);
+        curX = pt[0]; curY = pt[1];
+      } else if (subOp === OPS.curveTo2 || subOp === OPS.curveTo3) {
+        const pt = applyPt(ctm, a2, a3);
+        curX = pt[0]; curY = pt[1];
+      } else if (subOp === OPS.closePath) {
+        if (Math.hypot(curX - startX, curY - startY) >= 8) {
+          pendingLines.push({ x1: curX, y1: curY, x2: startX, y2: startY });
+        }
+        curX = startX; curY = startY;
+      } else if (subOp === OPS.rectangle) {
+        const p1 = applyPt(ctm, a0, a1);
+        const p2 = applyPt(ctm, a0 + a2, a1);
+        const p3 = applyPt(ctm, a0 + a2, a1 + a3);
+        const p4 = applyPt(ctm, a0, a1 + a3);
+        const xs = [p1[0], p2[0], p3[0], p4[0]];
+        const ys = [p1[1], p2[1], p3[1], p4[1]];
+        const minX = Math.min.apply(null, xs);
+        const maxX = Math.max.apply(null, xs);
+        const minY = Math.min.apply(null, ys);
+        const maxY = Math.max.apply(null, ys);
+        pendingRects.push({ minX, maxX, minY, maxY, w: maxX - minX, h: maxY - minY });
+      }
+    };
+
+    const fnArr = opList.fnArray;
+    const argsArr = opList.argsArray;
+    for (let i = 0; i < fnArr.length; i++) {
+      const fn = fnArr[i];
+      const args = argsArr[i] || [];
+      if (fn === OPS.save) {
+        stack.push(ctm.slice());
+      } else if (fn === OPS.restore) {
+        if (stack.length > 0) ctm = stack.pop();
+      } else if (fn === OPS.transform) {
+        if (args.length >= 6) ctm = mulMat(ctm, args);
+      } else if (fn === OPS.moveTo || fn === OPS.lineTo || fn === OPS.curveTo || fn === OPS.curveTo2 || fn === OPS.curveTo3 || fn === OPS.closePath || fn === OPS.rectangle) {
+        handlePathOp(fn, args[0], args[1], args[2], args[3], args[4], args[5]);
+      } else if (fn === OPS.constructPath) {
+        const subOps = Array.isArray(args[0]) ? args[0] : [];
+        const coords = Array.isArray(args[1]) || ArrayBuffer.isView(args[1]) ? args[1] : [];
+        let ptr = 0;
+        for (let s = 0; s < subOps.length; s++) {
+          const sop = subOps[s];
+          if (sop === OPS.moveTo || sop === OPS.lineTo) {
+            handlePathOp(sop, coords[ptr], coords[ptr + 1]);
+            ptr += 2;
+          } else if (sop === OPS.curveTo) {
+            handlePathOp(sop, coords[ptr], coords[ptr + 1], coords[ptr + 2], coords[ptr + 3], coords[ptr + 4], coords[ptr + 5]);
+            ptr += 6;
+          } else if (sop === OPS.curveTo2 || sop === OPS.curveTo3) {
+            handlePathOp(sop, coords[ptr], coords[ptr + 1], coords[ptr + 2], coords[ptr + 3]);
+            ptr += 4;
+          } else if (sop === OPS.closePath) {
+            handlePathOp(sop);
+          } else if (sop === OPS.rectangle) {
+            handlePathOp(sop, coords[ptr], coords[ptr + 1], coords[ptr + 2], coords[ptr + 3]);
+            ptr += 4;
+          }
+        }
+      } else if (fn === OPS.stroke || fn === OPS.closeStroke) {
+        if (fn === OPS.closeStroke && Math.hypot(curX - startX, curY - startY) >= 8) {
+          pendingLines.push({ x1: curX, y1: curY, x2: startX, y2: startY });
+        }
+        commitPath('stroke');
+      } else if (fn === OPS.fill || fn === OPS.eoFill) {
+        commitPath('fill');
+      } else if (fn === OPS.fillStroke || fn === OPS.eoFillStroke || fn === OPS.closeFillStroke || fn === OPS.closeEOFillStroke) {
+        commitPath('fillStroke');
+      } else if (fn === OPS.endPath || fn === OPS.clip || fn === OPS.eoClip) {
+        pendingLines = [];
+        pendingRects = [];
+      }
+    }
+
+    // Gabungkan segmen kolinear yang benar-benar bersentuhan/overlap (gap <= 3.5pt)
+    const mergeAxisSegs = (segs, axisKey, startKey, endKey) => {
+      const sorted = segs.slice().sort((a, b) => (a[axisKey] - b[axisKey]) || (a[startKey] - b[startKey]));
+      const out = [];
+      for (let i = 0; i < sorted.length; i++) {
+        const cur = sorted[i];
+        let merged = false;
+        for (let j = out.length - 1; j >= 0; j--) {
+          const prev = out[j];
+          if (Math.abs(prev[axisKey] - cur[axisKey]) > 2.0) {
+            if (cur[axisKey] - prev[axisKey] > 2.0) break;
+            continue;
+          }
+          if (cur[startKey] <= prev[endKey] + 3.5 && cur[endKey] >= prev[startKey] - 3.5) {
+            prev[axisKey] = (prev[axisKey] + cur[axisKey]) / 2;
+            prev[startKey] = Math.min(prev[startKey], cur[startKey]);
+            prev[endKey] = Math.max(prev[endKey], cur[endKey]);
+            merged = true;
+            break;
+          }
+        }
+        if (!merged) {
+          out.push({ [axisKey]: cur[axisKey], [startKey]: cur[startKey], [endKey]: cur[endKey] });
+        }
+      }
+      return out;
+    };
+
+    return {
+      hLines: mergeAxisSegs(rawH, 'y', 'x1', 'x2'),
+      vLines: mergeAxisSegs(rawV, 'x', 'y1', 'y2')
+    };
+  }
+
+  /**
    * Mengekstrak baris-baris tabel Lampiran I dari array halaman berisi baris X/Y hasil PDF.js.
    */
-  function extractLampiranMembersFromPdfPages(pagesRows, usersList) {
+  function extractLampiranMembersFromPdfPages(pagesRows, usersList, pagesGrid) {
     if (!Array.isArray(pagesRows) || pagesRows.length === 0) return [];
 
     let colLayout = null;
@@ -868,7 +1113,14 @@
         let bestSplit = minSplit;
         let maxGap = -Infinity;
         for (let m = minSplit; m < nextIdx; m++) {
-          const gap = pageTableRows[m].y - pageTableRows[m + 1].y;
+          let gap = pageTableRows[m].y - pageTableRows[m + 1].y;
+          const nextRow = pageTableRows[m + 1];
+          const curRow = pageTableRows[m];
+          const isTimContinuationOnly = nextRow && nextRow.cTim && !nextRow.cNama && !nextRow.cDinas && !nextRow.hasValidNo &&
+            curRow && curRow.cTim && !curRow.cNama && m > aIdx;
+          if (isTimContinuationOnly && (curRow.y - nextRow.y) <= 16) {
+            gap -= 4;
+          }
           if (gap >= maxGap) {
             maxGap = gap;
             bestSplit = m;
@@ -932,10 +1184,221 @@
       });
     };
 
+    const clusterCoords = (vals, tol = 2.5, desc = false) => {
+      if (!vals || vals.length === 0) return [];
+      const sorted = vals.slice().sort((a, b) => desc ? (b - a) : (a - b));
+      const clusters = [];
+      for (let i = 0; i < sorted.length; i++) {
+        const v = sorted[i];
+        const last = clusters[clusters.length - 1];
+        if (last && Math.abs(last.val - v) <= tol) {
+          last.sum += v;
+          last.cnt += 1;
+          last.val = last.sum / last.cnt;
+        } else {
+          clusters.push({ val: v, sum: v, cnt: 1 });
+        }
+      }
+      return clusters.map(c => c.val);
+    };
+
+    const calibrateColsWithVerticalLines = (cols, gridLines, headerY) => {
+      if (!cols || cols.length < 2 || !gridLines || !Array.isArray(gridLines.vLines) || gridLines.vLines.length === 0) {
+        return cols;
+      }
+      const nextCols = cols.map(c => ({ ...c }));
+      const relevantV = gridLines.vLines.filter(vl => {
+        const len = vl.y2 - vl.y1;
+        return len >= 30 && vl.y2 >= (headerY - 40);
+      });
+      if (relevantV.length === 0) return nextCols;
+
+      // Kelompokkan garis vertikal berdekatan (mis. sejajar antar halaman bagian) lalu jumlahkan panjangnya
+      const vGroups = [];
+      relevantV.slice().sort((a, b) => a.x - b.x).forEach(vl => {
+        const last = vGroups[vGroups.length - 1];
+        if (last && Math.abs(last.x - vl.x) <= 2.5) {
+          last.totalLen += (vl.y2 - vl.y1);
+        } else {
+          vGroups.push({ x: vl.x, totalLen: (vl.y2 - vl.y1) });
+        }
+      });
+
+      for (let k = 0; k < nextCols.length - 1; k++) {
+        const leftC = nextCols[k];
+        const rightC = nextCols[k + 1];
+        const leftMid = (leftC.x + leftC.endX) / 2;
+        const rightMid = (rightC.x + rightC.endX) / 2;
+        const cands = vGroups.filter(vg => vg.x > leftMid && vg.x < rightMid && vg.totalLen >= 30);
+        if (cands.length > 0) {
+          const targetMid = (leftC.endX + rightC.x) / 2;
+          cands.sort((a, b) => Math.abs(a.x - targetMid) - Math.abs(b.x - targetMid));
+          const splitX = cands[0].x;
+          leftC.maxX = splitX;
+          rightC.minX = splitX;
+        }
+      }
+      return nextCols;
+    };
+
+    const collectHorizontalBoundsInSpan = (hLines, spanX1, spanX2, yLow, yHigh) => {
+      const width = Math.max(20, spanX2 - spanX1);
+      const minOverlap = Math.min(35, width * 0.35);
+      const ys = [];
+      for (let i = 0; i < hLines.length; i++) {
+        const hl = hLines[i];
+        if (hl.y < yLow || hl.y > yHigh) continue;
+        const ov = Math.min(hl.x2, spanX2) - Math.max(hl.x1, spanX1);
+        if (ov >= minOverlap) ys.push(hl.y);
+      }
+      return clusterCoords(ys, 2.5, true);
+    };
+
+    const flushPageRowsWithGrid = (pageTableRows, cols, gridLines, tableTopHintY) => {
+      if (!pageTableRows || pageTableRows.length === 0 || !cols || !gridLines || !Array.isArray(gridLines.hLines) || gridLines.hLines.length < 3) {
+        return false;
+      }
+      const namaCol = cols.find(c => c.role === 'nama');
+      if (!namaCol) return false;
+
+      const minRowY = pageTableRows[pageTableRows.length - 1].y - 30;
+      const maxRowY = Math.max(pageTableRows[0].y + 24, tableTopHintY || (pageTableRows[0].y + 24));
+
+      const tableHLines = gridLines.hLines.filter(hl => hl.y >= minRowY && hl.y <= maxRowY && (hl.x2 - hl.x1) >= 40);
+      if (tableHLines.length < 3) return false;
+
+      const globalMinX = Math.min.apply(null, tableHLines.map(hl => hl.x1));
+      const globalMaxX = Math.max.apply(null, tableHLines.map(hl => hl.x2));
+
+      const resolveSpan = (c) => ({
+        x1: isFinite(c.minX) ? c.minX : globalMinX,
+        x2: isFinite(c.maxX) ? c.maxX : globalMaxX
+      });
+
+      const namaSpan = resolveSpan(namaCol);
+      const namaYs = collectHorizontalBoundsInSpan(tableHLines, namaSpan.x1, namaSpan.x2, minRowY, maxRowY);
+      const validNoCount = pageTableRows.filter(r => r.hasValidNo).length;
+
+      // Wajib memiliki minimal beberapa batas baris agar bukan sekadar kotak luar borderless
+      if (namaYs.length < 3 && !(validNoCount <= 1 && namaYs.length >= 2)) {
+        return false;
+      }
+
+      const rowCenterY = (r) => r.y + 3.5;
+      const isRowInCellY = (r, botY, topY) => {
+        const cy = rowCenterY(r);
+        return cy >= botY && cy < topY;
+      };
+
+      const cells = [];
+      for (let i = 0; i < namaYs.length - 1; i++) {
+        const yTop = namaYs[i];
+        const yBot = namaYs[i + 1];
+        if ((yTop - yBot) < 8) continue;
+
+        const rowsInCell = pageTableRows.filter(r => isRowInCellY(r, yBot, yTop));
+        if (rowsInCell.length === 0) continue;
+
+        const namaParts = [];
+        const dinasParts = [];
+        let nipDigits = '';
+        rowsInCell.forEach(r => {
+          if (r.cNama) {
+            if (isNipText(r.cNama)) {
+              const digits = r.cNama.replace(/\D/g, '');
+              if (digits.length === 18) nipDigits = digits;
+            } else {
+              namaParts.push(r.cNama);
+            }
+          }
+          if (r.cDinas) dinasParts.push(r.cDinas);
+        });
+
+        const nama = namaParts.join(' ').replace(/\s+/g, ' ').trim();
+        const jabDinas = dinasParts.join(' ').replace(/\s+/g, ' ').trim();
+        if (nama || jabDinas) {
+          cells.push({ yTop, yBot, yMid: (yTop + yBot) / 2, nama, nip: nipDigits, jabDinas });
+        }
+      }
+
+      if (cells.length === 0 || (validNoCount >= 3 && cells.length < Math.ceil(validNoCount * 0.6))) {
+        return false;
+      }
+
+      const dinasCol = cols.find(c => c.role === 'dinas');
+      const timCol = cols.find(c => c.role === 'tim');
+      const dinasSpan = dinasCol ? resolveSpan(dinasCol) : null;
+      const timSpan = timCol ? resolveSpan(timCol) : null;
+      const dinasYs = dinasSpan ? collectHorizontalBoundsInSpan(tableHLines, dinasSpan.x1, dinasSpan.x2, minRowY, maxRowY) : [];
+      const timYs = timSpan ? collectHorizontalBoundsInSpan(tableHLines, timSpan.x1, timSpan.x2, minRowY, maxRowY) : [];
+
+      const findEnclosingSpan = (boundYs, yMid, fallbackTop, fallbackBot) => {
+        if (!boundYs || boundYs.length < 2) return { top: fallbackTop, bot: fallbackBot };
+        let topY = null;
+        let botY = null;
+        for (let b = 0; b < boundYs.length; b++) {
+          if (boundYs[b] >= yMid - 0.5) topY = boundYs[b];
+          if (boundYs[b] <= yMid + 0.5 && botY === null) botY = boundYs[b];
+        }
+        return {
+          top: topY !== null ? topY : fallbackTop,
+          bot: botY !== null ? botY : fallbackBot
+        };
+      };
+
+      cells.forEach(cell => {
+        let finalDinas = cell.jabDinas;
+        if (!finalDinas && dinasYs.length >= 2) {
+          const dBox = findEnclosingSpan(dinasYs, cell.yMid, cell.yTop, cell.yBot);
+          finalDinas = pageTableRows
+            .filter(r => r.cDinas && isRowInCellY(r, dBox.bot, dBox.top))
+            .map(r => r.cDinas)
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        }
+
+        const tBox = findEnclosingSpan(timYs, cell.yMid, cell.yTop, cell.yBot);
+        let roleTim = pageTableRows
+          .filter(r => r.cTim && isRowInCellY(r, tBox.bot, tBox.top))
+          .map(r => r.cTim)
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        if (roleTim) lastJabatanTim = roleTim;
+        else roleTim = lastJabatanTim;
+
+        rawEntries.push({
+          nama: cell.nama,
+          nip: cell.nip,
+          jabatan_dinas: finalDinas,
+          jabatan_tim: roleTim || 'Anggota'
+        });
+      });
+
+      return true;
+    };
+
+    const flushPageSmart = (pageTableRows, pageIdx, tableTopHintY) => {
+      if (!pageTableRows || pageTableRows.length === 0) return;
+      const gridLines = Array.isArray(pagesGrid) ? pagesGrid[pageIdx] : null;
+      if (flushPageRowsWithGrid(pageTableRows, colLayout, gridLines, tableTopHintY)) {
+        return;
+      }
+      flushPageRows(pageTableRows);
+    };
+
     let stopped = false;
     for (let pIdx = 0; pIdx < pagesRows.length && !stopped; pIdx++) {
       const rows = pagesRows[pIdx] || [];
       const pageTableRows = [];
+      const pageGrid = Array.isArray(pagesGrid) ? pagesGrid[pIdx] : null;
+      let pageTableTopHintY = rows.length > 0 ? rows[0].y + 16 : Infinity;
+
+      if (colLayout && pageGrid && rows.length > 0) {
+        colLayout = calibrateColsWithVerticalLines(colLayout, pageGrid, rows[0].y + 20);
+      }
 
       for (let rIdx = 0; rIdx < rows.length; rIdx++) {
         const row = rows[rIdx];
@@ -976,10 +1439,11 @@
           const parsedLayout = buildBounds(headerLevels, dataSample);
           if (parsedLayout) {
             if (pageTableRows.length > 0) {
-              flushPageRows(pageTableRows);
+              flushPageSmart(pageTableRows, pIdx, pageTableTopHintY);
               pageTableRows.length = 0;
             }
-            colLayout = parsedLayout;
+            colLayout = calibrateColsWithVerticalLines(parsedLayout, pageGrid, row.y);
+            pageTableTopHintY = rows[rIdx + absorbedOffsets].y - 2;
             rIdx += absorbedOffsets;
             continue;
           }
@@ -1032,7 +1496,7 @@
         }
       }
 
-      flushPageRows(pageTableRows);
+      flushPageSmart(pageTableRows, pIdx, pageTableTopHintY);
     }
 
     return rawEntries.map(r => autoMatchPegawaiRow({ ...r }, usersList));
@@ -1203,12 +1667,23 @@
     const pdfDoc = await loadingTask.promise;
 
     const pagesRows = [];
+    const pagesGrid = [];
     const pageTexts = [];
     for (let p = 1; p <= pdfDoc.numPages; p++) {
       const page = await pdfDoc.getPage(p);
       const tc = await page.getTextContent();
+      let gridLines = { hLines: [], vLines: [] };
+      if (typeof page.getOperatorList === 'function') {
+        try {
+          const opList = await page.getOperatorList();
+          gridLines = extractPdfPageGridLines(opList);
+        } catch (eOp) {
+          gridLines = { hLines: [], vLines: [] };
+        }
+      }
       const rows = groupPdfTextItemsToRows(tc.items || []);
       pagesRows.push(rows);
+      pagesGrid.push(gridLines);
       pageTexts.push(rows.map(r => r.text).join('\n'));
     }
 
@@ -1217,7 +1692,7 @@
     const hasReadableText = cleanTextLen >= 40;
 
     const meta = extractCoreSkMetadata(fullText, fileName);
-    let members = hasReadableText ? extractLampiranMembersFromPdfPages(pagesRows, usersList) : [];
+    let members = hasReadableText ? extractLampiranMembersFromPdfPages(pagesRows, usersList, pagesGrid) : [];
     if (hasReadableText && members.length === 0) {
       members = extractDiktumMembersFromText(fullText, usersList);
     }
@@ -1759,6 +2234,7 @@
     extractCoreSkMetadata,
     detectEmbeddedPdfSignature,
     groupPdfTextItemsToRows,
+    extractPdfPageGridLines,
     extractLampiranMembersFromPdfPages,
     configurePdfJsWorker,
     parsePdfFile,
