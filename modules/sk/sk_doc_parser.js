@@ -953,14 +953,53 @@
       return /\b(?:no\.?|nomor|dinas|kedinasan|tim|dalam\s*sk|kepanitiaan|panitia|kedudukan|peran|ket\.?|keterangan|jabatan|pangkat|gol\.?|ruang)\b/i.test(t);
     };
 
-    const isStopRow = (row) => {
+    const isStopRow = (row, allPageRows, rowIdx, pageGrid, collectedRows) => {
       const low = (row.text || '').toLowerCase();
       const firstTokX = row.tokens && row.tokens[0] ? row.tokens[0].x : 0;
-      return (
+      if (
         /^(?:ditetapkan\s+di|pada\s+tanggal|lampiran\s+(?:ii|iii|iv|2|3|4)|tembusan|salinan\s+keputusan)\b/i.test(low) ||
-        /^(?:plt\.?\s+|plh\.?\s+|wakil\s+)?(?:ketua|sekretaris)\s+pengadilan\s+agama\b/i.test(low) ||
-        (firstTokX >= 230 && /^(?:ketua|sekretaris)\s*,?\s*$/i.test(low))
-      );
+        /^(?:plt\.?\s+|plh\.?\s+|wakil\s+)?(?:ketua|sekretaris)\s+pengadilan\s+agama\b/i.test(low)
+      ) {
+        return true;
+      }
+
+      if (firstTokX >= 230 && /^(?:ketua|sekretaris)\s*,?\s*$/i.test(low)) {
+        // 1. Pengaman Grid Tabel: jika masih ada >= 2 garis horizontal lebar di bawah baris ini, masih di dalam kotak tabel
+        if (pageGrid && Array.isArray(pageGrid.hLines)) {
+          const wideLinesBelow = pageGrid.hLines.filter(hl => (hl.x2 - hl.x1) >= 80 && hl.y < (row.y - 2));
+          if (wideLinesBelow.length >= 2) {
+            return false;
+          }
+        }
+
+        // 2. Pengaman Lookahead Baris Pegawai: jika masih ada baris bernomor pegawai di 12 baris berikutnya sebelum penutup
+        if (Array.isArray(allPageRows) && typeof rowIdx === 'number') {
+          for (let j = rowIdx + 1; j < Math.min(allPageRows.length, rowIdx + 13); j++) {
+            const nextR = allPageRows[j];
+            const nextLow = String(nextR && nextR.text ? nextR.text : '').trim().toLowerCase();
+            if (!nextLow) continue;
+            if (/^(?:ditetapkan\s+di|pada\s+tanggal|lampiran\s+(?:ii|iii|iv|2|3|4)|tembusan|salinan\s+keputusan)\b/i.test(nextLow)) {
+              break;
+            }
+            const nextFirstX = (nextR.tokens && nextR.tokens[0]) ? nextR.tokens[0].x : 0;
+            if (nextFirstX < 120 && /^\d{1,3}\.?\s+[A-Za-z]/i.test(nextR.text.trim())) {
+              return false;
+            }
+          }
+        }
+
+        // 3. Pengaman Jarak & Koma: kata jabatan tunggal tanpa koma yang berjarak < 16pt dari baris tabel di atasnya adalah sel kolom Tim/Dinas
+        if (!/,\s*$/.test(low) && Array.isArray(collectedRows) && collectedRows.length > 0) {
+          const prevY = collectedRows[collectedRows.length - 1].y;
+          if ((prevY - row.y) < 16) {
+            return false;
+          }
+        }
+
+        return true;
+      }
+
+      return false;
     };
 
     const buildBounds = (headerLevels, dataRowsSample) => {
@@ -1432,7 +1471,7 @@
           const dataStartIdx = rIdx + absorbedOffsets + 1;
           const dataSample = [];
           for (let s = dataStartIdx; s < Math.min(rows.length, dataStartIdx + 15); s++) {
-            if (isStopRow(rows[s])) break;
+            if (isStopRow(rows[s], rows, s, pageGrid, null)) break;
             dataSample.push(rows[s]);
           }
 
@@ -1457,7 +1496,7 @@
         }
 
         // Hentikan bila masuk blok tanda tangan atau Lampiran II setelah tabel anggota sudah ditemukan
-        if ((rawEntries.length > 0 || pageTableRows.length > 0) && isStopRow(row)) {
+        if ((rawEntries.length > 0 || pageTableRows.length > 0) && isStopRow(row, rows, rIdx, pageGrid, pageTableRows)) {
           stopped = true;
           break;
         }

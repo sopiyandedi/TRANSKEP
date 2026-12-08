@@ -7892,3 +7892,12 @@ Pada dokumen SK yang menggunakan tabel Lampiran dengan header 2 baris (seperti `
   2. **Parser HTML Word `.docx` (`parseHtmlTablesForLampiran`):** Menambahkan matriks grid 2D pelacak `rowspan`/`colspan` agar kolom ke kanan (`extra`) tidak bergeser indeks pada baris lanjutan `<td rowspan="N">`, serta menggabungkan paragraf multi-`<p>` di dalam sel merge kolom Tim menjadi satu kalimat utuh.
   3. **Perbaikan Fallback Heuristik (`flushPageRows`):** Mengurangi risiko baris lanjutan kolom Tim tanpa nama terseret ke baris pegawai ber-nomor urut berikutnya pada PDF borderless.
 - [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan uji **Tahap 212** (simulasi SK Kreasi & Inovasi dengan *rowspan* 4 baris & 2 baris pada PDF vector grid dan HTML Word `<td rowspan="4">` + kolom ke-5) dan memperbarui versi 3-titik PWA ke **`v3.9.59`**.
+
+---
+
+## REVISI TAHAP 213: ANTI-FALSE-STOP `isStopRow` PADA SEL KETUA/SEKRETARIS DALAM TABEL SK (`v3.9.60`)
+**Status:** `[SELESAI & TERVERIFIKASI]`
+
+### 1. Rincian Perubahan
+- [`modules/sk/sk_doc_parser.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/modules/sk/sk_doc_parser.js): Memperkuat fungsi `isStopRow` dengan 3 pengaman tambahan ketika mendeteksi teks tunggal `"Ketua"` atau `"Sekretaris"` pada `firstTokX >= 230` (yakni pengecekan masih adanya `>= 2` garis horizontal tabel di bawah baris tersebut, *lookahead* 12 baris berikutnya terhadap baris data pegawai bernomor urut sebelum penutup, dan pengecekan jarak vertikal `< 16pt` tanpa tanda koma) agar sel kolom Tim berisi `"Sekretaris"` atau `"Ketua"` yang duduk beberapa poin lebih rendah dari baris Nama tidak menghentikan pembacaan anggota tabel secara prematur.
+- [`index.html`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/index.html), [`sw.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/sw.js), & [`tests/verify_fase3b.js`](file:///c:/Users/user/.gemini/antigravity-ide/projek/TRANSKEP/tests/verify_fase3b.js): Menambahkan uji regresi **Tahap 213** (simulasi 14 anggota SK Evaluasi Internal AKIP 2026 dengan sel Tim `"Sekretaris"` pada baris 4 duduk 6pt lebih rendah, baik tanpa maupun dengan `pagesGrid`) dan menyinkronkan versi 3-titik PWA ke **`v3.9.60`**.
