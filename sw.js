@@ -1,10 +1,10 @@
 // =========================================================================
 // FILE: sw.js (TRANSKEP Progressive Web App Service Worker)
 // DESKRIPSI: Offline Asset Caching, Fast Load & Network Pass-Through
-// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.59 - Tahap 212: Dukungan Sel Merge Vertikal (Rowspan) pada Auto-Fill SK PDF & Word)
+// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.60 - Tahap 213: Anti-False-Stop isStopRow pada Sel Ketua/Sekretaris dalam Tabel SK)
 // =========================================================================
 
-const CACHE_NAME = 'transkep-v3.9.59';
+const CACHE_NAME = 'transkep-v3.9.60';
 
 // Daftar aset inti yang di-cache saat Service Worker dipasang (Install)
 const PRECACHE_ASSETS = [

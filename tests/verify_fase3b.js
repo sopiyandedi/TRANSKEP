@@ -4259,8 +4259,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.59'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.59'"));
+    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.60'"));
+    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.60'"));
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),
@@ -6405,6 +6405,134 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       else global.DOMParser = prevDomParser212;
     }
     console.log('[PASS] Tahap 212 Dukungan Sel Merge Vertikal (Rowspan) Auto-Fill SK PDF & Word verified.');
+
+    // =========================================================================
+    // TAHAP 213: ANTI-FALSE-STOP isStopRow PADA SEL KETUA/SEKRETARIS DALAM TABEL SK
+    // =========================================================================
+    const akipUsers213 = [
+      { nip: '197001011995031001', nama: 'H. Zulkifli, S.Ag., S.H., M.H.', jabatan: 'Ketua', role: 'User' },
+      { nip: '197001011998031001', nama: 'Ikin, S.Ag., M.E.', jabatan: 'Wakil Ketua', role: 'User' },
+      { nip: '197604042001121004', nama: 'Ahmad Mujahidin, S.Ag.', jabatan: 'Panitera', role: 'User' },
+      { nip: '198001012005011001', nama: 'Agus Salim, S.H.I.', jabatan: 'Sekretaris', role: 'User' },
+      { nip: '197505052002121005', nama: 'Dr. Tohayudin, S.H.I., M.H.I.', jabatan: 'Panmud Gugatan', role: 'User' },
+      { nip: '197806062003121006', nama: 'Khaeru Soleh, S.Sy.', jabatan: 'Panmud Permohonan', role: 'User' },
+      { nip: '197907072005021007', nama: 'Asep Abdul Azis, S.H.I.', jabatan: 'Panmud Hukum', role: 'User' },
+      { nip: '198202022006041002', nama: 'Ahmad Sudianto, S.H.', jabatan: 'Kasubbag Kepegawaian, ORTALA', role: 'User' },
+      { nip: '198308082008011008', nama: 'Ahmad Hidayat, S.H.I.', jabatan: 'Kasubbag Perencanaan, IT & Pelaporan', role: 'User' },
+      { nip: '198409092009041009', nama: 'Erlendi Maulid, S.E., S.H.', jabatan: 'Kasubbag Umum dan Keuangan', role: 'User' },
+      { nip: '199001012019032010', nama: 'Maurizka Ainur Rahmadhani, S.T.', jabatan: 'Pranata Komputer Ahli Pertama', role: 'User' },
+      { nip: '199102022020121011', nama: 'Dicky Indra Rusmana, A.Md., S.S.', jabatan: 'Operator - Penata Layanan Operasional', role: 'User' },
+      { nip: '199203032020121012', nama: 'Mohammad Faiz, S.Sy.', jabatan: 'Penata Layanan Operasional', role: 'User' },
+      { nip: '199104042019031009', nama: 'Daryatno, A.Md.', jabatan: 'Pengelola Layanan Operasional', role: 'User' }
+    ];
+
+    const akipItems213 = [
+      // Header 2 baris
+      mkItem(425, 672, 'JABATAN', 50),
+      mkItem(52, 662, 'NO', 16),
+      mkItem(145, 662, 'NAMA', 36),
+      mkItem(315, 656, 'DINAS', 34),
+      mkItem(468, 656, 'TIM', 24),
+      // Baris 1..4 (perhatikan baris 4: token "Sekretaris" kolom Tim duduk 6pt lebih rendah!)
+      mkItem(56, 634, '1', 8),
+      mkItem(80, 634, 'H. Zulkifli, S.Ag., S.H., M.H.', 155),
+      mkItem(312, 634, 'Ketua', 34),
+      mkItem(452, 638, 'Penanggung', 60),
+      mkItem(466, 626, 'Jawab', 36),
+      mkItem(56, 608, '2', 8),
+      mkItem(80, 608, 'Ikin, S.Ag., M.E.', 95),
+      mkItem(300, 608, 'Wakil Ketua', 60),
+      mkItem(456, 608, 'Pengawas', 52),
+      mkItem(56, 584, '3', 8),
+      mkItem(80, 584, 'Ahmad Mujahidin, S.Ag.', 125),
+      mkItem(308, 584, 'Panitera', 45),
+      mkItem(456, 584, 'Ketua Tim', 55),
+      mkItem(56, 560, '4', 8),
+      mkItem(80, 560, 'Agus Salim, S.H.I.', 98),
+      mkItem(304, 560, 'Sekretaris', 52),
+      mkItem(465, 554, 'Sekretaris', 52), // Turun 6pt -> membentuk baris tersendiri [x>=230, "Sekretaris"]
+      // Baris 5..14
+      mkItem(56, 534, '5', 8),
+      mkItem(80, 534, 'Dr. Tohayudin, S.H.I., M.H.I.', 155),
+      mkItem(290, 534, 'Panmud Gugatan', 88),
+      mkItem(460, 534, 'Anggota', 44),
+      mkItem(56, 510, '6', 8),
+      mkItem(80, 510, 'Khaeru Soleh, S.Sy.', 102),
+      mkItem(286, 510, 'Panmud Permohonan', 98),
+      mkItem(460, 510, 'Anggota', 44),
+      mkItem(56, 486, '7', 8),
+      mkItem(80, 486, 'Asep Abdul Azis, S.H.I.', 118),
+      mkItem(295, 486, 'Panmud Hukum', 82),
+      mkItem(460, 486, 'Anggota', 44),
+      mkItem(56, 462, '8', 8),
+      mkItem(80, 462, 'Ahmad Sudianto, S.H.', 112),
+      mkItem(280, 466, 'Kasubbag Kepegawaian,', 115),
+      mkItem(310, 454, 'ORTALA', 45),
+      mkItem(460, 462, 'Anggota', 44),
+      mkItem(56, 434, '9', 8),
+      mkItem(80, 434, 'Ahmad Hidayat, S.H.I.', 112),
+      mkItem(280, 438, 'Kasubbag Perencanaan,', 115),
+      mkItem(298, 426, 'IT & Pelaporan', 76),
+      mkItem(460, 434, 'Anggota', 44),
+      mkItem(52, 406, '10', 12),
+      mkItem(80, 406, 'Erlendi Maulid, S.E., S.H.', 128),
+      mkItem(280, 410, 'Kasubbag Umum dan', 108),
+      mkItem(308, 398, 'Keuangan', 55),
+      mkItem(460, 406, 'Anggota', 44),
+      mkItem(52, 378, '11', 12),
+      mkItem(80, 378, 'Maurizka Ainur Rahmadhani, S.T.', 160),
+      mkItem(278, 382, 'Pranata Komputer Ahli', 112),
+      mkItem(310, 370, 'Pertama', 46),
+      mkItem(460, 378, 'Anggota', 44),
+      mkItem(52, 350, '12', 12),
+      mkItem(80, 350, 'Dicky Indra Rusmana, A.Md., S.S.', 165),
+      mkItem(290, 354, 'Operator - Penata', 92),
+      mkItem(282, 342, 'Layanan Operasional', 105),
+      mkItem(460, 350, 'Anggota', 44),
+      mkItem(52, 322, '13', 12),
+      mkItem(80, 322, 'Mohammad Faiz, S.Sy.', 115),
+      mkItem(295, 326, 'Penata Layanan', 82),
+      mkItem(298, 314, 'Operasional', 62),
+      mkItem(460, 322, 'Anggota', 44),
+      mkItem(52, 294, '14', 12),
+      mkItem(80, 294, 'Daryatno, A.Md.', 82),
+      mkItem(286, 298, 'Pengelola Layanan', 95),
+      mkItem(298, 286, 'Operasional', 62),
+      mkItem(460, 294, 'Anggota', 44),
+      // Blok TTD di bawah tabel
+      mkItem(410, 226, 'Ketua,', 35),
+      mkItem(410, 178, 'Zulkifli', 45)
+    ];
+
+    const akipRows213 = SkDocParser.groupPdfTextItemsToRows(akipItems213);
+
+    // Uji A: Tanpa pagesGrid (lookahead + jarak mengalahkan false-stop "Sekretaris" pada baris 4)
+    const akipMembersNoGrid213 = SkDocParser.extractLampiranMembersFromPdfPages([akipRows213], akipUsers213);
+    assert.strictEqual(akipMembersNoGrid213.length, 14, 'Tanpa grid: SK AKIP 2026 wajib mengekstrak seluruh 14 anggota (tidak berhenti di baris 4)');
+    assert.strictEqual(akipMembersNoGrid213[3].nama, 'Agus Salim, S.H.I.');
+    assert.strictEqual(akipMembersNoGrid213[3].jabatan_tim, 'Sekretaris', 'Baris 4 Agus Salim wajib mendapat Jabatan Tim = Sekretaris (bukan Ketua Tim)');
+    for (let i = 4; i < 14; i++) {
+      assert.strictEqual(akipMembersNoGrid213[i].jabatan_tim, 'Anggota', `Baris ${i + 1} wajib berstatus Anggota`);
+    }
+
+    // Uji B: Dengan pagesGrid penuh (garis tabel PDF)
+    const akipOps213 = [];
+    const akipCoords213 = [];
+    const addAkipRect213 = (x, y, w, h) => { akipOps213.push(19); akipCoords213.push(x, y, w, h); };
+    for (const vx of [45, 72, 272, 405, 550]) addAkipRect213(vx, 278, 0.75, 406);
+    for (const hy of [684, 650, 622, 598, 574, 548, 524, 500, 476, 448, 420, 392, 364, 336, 308, 278]) {
+      addAkipRect213(45, hy, 505, 0.75);
+    }
+    const akipGrid213 = SkDocParser.extractPdfPageGridLines(
+      { fnArray: [91, 22], argsArray: [[akipOps213, akipCoords213, []], []] },
+      { save: 10, restore: 11, transform: 12, moveTo: 13, lineTo: 14, curveTo: 15, curveTo2: 16, curveTo3: 17, closePath: 18, rectangle: 19, stroke: 20, closeStroke: 21, fill: 22, eoFill: 23, fillStroke: 24, eoFillStroke: 25, closeFillStroke: 26, closeEOFillStroke: 27, endPath: 28, clip: 29, eoClip: 30, constructPath: 91 }
+    );
+    const akipMembersGrid213 = SkDocParser.extractLampiranMembersFromPdfPages([akipRows213], akipUsers213, [akipGrid213]);
+    assert.strictEqual(akipMembersGrid213.length, 14, 'Dengan grid: SK AKIP 2026 wajib mengekstrak seluruh 14 anggota tanpa menyeret tanda tangan Zulkifli');
+    assert.strictEqual(akipMembersGrid213[3].jabatan_tim, 'Sekretaris');
+    assert.strictEqual(akipMembersGrid213[13].nama, 'Daryatno, A.Md.');
+    assert.strictEqual(akipMembersGrid213[13].jabatan_tim, 'Anggota');
+    console.log('[PASS] Tahap 213 Anti-False-Stop isStopRow pada Sel Ketua/Sekretaris dalam Tabel SK verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
