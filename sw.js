@@ -1,10 +1,10 @@
 // =========================================================================
 // FILE: sw.js (TRANSKEP Progressive Web App Service Worker)
 // DESKRIPSI: Offline Asset Caching, Fast Load & Network Pass-Through
-// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.65 - Tahap 217: Penyelarasan Garis Tipis & Bingkai Tabel Menu SOP Menyerupai Tabel SK)
+// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.67 - Tahap 218B: CSS Cache-Busting (?v=) + Network-First .css & Standalone Light Mode Apel)
 // =========================================================================
 
-const CACHE_NAME = 'transkep-v3.9.65';
+const CACHE_NAME = 'transkep-v3.9.67';
 
 // Daftar aset inti yang di-cache saat Service Worker dipasang (Install)
 const PRECACHE_ASSETS = [
@@ -177,18 +177,19 @@ self.addEventListener('fetch', (event) => {
     return; // Serahkan sepenuhnya ke jaringan langsung (Network Only)
   }
 
-  // B. NETWORK-FIRST untuk Navigasi Root ('/'), Berkas Skrip (.js), dan Tampilan (.html)
-  // Menjamin halaman utama index.html serta perubahan kode JavaScript/HTML selalu diambil segar dari server saat online
+  // B. NETWORK-FIRST untuk Navigasi Root ('/'), Berkas Skrip (.js), Stylesheet (.css), dan Tampilan (.html)
+  // Menjamin halaman utama index.html serta perubahan kode JavaScript/CSS/HTML selalu diambil segar dari server saat online
   if (
     event.request.mode === 'navigate' ||
     reqUrl.pathname === '/' ||
     reqUrl.pathname.endsWith('/') ||
     reqUrl.pathname.endsWith('.js') ||
     reqUrl.pathname.endsWith('.html') ||
+    reqUrl.pathname.endsWith('.css') ||
     reqUrl.search.includes('v=')
   ) {
     event.respondWith(
-      fetch(event.request, (event.request.mode === 'navigate' || reqUrl.pathname.endsWith('/') || reqUrl.pathname.endsWith('.html')) ? { cache: 'no-cache' } : undefined)
+      fetch(event.request, (event.request.mode === 'navigate' || reqUrl.pathname.endsWith('/') || reqUrl.pathname.endsWith('.html') || reqUrl.pathname.endsWith('.css')) ? { cache: 'no-cache' } : undefined)
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200 && networkResponse.type !== 'opaque') {
             const clone = networkResponse.clone();

@@ -6757,6 +6757,51 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const newSigBack216 = mPegCtx216.getCutiAuthorizedSignatures(newCutiId216, pemohonNip216, 'TOK_USER');
     assert.ok(newSigBack216.status === 'success' && newSigBack216.wet_applied === true && newSigBack216.signatures.pemohon.dataUri === samplePngUri216);
     console.log('[PASS] Tahap 216 Sakelar Global 1 Tombol (TTD Scan <-> Mode QR), Cutoff Cuti Baru, & Optimasi Ambil TTD verified.');
+
+    // =========================================================================
+    // TAHAP 218: PERBAIKAN WARNA & KONTRAS LIGHT MODE (APEL, RAPAT & GLOBAL)
+    // =========================================================================
+    const stylesheet218 = fs.readFileSync('css/stylesheet.css', 'utf8');
+    assert(
+      /body\.light-mode\s*\{[\s\S]*?color-scheme:\s*light;/.test(stylesheet218),
+      'css/stylesheet.css body.light-mode wajib menyetel color-scheme: light'
+    );
+    for (const reqSelector of [
+      '#modalJadwalApel > div',
+      '#modalAgendaRapatBox',
+      '#modalDetailKGB > div',
+      '#modalAktivitasOverlay > div',
+      'bg-[#0',
+      '#modalJadwalApel > div > div:first-child',
+      '#modalJadwalApel div.overflow-x-auto',
+      '#btnRapatCopyNotebookPrompt',
+      '#0e7490',
+      'button.bg-cyan-600',
+      'button.bg-sky-600',
+      'button.bg-rose-600\\/90',
+      'button.bg-gradient-to-r'
+    ]) {
+      assert(stylesheet218.includes(reqSelector), `css/stylesheet.css missing Tahap 218 selector/token: ${reqSelector}`);
+    }
+    console.log('[PASS] Tahap 218 Light Mode Color & Contrast Overhaul (Modal Apel, Workspace Rapat & Global Modals) verified.');
+
+    // =========================================================================
+    // TAHAP 218B: CSS CACHE-BUSTING (?v=) + SW NETWORK-FIRST .CSS & APEL GUARD
+    // =========================================================================
+    assert(
+      indexHtml.includes(`css/stylesheet.css?v=${mTopVer[1]}`),
+      `index.html wajib memuat css/stylesheet.css?v=${mTopVer[1]} agar browser tidak memakai CSS cache lama`
+    );
+    assert(
+      swJs.includes("reqUrl.pathname.endsWith('.css')"),
+      'sw.js wajib menyertakan .css dalam rute Network-First (no-cache)'
+    );
+    assert(
+      stylesheet218.includes('.light-mode #modalJadwalApel > div') &&
+      stylesheet218.includes('.light-mode #modalJadwalApel input:disabled'),
+      'css/stylesheet.css wajib memiliki rule standalone .light-mode #modalJadwalApel > div & input:disabled'
+    );
+    console.log('[PASS] Tahap 218B CSS Cache-Busting (?v= semver + SW Network-First .css) & Jadwal Apel Light Mode standalone guard verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
