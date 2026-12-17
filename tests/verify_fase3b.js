@@ -4259,8 +4259,17 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const core160 = fs.readFileSync(path.join(repoRoot158, 'core/core.js'), 'utf8');
     const pegawaiJs160 = fs.readFileSync(path.join(repoRoot158, 'modules/pegawai/pegawai.js'), 'utf8');
     const firebaseJs160 = fs.readFileSync(path.join(repoRoot158, 'core/firebase.js'), 'utf8');
-    assert.ok(idxHtml158.includes("APP_BUILD_VER = '3.9.64'"));
-    assert.ok(swJs158.includes("CACHE_NAME = 'transkep-v3.9.64'"));
+    const mVer160Idx = idxHtml158.match(/window\.APP_BUILD_VER\s*=\s*'(\d+\.\d+\.\d+)'/);
+    const mVer160Loader = idxHtml158.match(/const APP_BUILD_VER\s*=\s*window\.APP_BUILD_VER\s*\|\|\s*'(\d+\.\d+\.\d+)'/);
+    const mVer160Sw = swJs158.match(/const CACHE_NAME\s*=\s*'transkep-v(\d+\.\d+\.\d+)'/);
+    assert.ok(mVer160Idx && mVer160Loader && mVer160Sw, 'index.html & sw.js wajib memuat semver APP_BUILD_VER / CACHE_NAME');
+    assert.strictEqual(mVer160Idx[1], mVer160Loader[1], 'window.APP_BUILD_VER dan fallback loader index.html wajib sinkron');
+    assert.strictEqual(mVer160Idx[1], mVer160Sw[1], 'APP_BUILD_VER index.html dan CACHE_NAME sw.js wajib sinkron');
+    const vParts160 = mVer160Idx[1].split('.').map(Number);
+    assert.ok(
+      vParts160[0] > 3 || (vParts160[0] === 3 && (vParts160[1] > 9 || (vParts160[1] === 9 && vParts160[2] >= 65))),
+      `Versi build (${mVer160Idx[1]}) tidak boleh mundur di bawah 3.9.65`
+    );
     assert.ok(
       idxHtml158.includes('const fetchedViews = await Promise.all(') &&
       idxHtml158.includes('for (const item of fetchedViews)'),

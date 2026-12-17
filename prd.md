@@ -47,4 +47,5 @@ ZONA BAWAH: MASTER CONTEXT & ARSITEKTUR TERKINI (LIVING CONTEXT)
 
 ### 3. Verifikasi & Pengujian
 - Suite regresi lokal tersedia di folder `tests/` (`verify_fase1.js`, `verify_fase3a.js`, `verify_fase3b.js`, `verify_firestore_schema.js`, `verify_n8n_ai_assistant.js`).
+- Validasi versi build PWA di `tests/verify_fase3b.js` (termasuk blok Tahap 160–162) menggunakan pengecekan paritas semver 3-titik dinamis (`index.html` top, loader fallback, dan `sw.js` `CACHE_NAME`) dengan batas anti-regresi `>= 3.9.65` tanpa string versi *hardcoded*.
 - Panduan keamanan berkala mengacu pada `SECURITY_CHECKLIST.md`.
