@@ -52,6 +52,20 @@
           isUploadingBulkTtd: false,
           bulkTtdProgress: { done: 0, total: 0 },
           isDraggingBulkTtd: false,
+          hasStempelDinas: false,
+          stempelMeta: { scale_pct: 100, offset_x_px: -58, offset_y_px: -18, opacity_pct: 85, updated_at: '' },
+          showModalStempel: false,
+          isLoadingStempel: false,
+          isSavingStempel: false,
+          isDeletingStempel: false,
+          isDraggingStempel: false,
+          formStempelPreview: "",
+          formStempelScalePct: 100,
+          formStempelOffsetXPx: -58,
+          formStempelOffsetYPx: -18,
+          formStempelOpacityPct: 85,
+          formStempelRemoveBg: false,
+          formStempelChanged: false,
           hierarkiJabatan: [
             "Ketua", "Wakil Ketua", "Hakim Utama Muda", "Panitera", "Sekretaris",
             "Panitera Muda Gugatan", "Panitera Muda Permohonan", "Panitera Muda Hukum",
@@ -762,6 +776,16 @@
               if (res.ttd_mode === 'wet' || res.ttd_mode === 'qr') {
                 this.globalCutiTtdMode = res.ttd_mode;
               }
+              if (res.stempel && typeof res.stempel === 'object') {
+                this.hasStempelDinas = Boolean(res.stempel.has_stempel);
+                this.stempelMeta = {
+                  scale_pct: Number(res.stempel.scale_pct) || 100,
+                  offset_x_px: res.stempel.offset_x_px !== undefined && !isNaN(Number(res.stempel.offset_x_px)) ? Number(res.stempel.offset_x_px) : -58,
+                  offset_y_px: res.stempel.offset_y_px !== undefined && !isNaN(Number(res.stempel.offset_y_px)) ? Number(res.stempel.offset_y_px) : -18,
+                  opacity_pct: Number(res.stempel.opacity_pct) || 85,
+                  updated_at: res.stempel.updated_at || ''
+                };
+              }
             } else if (retryCount < 1) {
               shouldRetry = true;
             }
@@ -1080,6 +1104,279 @@
             if (window.showNotify) window.showNotify('Sebagian Gagal', `Tersimpan ${okCount}/${targets.length} TTD. Error: ${err && err.message ? err.message : err}`, 'error');
           } finally {
             this.isUploadingBulkTtd = false;
+          }
+        },
+        getSamplePejabatForStempelPreview() {
+          const list = Array.isArray(this.usersList) ? this.usersList : [];
+          const found = list.find(u => String(u.jabatan || '').toLowerCase().trim() === 'ketua')
+            || list.find(u => String(u.role || '').toLowerCase().includes('pejabat'))
+            || null;
+          if (found) {
+            return {
+              jabatan: found.jabatan || 'Ketua',
+              nama: found.nama || 'Pejabat Berwenang',
+              nip: found.nip || '197309081998031001'
+            };
+          }
+          return {
+            jabatan: 'Ketua',
+            nama: 'H. Zulkifli, S.Ag., S.H., M.H.',
+            nip: '197309081998031001'
+          };
+        },
+        resetStempelPosition() {
+          this.formStempelScalePct = 100;
+          this.formStempelOffsetXPx = -58;
+          this.formStempelOffsetYPx = -18;
+          this.formStempelOpacityPct = 85;
+        },
+        getStempelPreviewImgStyle() {
+          const scale = Math.max(60, Math.min(160, Number(this.formStempelScalePct) || 100));
+          const offsetX = (this.formStempelOffsetXPx !== undefined && !isNaN(Number(this.formStempelOffsetXPx)))
+            ? Math.max(-110, Math.min(20, Number(this.formStempelOffsetXPx)))
+            : -58;
+          const offsetY = (this.formStempelOffsetYPx !== undefined && !isNaN(Number(this.formStempelOffsetYPx)))
+            ? Math.max(-40, Math.min(30, Number(this.formStempelOffsetYPx)))
+            : -18;
+          const opacityPct = Math.max(50, Math.min(100, Number(this.formStempelOpacityPct) || 85));
+          const imgH = Math.round(108 * scale / 100);
+          return {
+            position: 'absolute',
+            left: `${offsetX}px`,
+            bottom: `${offsetY}px`,
+            height: `${imgH}px`,
+            width: 'auto',
+            maxWidth: 'none',
+            maxHeight: 'none',
+            objectFit: 'contain',
+            opacity: (opacityPct / 100).toFixed(2),
+            mixBlendMode: 'multiply',
+            pointerEvents: 'none',
+            zIndex: 3
+          };
+        },
+        async openStempelModal() {
+          if (!this.isAdminOrOperator()) return;
+          this.showModalStempel = true;
+          this.formStempelChanged = false;
+          this.isDraggingStempel = false;
+          this.formStempelScalePct = Number(this.stempelMeta && this.stempelMeta.scale_pct) || 100;
+          this.formStempelOffsetXPx = (this.stempelMeta && this.stempelMeta.offset_x_px !== undefined && !isNaN(Number(this.stempelMeta.offset_x_px)))
+            ? Number(this.stempelMeta.offset_x_px) : -58;
+          this.formStempelOffsetYPx = (this.stempelMeta && this.stempelMeta.offset_y_px !== undefined && !isNaN(Number(this.stempelMeta.offset_y_px)))
+            ? Number(this.stempelMeta.offset_y_px) : -18;
+          this.formStempelOpacityPct = Number(this.stempelMeta && this.stempelMeta.opacity_pct) || 85;
+          if (!window.PegawaiDataService || typeof window.PegawaiDataService.getStempelPreviewAdmin !== 'function') return;
+          const token = localStorage.getItem('transkep_session_token') || localStorage.getItem('transkep_token');
+          const adminNip = (this.currentUser && this.currentUser.nip) || localStorage.getItem('transkep_active_nip') || localStorage.getItem('transkep_user_nip');
+          if (!adminNip || !token) return;
+          this.isLoadingStempel = true;
+          try {
+            const res = await window.PegawaiDataService.getStempelPreviewAdmin(adminNip, token);
+            if (res && res.status === 'success') {
+              this.hasStempelDinas = Boolean(res.has_stempel && res.dataUri);
+              if (!this.formStempelChanged) {
+                this.formStempelPreview = res.dataUri || '';
+                this.formStempelScalePct = Number(res.scale_pct) || 100;
+                this.formStempelOffsetXPx = (res.offset_x_px !== undefined && !isNaN(Number(res.offset_x_px))) ? Number(res.offset_x_px) : -58;
+                this.formStempelOffsetYPx = (res.offset_y_px !== undefined && !isNaN(Number(res.offset_y_px))) ? Number(res.offset_y_px) : -18;
+                this.formStempelOpacityPct = Number(res.opacity_pct) || 85;
+              }
+            }
+          } catch (err) {
+            console.warn('[Pegawai] Gagal memuat pratinjau stempel dinas:', err);
+          } finally {
+            this.isLoadingStempel = false;
+          }
+        },
+        closeStempelModal() {
+          if (this.isSavingStempel || this.isDeletingStempel) return;
+          this.showModalStempel = false;
+        },
+        processStempelDinasFile(file, removeWhiteBg = false) {
+          return new Promise((resolve, reject) => {
+            if (!file || (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type || '') && !/\.(jpe?g|png|webp)$/i.test(file.name || ''))) {
+              return reject(new Error('Format stempel wajib berupa gambar PNG, JPG, atau WEBP.'));
+            }
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error('Gagal membaca file gambar stempel.'));
+            reader.onload = (ev) => {
+              const img = new Image();
+              img.onerror = () => reject(new Error('Gambar stempel tidak valid atau rusak.'));
+              img.onload = () => {
+                const maxSide = 500;
+                const natW = Math.max(1, img.naturalWidth || img.width);
+                const natH = Math.max(1, img.naturalHeight || img.height);
+                const scale = Math.min(1, maxSide / natW, maxSide / natH);
+                const w = Math.max(1, Math.round(natW * scale));
+                const h = Math.max(1, Math.round(natH * scale));
+
+                const srcCanvas = document.createElement('canvas');
+                srcCanvas.width = w;
+                srcCanvas.height = h;
+                const sCtx = srcCanvas.getContext('2d');
+                sCtx.clearRect(0, 0, w, h);
+                sCtx.drawImage(img, 0, 0, w, h);
+
+                const imgData = sCtx.getImageData(0, 0, w, h);
+                const data = imgData.data;
+
+                if (removeWhiteBg) {
+                  for (let i = 0; i < data.length; i += 4) {
+                    const r = data[i];
+                    const g = data[i + 1];
+                    const b = data[i + 2];
+                    const a = data[i + 3];
+                    if (a === 0) continue;
+                    const maxC = Math.max(r, g, b);
+                    const minC = Math.min(r, g, b);
+                    const lum = (r + g + b) / 3;
+                    const sat = maxC - minC;
+                    if (sat < 35 && lum >= 225) {
+                      data[i + 3] = 0;
+                    } else if (sat < 35 && lum > 190) {
+                      data[i + 3] = Math.round(a * ((225 - lum) / 35));
+                    }
+                  }
+                  sCtx.putImageData(imgData, 0, 0);
+                }
+
+                let minX = w, minY = h, maxX = -1, maxY = -1;
+                for (let y = 0; y < h; y++) {
+                  for (let x = 0; x < w; x++) {
+                    const alpha = data[((y * w + x) * 4) + 3];
+                    if (alpha > 8) {
+                      if (x < minX) minX = x;
+                      if (x > maxX) maxX = x;
+                      if (y < minY) minY = y;
+                      if (y > maxY) maxY = y;
+                    }
+                  }
+                }
+
+                let cropX = 0, cropY = 0, cropW = w, cropH = h;
+                if (maxX >= minX && maxY >= minY) {
+                  const pad = 4;
+                  cropX = Math.max(0, minX - pad);
+                  cropY = Math.max(0, minY - pad);
+                  cropW = Math.min(w - cropX, (maxX - minX + 1) + pad * 2);
+                  cropH = Math.min(h - cropY, (maxY - minY + 1) + pad * 2);
+                }
+
+                const outCanvas = document.createElement('canvas');
+                outCanvas.width = Math.max(1, cropW);
+                outCanvas.height = Math.max(1, cropH);
+                const oCtx = outCanvas.getContext('2d');
+                oCtx.clearRect(0, 0, outCanvas.width, outCanvas.height);
+                oCtx.drawImage(srcCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+                const outUri = outCanvas.toDataURL('image/png');
+                const byteEstimate = Math.round((outUri.split(',')[1] || '').length * 0.75);
+                resolve({
+                  dataUri: outUri,
+                  width: outCanvas.width,
+                  height: outCanvas.height,
+                  sizeBytes: byteEstimate
+                });
+              };
+              img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+          });
+        },
+        handleStempelDrop(ev) {
+          this.isDraggingStempel = false;
+          const file = ev && ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+          if (file) this.applyStempelFile(file);
+        },
+        handleStempelFileSelect(ev) {
+          const file = ev && ev.target && ev.target.files && ev.target.files[0];
+          if (file) this.applyStempelFile(file);
+          if (ev && ev.target) ev.target.value = '';
+        },
+        async applyStempelFile(file) {
+          try {
+            const res = await this.processStempelDinasFile(file, this.formStempelRemoveBg);
+            this.formStempelPreview = res.dataUri;
+            this.formStempelChanged = true;
+          } catch (err) {
+            if (window.showNotify) window.showNotify('File Stempel Tidak Valid', err.message || 'Gagal memproses gambar stempel.', 'error');
+          }
+        },
+        async saveStempelDinas() {
+          if (this.isSavingStempel || this.isDeletingStempel || !this.isAdminOrOperator()) return;
+          if (!window.PegawaiDataService || typeof window.PegawaiDataService.uploadStempelDinas !== 'function') {
+            if (window.showNotify) window.showNotify('Error', 'Layanan upload stempel belum siap.', 'error');
+            return;
+          }
+          const token = localStorage.getItem('transkep_session_token') || localStorage.getItem('transkep_token');
+          const adminNip = (this.currentUser && this.currentUser.nip) || localStorage.getItem('transkep_active_nip') || localStorage.getItem('transkep_user_nip');
+          if (!adminNip || !token) return;
+          this.isSavingStempel = true;
+          try {
+            const payload = {
+              scale_pct: this.formStempelScalePct,
+              offset_x_px: this.formStempelOffsetXPx,
+              offset_y_px: this.formStempelOffsetYPx,
+              opacity_pct: this.formStempelOpacityPct
+            };
+            if (this.formStempelChanged && this.formStempelPreview) {
+              payload.stempelDataUri = this.formStempelPreview;
+            }
+            const res = await window.PegawaiDataService.uploadStempelDinas(payload, adminNip, token);
+            if (res && res.status === 'success') {
+              this.hasStempelDinas = true;
+              this.formStempelChanged = false;
+              this.stempelMeta = {
+                scale_pct: Number(res.scale_pct) || this.formStempelScalePct,
+                offset_x_px: res.offset_x_px !== undefined ? Number(res.offset_x_px) : this.formStempelOffsetXPx,
+                offset_y_px: res.offset_y_px !== undefined ? Number(res.offset_y_px) : this.formStempelOffsetYPx,
+                opacity_pct: Number(res.opacity_pct) || this.formStempelOpacityPct,
+                updated_at: res.updated_at || new Date().toISOString()
+              };
+              if (window.showNotify) window.showNotify('Stempel Disimpan ✓', 'Stempel dinas dan kalibrasi posisi berhasil diamankan ke Brankas Privat Drive.', 'success');
+              this.showModalStempel = false;
+            } else if (window.showNotify) {
+              window.showNotify('Gagal Menyimpan Stempel', (res && res.message) || 'Tidak dapat menyimpan stempel.', 'error');
+            }
+          } catch (err) {
+            if (window.showNotify) window.showNotify('Error Jaringan', err && err.message ? err.message : String(err), 'error');
+          } finally {
+            this.isSavingStempel = false;
+          }
+        },
+        confirmDeleteStempelDinas() {
+          if (this.isSavingStempel || this.isDeletingStempel || !this.hasStempelDinas) return;
+          const runDelete = async () => {
+            if (!window.PegawaiDataService || typeof window.PegawaiDataService.deleteStempelDinas !== 'function') return;
+            const token = localStorage.getItem('transkep_session_token') || localStorage.getItem('transkep_token');
+            const adminNip = (this.currentUser && this.currentUser.nip) || localStorage.getItem('transkep_active_nip') || localStorage.getItem('transkep_user_nip');
+            if (!adminNip || !token) return;
+            this.isDeletingStempel = true;
+            try {
+              const res = await window.PegawaiDataService.deleteStempelDinas(adminNip, token);
+              if (res && res.status === 'success') {
+                this.hasStempelDinas = false;
+                this.formStempelPreview = '';
+                this.formStempelChanged = false;
+                if (window.showNotify) window.showNotify('Stempel Dihapus', 'Stempel dinas telah dihapus dari Brankas Privat Drive.', 'success');
+              } else if (window.showNotify) {
+                window.showNotify('Gagal Menghapus', (res && res.message) || 'Tidak dapat menghapus stempel.', 'error');
+              }
+            } catch (err) {
+              if (window.showNotify) window.showNotify('Error Jaringan', err && err.message ? err.message : String(err), 'error');
+            } finally {
+              this.isDeletingStempel = false;
+            }
+          };
+          if (typeof window.showCustomConfirm === 'function') {
+            window.showCustomConfirm(
+              'Hapus Stempel Dinas?',
+              'Stempel dinas akan dihapus dari Brankas Privat dan tidak lagi menempel pada dokumen cetak Cuti.',
+              runDelete
+            );
+          } else {
+            runDelete();
           }
         }
       },

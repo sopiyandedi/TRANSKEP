@@ -376,6 +376,7 @@ ${absXrefOffset}
       let wetPemohonImg = null;
       let wetAtasanImg = null;
       let wetPejabatImg = null;
+      let wetStempelImg = null;
       const wetSigs = (options && options.wetSigs) ? options.wetSigs : {};
 
       try {
@@ -386,6 +387,7 @@ ${absXrefOffset}
         if (wetSigs.pemohon && wetSigs.pemohon.dataUri) wetPemohonImg = await pdfDoc.embedPng(wetSigs.pemohon.dataUri);
         if (wetSigs.atasan && wetSigs.atasan.dataUri) wetAtasanImg = await pdfDoc.embedPng(wetSigs.atasan.dataUri);
         if (wetSigs.pejabat && wetSigs.pejabat.dataUri) wetPejabatImg = await pdfDoc.embedPng(wetSigs.pejabat.dataUri);
+        if (wetPejabatImg && wetSigs.stempel && wetSigs.stempel.dataUri) wetStempelImg = await pdfDoc.embedPng(wetSigs.stempel.dataUri);
       } catch (err) {
         console.warn('⚠️ Gagal embed barcode / TTD PNG:', err);
       }
@@ -1122,6 +1124,31 @@ ${absXrefOffset}
 
       if (isSetujuPejabat) {
         drawSigOrQr(wetPejabatImg, wetSigs.pejabat, qrPejabatImg, pejabatX, currentY - 14 - qrSize);
+        if (wetPejabatImg && wetStempelImg) {
+          const stMeta = wetSigs.stempel || {};
+          const rawSScale = Number(stMeta.scale_pct);
+          const sScale = isNaN(rawSScale) ? 100 : Math.max(60, Math.min(160, rawSScale));
+          const rawSX = Number(stMeta.offset_x_px);
+          const sOffsetX = (stMeta.offset_x_px !== undefined && stMeta.offset_x_px !== null && stMeta.offset_x_px !== '' && !isNaN(rawSX))
+            ? Math.max(-110, Math.min(20, rawSX)) : -58;
+          const rawSY = Number(stMeta.offset_y_px);
+          const sOffsetY = (stMeta.offset_y_px !== undefined && stMeta.offset_y_px !== null && stMeta.offset_y_px !== '' && !isNaN(rawSY))
+            ? Math.max(-40, Math.min(30, rawSY)) : -18;
+          const rawSOp = Number(stMeta.opacity_pct);
+          const sOpacity = isNaN(rawSOp) ? 0.85 : Math.max(0.5, Math.min(1, rawSOp / 100));
+          const stempelH = 81 * (sScale / 100);
+          const stempelAspect = (wetStempelImg.width && wetStempelImg.height) ? (wetStempelImg.width / wetStempelImg.height) : 0.786;
+          const stempelW = stempelH * stempelAspect;
+          const stempelX = Math.max(marginX + 2, pejabatX + (sOffsetX * 0.75));
+          const stempelY = Math.max(8, (currentY - 14 - qrSize) + (sOffsetY * 0.75));
+          page.drawImage(wetStempelImg, {
+            x: stempelX,
+            y: stempelY,
+            width: stempelW,
+            height: stempelH,
+            opacity: sOpacity
+          });
+        }
       }
 
       const pejabatNama = safeWinAnsi(pejabat.nama || '-');

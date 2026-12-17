@@ -189,6 +189,54 @@ const PegawaiDataService = {
         .withFailureHandler((err) => reject(err))
         .setCutiTtdMode(mode, adminNip, authToken);
     });
+  },
+
+  /**
+   * Mengambil pratinjau PNG stempel dinas dari Brankas Privat Drive (khusus Admin)
+   */
+  getStempelPreviewAdmin(adminNip, token) {
+    const authToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('transkep_session_token') : '') || '';
+    return new Promise((resolve, reject) => {
+      if (typeof google === 'undefined' || !google.script || !google.script.run) {
+        return reject(new Error("Koneksi google.script.run tidak tersedia."));
+      }
+      google.script.run
+        .withSuccessHandler((res) => resolve(res))
+        .withFailureHandler((err) => reject(err))
+        .getStempelDinasPreviewAdmin(adminNip, authToken);
+    });
+  },
+
+  /**
+   * Mengunggah atau memperbarui kalibrasi posisi stempel dinas ke Brankas Privat Drive (khusus Admin)
+   */
+  uploadStempelDinas(payload, adminNip, token) {
+    const authToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('transkep_session_token') : '') || '';
+    return new Promise((resolve, reject) => {
+      if (typeof google === 'undefined' || !google.script || !google.script.run) {
+        return reject(new Error("Koneksi google.script.run tidak tersedia."));
+      }
+      google.script.run
+        .withSuccessHandler((res) => resolve(res))
+        .withFailureHandler((err) => reject(err))
+        .uploadStempelDinas(payload, adminNip, authToken);
+    });
+  },
+
+  /**
+   * Menghapus stempel dinas dari Brankas Privat Drive (khusus Admin)
+   */
+  deleteStempelDinas(adminNip, token) {
+    const authToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('transkep_session_token') : '') || '';
+    return new Promise((resolve, reject) => {
+      if (typeof google === 'undefined' || !google.script || !google.script.run) {
+        return reject(new Error("Koneksi google.script.run tidak tersedia."));
+      }
+      google.script.run
+        .withSuccessHandler((res) => resolve(res))
+        .withFailureHandler((err) => reject(err))
+        .deleteStempelDinas(adminNip, authToken);
+    });
   }
 };
 

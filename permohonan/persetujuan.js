@@ -1001,8 +1001,11 @@ function generateCutiPdfBase64Server_(id, logRecord, namaPemohon, nip, nomorSura
     const wetPemohonObj = (isFnTtdServer && allowWetServer) ? getPegawaiTtdDataUriServer_(pns.nip, ss, preloadedVaultMap) : null;
     const wetAtasanObj = (isFnTtdServer && allowWetServer) ? getPegawaiTtdDataUriServer_(atasan.nip, ss, preloadedVaultMap) : null;
     const wetPejabatObj = (isFnTtdServer && allowWetServer) ? getPegawaiTtdDataUriServer_(pejabat.nip, ss, preloadedVaultMap) : null;
+    const wetStempelObj = (allowWetServer && wetPejabatObj && cPejabatSetuju === '✓' && typeof getStempelDinasDataUriServer_ === 'function')
+      ? getStempelDinasDataUriServer_()
+      : null;
 
-    const buildServerCutiSigHtml_ = function (wetObj, qrFallbackImg, altLabel) {
+    const buildServerCutiSigHtml_ = function (wetObj, qrFallbackImg, altLabel, stempelObj) {
       if (wetObj && wetObj.dataUri) {
         const rawScale = Number(wetObj.scale_pct);
         const scalePct = isNaN(rawScale) ? 100 : Math.max(50, Math.min(200, Math.round(rawScale)));
@@ -1012,8 +1015,28 @@ function generateCutiPdfBase64Server_(id, logRecord, namaPemohon, nip, nomorSura
           : Math.max(-30, Math.min(30, Math.round(rawOffset)));
         const bottomPx = Math.round(offsetY * 0.8);
         const heightPx = Math.round(64 * scalePct / 100);
+        let stempelHtml = '';
+        if (stempelObj && stempelObj.dataUri) {
+          const rawSScale = Number(stempelObj.scale_pct);
+          const sScale = isNaN(rawSScale) ? 100 : Math.max(60, Math.min(160, Math.round(rawSScale)));
+          const rawSX = Number(stempelObj.offset_x_px);
+          const sOffsetX = (stempelObj.offset_x_px !== undefined && stempelObj.offset_x_px !== null && stempelObj.offset_x_px !== '' && !isNaN(rawSX))
+            ? Math.max(-110, Math.min(20, Math.round(rawSX)))
+            : -58;
+          const rawSY = Number(stempelObj.offset_y_px);
+          const sOffsetY = (stempelObj.offset_y_px !== undefined && stempelObj.offset_y_px !== null && stempelObj.offset_y_px !== '' && !isNaN(rawSY))
+            ? Math.max(-40, Math.min(30, Math.round(rawSY)))
+            : -18;
+          const rawSOp = Number(stempelObj.opacity_pct);
+          const sOpacity = (isNaN(rawSOp) ? 85 : Math.max(50, Math.min(100, Math.round(rawSOp)))) / 100;
+          const stempelH = Math.round(88 * sScale / 100);
+          const stempelLeft = Math.round(sOffsetX * 0.8);
+          const stempelBottom = Math.round(sOffsetY * 0.8);
+          stempelHtml = "<img src='" + stempelObj.dataUri + "' alt='Stempel Dinas' style='position:absolute; left:" + stempelLeft + "px; bottom:" + stempelBottom + "px; height:" + stempelH + "px; width:auto; opacity:" + sOpacity.toFixed(2) + "; z-index:3;' />";
+        }
         return "<div style='height:52px; margin:2px 0 3px 0; position:relative; overflow:visible;'>" +
-               "<img src='" + wetObj.dataUri + "' alt='" + escapeHtmlServer_(altLabel || 'TTD') + "' style='position:absolute; left:0; bottom:" + bottomPx + "px; height:" + heightPx + "px; width:auto; max-width:165px;' />" +
+               "<img src='" + wetObj.dataUri + "' alt='" + escapeHtmlServer_(altLabel || 'TTD') + "' style='position:absolute; left:0; bottom:" + bottomPx + "px; height:" + heightPx + "px; width:auto; max-width:165px; z-index:2;' />" +
+               stempelHtml +
                "</div>";
       }
       return qrFallbackImg;
@@ -1022,7 +1045,7 @@ function generateCutiPdfBase64Server_(id, logRecord, namaPemohon, nip, nomorSura
     const qrPegawaiImg = buildServerCutiSigHtml_(wetPemohonObj, "<img src='" + rawQrUrls[0] + "' width='52' height='52' style='display:block; margin:2px 0 3px 0;' alt='QR' />", 'TTD Pemohon');
     const qrParafImg = "<img src='" + rawQrUrls[1] + "' width='40' height='40' style='display:block; margin:0 auto;' alt='QR' />";
     const qrAtasanImg = buildServerCutiSigHtml_(wetAtasanObj, "<img src='" + rawQrUrls[2] + "' width='52' height='52' style='display:block; margin:2px 0 3px 0;' alt='QR' />", 'TTD Atasan');
-    const qrPejabatImg = buildServerCutiSigHtml_(wetPejabatObj, "<img src='" + rawQrUrls[3] + "' width='52' height='52' style='display:block; margin:2px 0 3px 0;' alt='QR' />", 'TTD Pejabat');
+    const qrPejabatImg = buildServerCutiSigHtml_(wetPejabatObj, "<img src='" + rawQrUrls[3] + "' width='52' height='52' style='display:block; margin:2px 0 3px 0;' alt='QR' />", 'TTD Pejabat', wetStempelObj);
 
     const atasanJabatanStr = escapeHtmlServer_(formatJabatanSingkatServer_(atasan.jabatan));
     const pejabatJabatanStr = escapeHtmlServer_(formatJabatanSingkatServer_(pejabat.jabatan));

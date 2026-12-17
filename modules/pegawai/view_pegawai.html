@@ -55,6 +55,13 @@
                 <i v-else class="fa-solid fa-qrcode text-xs shrink-0"></i>
                 <span class="hidden sm:inline">{{ globalCutiTtdMode === 'wet' ? 'TTD Scan' : 'Mode QR' }}</span>
               </button>
+              <button @click="openStempelModal"
+                class="relative flex-1 sm:flex-none px-3 py-2.5 bg-fuchsia-500/10 hover:bg-fuchsia-600 border border-fuchsia-500/20 hover:border-fuchsia-500 text-fuchsia-400 hover:text-white font-bold rounded-xl transition flex items-center justify-center gap-1.5 text-xs shadow-lg shadow-fuchsia-900/20 whitespace-nowrap"
+                title="Kelola Stempel Dinas di Brankas Privat (Khusus Admin)">
+                <i class="fa-solid fa-stamp text-xs shrink-0"></i>
+                <span class="hidden sm:inline">Stempel</span>
+                <span v-if="hasStempelDinas" class="w-2 h-2 rounded-full bg-emerald-400 inline-block shrink-0" title="Stempel Dinas aktif di Brankas Privat"></span>
+              </button>
           </div>
 
           <button @click="openPegawaiModal('add')" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-1.5 text-xs uppercase tracking-wider">
@@ -598,6 +605,120 @@
               <i v-if="isUploadingBulkTtd" class="fa-solid fa-circle-notch fa-spin"></i>
               <i v-else class="fa-solid fa-cloud-arrow-up"></i>
               <span>Simpan TTD Cocok ({{ bulkTtdQueue.filter(x => x.matched && !x.uploaded).length }})</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL KELOLA STEMPEL DINAS (TAHAP 219 - BRANKAS PRIVAT KHUSUS ADMIN) -->
+    <div v-if="showModalStempel" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
+      <div class="w-full max-w-2xl glass border border-slate-800 p-6 rounded-3xl shadow-2xl max-h-[90vh] flex flex-col transition-all">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0">
+          <div>
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-stamp text-fuchsia-400"></i>
+              <span>Kelola Stempel Dinas (Brankas Privat)</span>
+            </h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">Otomatis menempel di atas TTD Basah Pejabat Berwenang yang sudah <strong class="text-emerald-400">Disetujui</strong> (tidak tampil pada mode/fallback QR).</p>
+          </div>
+          <button @click="closeStempelModal" type="button" :disabled="isSavingStempel || isDeletingStempel" class="text-slate-400 hover:text-slate-100 disabled:opacity-40"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto space-y-4 py-4 pr-1 custom-scrollbar">
+          <div class="flex items-center justify-between gap-3">
+            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <input type="checkbox" v-model="formStempelRemoveBg" class="rounded border-slate-700 bg-slate-900 text-fuchsia-500 focus:ring-fuchsia-500">
+              <span>Hapus background putih otomatis (biarkan tidak dicentang jika file sudah PNG transparan)</span>
+            </label>
+          </div>
+
+          <div @dragover.prevent="isDraggingStempel = true"
+               @dragleave.prevent="isDraggingStempel = false"
+               @drop.prevent="handleStempelDrop($event)"
+               @click="!(isSavingStempel || isDeletingStempel) && $refs.stempelFileInput.click()"
+               :class="isDraggingStempel ? 'border-fuchsia-400 bg-fuchsia-500/15 ring-2 ring-fuchsia-400/30' : 'border-slate-700 hover:border-fuchsia-500/60 bg-slate-900/50'"
+               class="p-4 border-2 border-dashed rounded-2xl text-center cursor-pointer transition">
+            <input type="file" ref="stempelFileInput" accept="image/png,image/jpeg,image/webp" class="hidden" @change="handleStempelFileSelect($event)">
+            <i class="fa-solid fa-cloud-arrow-up text-xl text-fuchsia-400 mb-1.5"></i>
+            <div class="text-xs font-bold text-slate-200">Seret &amp; Lepas File Stempel ke Sini, atau Klik untuk Memilih</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Mendukung PNG transparan (disarankan), JPG, WEBP • Disimpan aman di Brankas Privat Drive</div>
+          </div>
+
+          <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-200">Live Preview Blok TTD Pejabat Berwenang</span>
+              <button type="button" @click="resetStempelPosition" :disabled="isSavingStempel || isDeletingStempel" class="text-[11px] text-fuchsia-400 hover:text-fuchsia-300 font-semibold transition">Reset Default</button>
+            </div>
+
+            <div v-if="isLoadingStempel" class="p-8 text-center text-xs text-fuchsia-300">
+              <i class="fa-solid fa-circle-notch fa-spin mr-2"></i> Memuat pratinjau stempel dari Brankas Privat...
+            </div>
+            <div v-else class="bg-white text-black rounded-xl border border-slate-300 p-5 flex justify-end overflow-visible">
+              <div style="width: 240px; min-height: 112px; font-family: 'Times New Roman', Times, serif; position: relative; text-align: left;">
+                <div style="font-size: 13px; font-weight: bold; margin-bottom: 2px; position: relative; z-index: 1;">
+                  {{ getSamplePejabatForStempelPreview().jabatan }}
+                </div>
+                <div style="width: 100%; height: 64px; margin: 2px 0 4px 0; position: relative; overflow: visible;">
+                  <svg viewBox="0 0 180 68" style="position: absolute; left: 0; bottom: -6px; height: 70px; width: auto; pointer-events: none; z-index: 2;" fill="none">
+                    <path d="M12 52 C26 12, 34 8, 28 58 C24 38, 48 18, 86 14 C64 26, 38 38, 52 44 C70 50, 92 24, 128 36" stroke="#1d4ed8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <img v-if="formStempelPreview" :src="formStempelPreview" alt="Preview Stempel Dinas" :style="getStempelPreviewImgStyle()" />
+                </div>
+                <div style="font-size: 13px; line-height: 1.25; position: relative; z-index: 1;">
+                  <span style="text-decoration: underline; font-weight: bold;">{{ getSamplePejabatForStempelPreview().nama }}</span><br>
+                  <span>NIP. {{ getSamplePejabatForStempelPreview().nip }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="bg-slate-950/50 border border-slate-800 rounded-xl p-3">
+                <div class="flex justify-between text-[11px] text-slate-300 mb-1.5">
+                  <span>Skala Ukuran</span>
+                  <span class="font-mono text-fuchsia-300 font-bold">{{ formStempelScalePct }}%</span>
+                </div>
+                <input type="range" v-model.number="formStempelScalePct" min="60" max="160" step="2" class="w-full accent-fuchsia-500">
+              </div>
+              <div class="bg-slate-950/50 border border-slate-800 rounded-xl p-3">
+                <div class="flex justify-between text-[11px] text-slate-300 mb-1.5">
+                  <span>Transparansi Tinta</span>
+                  <span class="font-mono text-fuchsia-300 font-bold">{{ formStempelOpacityPct }}%</span>
+                </div>
+                <input type="range" v-model.number="formStempelOpacityPct" min="50" max="100" step="1" class="w-full accent-fuchsia-500">
+              </div>
+              <div class="bg-slate-950/50 border border-slate-800 rounded-xl p-3">
+                <div class="flex justify-between text-[11px] text-slate-300 mb-1.5">
+                  <span>Geser Kiri / Kanan</span>
+                  <span class="font-mono text-fuchsia-300 font-bold">{{ formStempelOffsetXPx }} px</span>
+                </div>
+                <input type="range" v-model.number="formStempelOffsetXPx" min="-110" max="20" step="1" class="w-full accent-fuchsia-500">
+              </div>
+              <div class="bg-slate-950/50 border border-slate-800 rounded-xl p-3">
+                <div class="flex justify-between text-[11px] text-slate-300 mb-1.5">
+                  <span>Geser Atas / Bawah</span>
+                  <span class="font-mono text-fuchsia-300 font-bold">{{ formStempelOffsetYPx }} px</span>
+                </div>
+                <input type="range" v-model.number="formStempelOffsetYPx" min="-40" max="30" step="1" class="w-full accent-fuchsia-500">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <button v-if="hasStempelDinas" type="button" @click="confirmDeleteStempelDinas" :disabled="isSavingStempel || isDeletingStempel"
+            class="px-3.5 py-2 bg-rose-500/10 hover:bg-rose-600 border border-rose-500/30 text-rose-400 hover:text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 disabled:opacity-40">
+            <i v-if="isDeletingStempel" class="fa-solid fa-circle-notch fa-spin"></i>
+            <i v-else class="fa-solid fa-trash-can"></i>
+            <span>Hapus Stempel</span>
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" @click="closeStempelModal" :disabled="isSavingStempel || isDeletingStempel" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs disabled:opacity-40">Tutup</button>
+            <button type="button" @click="saveStempelDinas" :disabled="isSavingStempel || isDeletingStempel || isLoadingStempel || (!formStempelPreview && !hasStempelDinas)"
+              class="px-4 py-2 bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold rounded-xl text-xs shadow-lg flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+              <i v-if="isSavingStempel" class="fa-solid fa-circle-notch fa-spin"></i>
+              <i v-else class="fa-solid fa-floppy-disk"></i>
+              <span>Simpan ke Brankas Privat</span>
             </button>
           </div>
         </div>

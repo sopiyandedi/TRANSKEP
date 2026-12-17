@@ -261,6 +261,9 @@ var TTD_VAULT_FOLDER_NAME_ = 'Brankas TTD Pegawai TRANSKEP';
 var TTD_VAULT_SHEET_NAME_ = 'ttd_pegawai_vault';
 var CUTI_TTD_MODE_PROP_ = 'TRANSKEP_CUTI_TTD_MODE';
 var CUTI_TTD_CUTOFF_PROP_ = 'TRANSKEP_CUTI_TTD_CUTOFF_MS';
+var STEMPEL_FILE_ID_PROP_ = 'TRANSKEP_STEMPEL_FILE_ID';
+var STEMPEL_META_PROP_ = 'TRANSKEP_STEMPEL_META';
+var STEMPEL_DRIVE_FILENAME_ = 'STEMPEL_DINAS_TRANSKEP.png';
 
 function getCutiTtdConfigServer_() {
   try {
@@ -330,6 +333,86 @@ function clampTtdOffsetYPx_(val) {
   const n = parseInt(cleaned, 10);
   if (isNaN(n)) return -8;
   return Math.max(-30, Math.min(30, n));
+}
+
+function clampStempelScalePct_(val) {
+  const cleaned = String(val == null ? '' : val).replace(/^'+/, '').trim();
+  const n = parseInt(cleaned, 10);
+  if (isNaN(n)) return 100;
+  return Math.max(60, Math.min(160, n));
+}
+
+function clampStempelOffsetXPx_(val) {
+  const cleaned = String(val == null ? '' : val).replace(/^'+/, '').trim();
+  const n = parseInt(cleaned, 10);
+  if (isNaN(n)) return -58;
+  return Math.max(-110, Math.min(20, n));
+}
+
+function clampStempelOffsetYPx_(val) {
+  const cleaned = String(val == null ? '' : val).replace(/^'+/, '').trim();
+  const n = parseInt(cleaned, 10);
+  if (isNaN(n)) return -18;
+  return Math.max(-40, Math.min(30, n));
+}
+
+function clampStempelOpacityPct_(val) {
+  const cleaned = String(val == null ? '' : val).replace(/^'+/, '').trim();
+  const n = parseInt(cleaned, 10);
+  if (isNaN(n)) return 85;
+  return Math.max(50, Math.min(100, n));
+}
+
+function getStempelVaultConfigServer_() {
+  let fileId = '';
+  let meta = {};
+  try {
+    if (typeof PropertiesService !== 'undefined' && typeof PropertiesService.getScriptProperties === 'function') {
+      const props = PropertiesService.getScriptProperties();
+      fileId = String(props.getProperty(STEMPEL_FILE_ID_PROP_) || '').trim();
+      const rawMeta = String(props.getProperty(STEMPEL_META_PROP_) || '').trim();
+      if (rawMeta) {
+        try {
+          meta = JSON.parse(rawMeta) || {};
+        } catch (eJson) {
+          meta = {};
+        }
+      }
+    }
+  } catch (eProps) {}
+  return {
+    fileId: fileId,
+    has_stempel: Boolean(fileId),
+    scale_pct: clampStempelScalePct_(meta.scale_pct),
+    offset_x_px: clampStempelOffsetXPx_(meta.offset_x_px),
+    offset_y_px: clampStempelOffsetYPx_(meta.offset_y_px),
+    opacity_pct: clampStempelOpacityPct_(meta.opacity_pct),
+    updated_at: String(meta.updated_at || '').trim(),
+    updated_by: String(meta.updated_by || '').trim()
+  };
+}
+
+function getStempelDinasDataUriServer_() {
+  try {
+    const cfg = getStempelVaultConfigServer_();
+    if (!cfg.fileId) return null;
+    if (typeof DriveApp === 'undefined' || typeof DriveApp.getFileById !== 'function') return null;
+    const file = DriveApp.getFileById(cfg.fileId);
+    if (!file || (typeof file.isTrashed === 'function' && file.isTrashed())) return null;
+    const blob = file.getBlob();
+    const bytes = blob.getBytes();
+    if (!bytes || !bytes.length) return null;
+    return {
+      dataUri: 'data:image/png;base64,' + Utilities.base64Encode(bytes),
+      scale_pct: cfg.scale_pct,
+      offset_x_px: cfg.offset_x_px,
+      offset_y_px: cfg.offset_y_px,
+      opacity_pct: cfg.opacity_pct,
+      updated_at: cfg.updated_at
+    };
+  } catch (err) {
+    return null;
+  }
 }
 
 function getOrCreateTtdVaultFolder_() {
@@ -556,6 +639,18 @@ function getPegawaiTtdAdminList(adminNip, clientToken) {
     const ss = getDB();
     const map = readTtdVaultMap_(ss);
     const cfg = getCutiTtdConfigServer_();
+    const stempelCfg = getStempelVaultConfigServer_();
+    let hasStempelFile = Boolean(stempelCfg.fileId);
+    if (hasStempelFile && typeof DriveApp !== 'undefined' && typeof DriveApp.getFileById === 'function') {
+      try {
+        const stFile = DriveApp.getFileById(stempelCfg.fileId);
+        if (!stFile || (typeof stFile.isTrashed === 'function' && stFile.isTrashed())) {
+          hasStempelFile = false;
+        }
+      } catch (eSt) {
+        hasStempelFile = false;
+      }
+    }
     const items = {};
     Object.keys(map).forEach(function (nip) {
       const entry = map[nip];
@@ -571,7 +666,15 @@ function getPegawaiTtdAdminList(adminNip, clientToken) {
       status: 'success',
       items: items,
       ttd_mode: cfg.mode,
-      ttd_cutoff_ms: cfg.cutoff_ms
+      ttd_cutoff_ms: cfg.cutoff_ms,
+      stempel: {
+        has_stempel: hasStempelFile,
+        scale_pct: stempelCfg.scale_pct,
+        offset_x_px: stempelCfg.offset_x_px,
+        offset_y_px: stempelCfg.offset_y_px,
+        opacity_pct: stempelCfg.opacity_pct,
+        updated_at: stempelCfg.updated_at
+      }
     };
   } catch (err) {
     return { status: 'error', message: 'Gagal memuat daftar status TTD: ' + err.toString() };
@@ -620,6 +723,148 @@ function setCutiTtdMode(mode, adminNip, clientToken) {
     };
   } catch (err) {
     return { status: 'error', message: 'Gagal menyimpan mode TTD Form Cuti: ' + err.toString() };
+  }
+}
+
+function uploadStempelDinas(payload, adminNip, clientToken) {
+  try {
+    if (!cekOtorisasiAdmin(adminNip, clientToken)) {
+      return { status: 'error', message: 'Akses Ditolak: Hanya Admin yang diizinkan mengunggah atau mengatur stempel dinas.' };
+    }
+    const p = payload || {};
+    const prev = getStempelVaultConfigServer_();
+    const scalePct = clampStempelScalePct_(p.scale_pct !== undefined ? p.scale_pct : prev.scale_pct);
+    const offsetX = clampStempelOffsetXPx_(p.offset_x_px !== undefined ? p.offset_x_px : prev.offset_x_px);
+    const offsetY = clampStempelOffsetYPx_(p.offset_y_px !== undefined ? p.offset_y_px : prev.offset_y_px);
+    const opacityPct = clampStempelOpacityPct_(p.opacity_pct !== undefined ? p.opacity_pct : prev.opacity_pct);
+    const rawUri = String(p.stempelDataUri || '').trim();
+
+    let finalFileId = prev.fileId || '';
+    let hasNewImage = false;
+
+    if (rawUri) {
+      if (rawUri.indexOf('data:image/png;base64,') !== 0) {
+        return { status: 'error', message: 'Format stempel wajib berupa PNG (data:image/png;base64,...).' };
+      }
+      if (rawUri.length > 900000) {
+        return { status: 'error', message: 'Ukuran berkas stempel terlalu besar (maksimum 900 KB Base64).' };
+      }
+      const b64Part = rawUri.substring('data:image/png;base64,'.length);
+      const decodedBytes = Utilities.base64Decode(b64Part);
+      if (!decodedBytes || decodedBytes.length === 0 || decodedBytes.length > 650 * 1024) {
+        return { status: 'error', message: 'Ukuran file biner stempel tidak valid atau melebihi 650 KB.' };
+      }
+      const folder = getOrCreateTtdVaultFolder_();
+      const blob = Utilities.newBlob(decodedBytes, 'image/png', STEMPEL_DRIVE_FILENAME_);
+      const savedFile = folder.createFile(blob);
+      finalFileId = savedFile.getId();
+      hasNewImage = true;
+
+      if (prev.fileId && prev.fileId !== finalFileId) {
+        try {
+          DriveApp.getFileById(prev.fileId).setTrashed(true);
+        } catch (eTrash) {}
+      }
+    } else if (!finalFileId) {
+      return { status: 'error', message: 'Berkas gambar stempel belum tersedia. Silakan pilih file stempel terlebih dahulu.' };
+    }
+
+    const nowIso = new Date().toISOString();
+    const metaObj = {
+      scale_pct: scalePct,
+      offset_x_px: offsetX,
+      offset_y_px: offsetY,
+      opacity_pct: opacityPct,
+      updated_at: nowIso,
+      updated_by: normalizeTtdNip_(adminNip) || String(adminNip || '')
+    };
+
+    if (typeof PropertiesService !== 'undefined' && typeof PropertiesService.getScriptProperties === 'function') {
+      const props = PropertiesService.getScriptProperties();
+      props.setProperty(STEMPEL_FILE_ID_PROP_, finalFileId);
+      props.setProperty(STEMPEL_META_PROP_, JSON.stringify(metaObj));
+    }
+
+    if (typeof logAuditEventServer_ === 'function') {
+      logAuditEventServer_({
+        actor_nip: adminNip,
+        kategori: 'TTD_VAULT',
+        aksi: hasNewImage ? 'SIMPAN_STEMPEL_DINAS' : 'ATUR_POSISI_STEMPEL',
+        target: 'STEMPEL_DINAS',
+        detail: (hasNewImage ? 'Menyimpan stempel dinas ke brankas privat' : 'Memperbarui kalibrasi posisi stempel dinas') +
+          ' (Skala ' + scalePct + '%, X ' + offsetX + 'px, Y ' + offsetY + 'px, Opacity ' + opacityPct + '%)',
+        severity: 'info'
+      });
+    }
+
+    return {
+      status: 'success',
+      has_stempel: true,
+      scale_pct: scalePct,
+      offset_x_px: offsetX,
+      offset_y_px: offsetY,
+      opacity_pct: opacityPct,
+      updated_at: nowIso
+    };
+  } catch (err) {
+    return { status: 'error', message: 'Gagal menyimpan stempel dinas ke brankas privat: ' + err.toString() };
+  }
+}
+
+function deleteStempelDinas(adminNip, clientToken) {
+  try {
+    if (!cekOtorisasiAdmin(adminNip, clientToken)) {
+      return { status: 'error', message: 'Akses Ditolak: Hanya Admin yang diizinkan menghapus stempel dinas.' };
+    }
+    const prev = getStempelVaultConfigServer_();
+    if (prev.fileId && typeof DriveApp !== 'undefined' && typeof DriveApp.getFileById === 'function') {
+      try {
+        DriveApp.getFileById(prev.fileId).setTrashed(true);
+      } catch (eTrash) {}
+    }
+    if (typeof PropertiesService !== 'undefined' && typeof PropertiesService.getScriptProperties === 'function') {
+      const props = PropertiesService.getScriptProperties();
+      if (typeof props.deleteProperty === 'function') {
+        props.deleteProperty(STEMPEL_FILE_ID_PROP_);
+      } else {
+        props.setProperty(STEMPEL_FILE_ID_PROP_, '');
+      }
+    }
+    if (typeof logAuditEventServer_ === 'function') {
+      logAuditEventServer_({
+        actor_nip: adminNip,
+        kategori: 'TTD_VAULT',
+        aksi: 'HAPUS_STEMPEL_DINAS',
+        target: 'STEMPEL_DINAS',
+        detail: 'Menghapus stempel dinas dari brankas privat Drive.',
+        severity: 'warning'
+      });
+    }
+    return { status: 'success', has_stempel: false };
+  } catch (err) {
+    return { status: 'error', message: 'Gagal menghapus stempel dinas: ' + err.toString() };
+  }
+}
+
+function getStempelDinasPreviewAdmin(adminNip, clientToken) {
+  try {
+    if (!cekOtorisasiAdmin(adminNip, clientToken)) {
+      return { status: 'error', message: 'Akses Ditolak: Pratinjau brankas stempel hanya untuk Admin.' };
+    }
+    const cfg = getStempelVaultConfigServer_();
+    const dataObj = getStempelDinasDataUriServer_();
+    return {
+      status: 'success',
+      has_stempel: Boolean(dataObj),
+      dataUri: dataObj ? dataObj.dataUri : '',
+      scale_pct: cfg.scale_pct,
+      offset_x_px: cfg.offset_x_px,
+      offset_y_px: cfg.offset_y_px,
+      opacity_pct: cfg.opacity_pct,
+      updated_at: cfg.updated_at
+    };
+  } catch (err) {
+    return { status: 'error', message: 'Gagal mengambil pratinjau stempel dinas: ' + err.toString() };
   }
 }
 
@@ -725,7 +970,8 @@ function getCutiAuthorizedSignatures(cutiId, callerNip, clientToken) {
         signatures: {
           pemohon: null,
           atasan: null,
-          pejabat: null
+          pejabat: null,
+          stempel: null
         }
       };
     }
@@ -743,6 +989,7 @@ function getCutiAuthorizedSignatures(cutiId, callerNip, clientToken) {
     const pemohonSig = pemohonNip ? getPegawaiTtdDataUriServer_(pemohonNip, ss, vaultMap) : null;
     const atasanSig = (atasanNip && isAtasanApproved) ? getPegawaiTtdDataUriServer_(atasanNip, ss, vaultMap) : null;
     const pejabatSig = (pejabatNip && isPejabatApproved) ? getPegawaiTtdDataUriServer_(pejabatNip, ss, vaultMap) : null;
+    const stempelSig = (pejabatSig && isPejabatApproved) ? getStempelDinasDataUriServer_() : null;
 
     if (typeof logAuditEventServer_ === 'function') {
       logAuditEventServer_({
@@ -753,7 +1000,8 @@ function getCutiAuthorizedSignatures(cutiId, callerNip, clientToken) {
         detail: 'Mengakses TTD terotorisasi untuk cetak Cuti ID ' + cleanCutiId +
           ' (Pemohon: ' + (pemohonSig ? 'TTD' : 'QR') +
           ', Atasan: ' + (atasanSig ? 'TTD' : 'QR/Kosong') +
-          ', Pejabat: ' + (pejabatSig ? 'TTD' : 'QR/Kosong') + ')',
+          ', Pejabat: ' + (pejabatSig ? 'TTD' : 'QR/Kosong') +
+          ', Stempel: ' + (stempelSig ? 'YA' : 'TIDAK') + ')',
         severity: 'info'
       });
     }
@@ -766,7 +1014,8 @@ function getCutiAuthorizedSignatures(cutiId, callerNip, clientToken) {
       signatures: {
         pemohon: pemohonSig,
         atasan: atasanSig,
-        pejabat: pejabatSig
+        pejabat: pejabatSig,
+        stempel: stempelSig
       }
     };
   } catch (err) {
