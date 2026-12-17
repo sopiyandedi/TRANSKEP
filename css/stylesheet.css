@@ -161,6 +161,7 @@ body.preload-theme, body.preload-theme * {
 }
 
 body.light-mode {
+  color-scheme: light;
   background-color: #f1f5f9 !important; /* slate-100 */
   color: #1e293b !important; /* slate-800 */
 }
@@ -523,7 +524,15 @@ body.light-mode {
 .light-mode .fixed.inset-0 [class*="bg-slate-900/95"],
 .light-mode .fixed.inset-0 [class*="bg-slate-900/90"],
 .light-mode .fixed.inset-0 > [class*="bg-slate-900"],
-.light-mode .fixed.inset-0 > div[class*="bg-slate-900"] {
+.light-mode .fixed.inset-0 > div[class*="bg-slate-900"],
+.light-mode .fixed.inset-0 > div[class*="bg-slate-950"],
+.light-mode .fixed.inset-0 > div[class*="bg-[#0"],
+.light-mode #modalJadwalApel > div,
+.light-mode #vue-apel-app .fixed.inset-0 > div,
+.light-mode #modalAgendaRapatBox,
+.light-mode #modalDetailKGB > div,
+.light-mode #modalRapatSuccessResult > div,
+.light-mode #modalAktivitasOverlay > div {
     background: #ffffff !important;
     background-color: #ffffff !important;
     backdrop-filter: blur(25px) !important;
@@ -632,13 +641,17 @@ body.light-mode {
 
 /* Kotak Info, Stat Cards & Sub-panel di dalam Modal (Termasuk Sisa Cuti, Panel SK, SOP) */
 .light-mode .fixed.inset-0 div.bg-slate-950,
+.light-mode .fixed.inset-0 div[class*="bg-slate-950"]:not(.absolute),
 .light-mode .fixed.inset-0 div[class*="bg-slate-900"],
 .light-mode .fixed.inset-0 div[class*="bg-slate-800"],
 .light-mode [id*="modal"] div.bg-slate-950,
+.light-mode [id*="modal"] div[class*="bg-slate-950"]:not(.absolute),
 .light-mode [id*="modal"] div[class*="bg-slate-900"],
 .light-mode [id*="Modal"] div.bg-slate-950,
+.light-mode [id*="Modal"] div[class*="bg-slate-950"]:not(.absolute),
 .light-mode [id*="Modal"] div[class*="bg-slate-900"],
 .light-mode #vue-global-modals div.bg-slate-950,
+.light-mode #vue-global-modals div[class*="bg-slate-950"]:not(.absolute),
 .light-mode #vue-global-modals div[class*="bg-slate-900"] {
     background-color: #f8fafc !important;
     border: 1px solid #e2e8f0 !important;
@@ -830,4 +843,559 @@ body.light-mode {
 #modalSisaCuti .glass > div:first-child {
     border-top-left-radius: 1.5rem !important;
     border-top-right-radius: 1.5rem !important;
+}
+
+/* =========================================================================
+   10. TAHAP 218: PENYELARASAN WARNA & KONTRAS LIGHT MODE (WCAG AA)
+   Terisolasi ketat di .light-mode (Dark Mode 100% utuh)
+   ========================================================================= */
+
+/* A. Global Modal Footer (.border-t) */
+.light-mode .fixed.inset-0 > div > .border-t,
+.light-mode #modalAgendaRapatBox > .border-t,
+.light-mode #modalDetailKGB > div > .border-t {
+    background-color: #f8fafc !important;
+    border-top: 1px solid #e2e8f0 !important;
+    color: #475569 !important;
+}
+
+/* B. Global Accessible Accent Colors di dalam Modal Light Mode (WCAG AA >= 4.5:1) */
+.light-mode .fixed.inset-0 .text-cyan-200,
+.light-mode .fixed.inset-0 .text-cyan-300,
+.light-mode .fixed.inset-0 .text-cyan-400,
+.light-mode [id*="modal"] .text-cyan-200,
+.light-mode [id*="modal"] .text-cyan-300,
+.light-mode [id*="modal"] .text-cyan-400,
+.light-mode [id*="Modal"] .text-cyan-200,
+.light-mode [id*="Modal"] .text-cyan-300,
+.light-mode [id*="Modal"] .text-cyan-400,
+.light-mode #vue-global-modals .text-cyan-200,
+.light-mode #vue-global-modals .text-cyan-300,
+.light-mode #vue-global-modals .text-cyan-400 {
+    color: #0e7490 !important;
+}
+
+.light-mode .fixed.inset-0 .text-sky-200,
+.light-mode .fixed.inset-0 .text-sky-300,
+.light-mode .fixed.inset-0 .text-sky-400,
+.light-mode [id*="modal"] .text-sky-200,
+.light-mode [id*="modal"] .text-sky-300,
+.light-mode [id*="modal"] .text-sky-400,
+.light-mode [id*="Modal"] .text-sky-200,
+.light-mode [id*="Modal"] .text-sky-300,
+.light-mode [id*="Modal"] .text-sky-400,
+.light-mode #vue-global-modals .text-sky-200,
+.light-mode #vue-global-modals .text-sky-300,
+.light-mode #vue-global-modals .text-sky-400 {
+    color: #0369a1 !important;
+}
+
+.light-mode .fixed.inset-0 .text-blue-200,
+.light-mode .fixed.inset-0 .text-blue-300,
+.light-mode .fixed.inset-0 .text-blue-400,
+.light-mode [id*="modal"] .text-blue-200,
+.light-mode [id*="modal"] .text-blue-300,
+.light-mode [id*="modal"] .text-blue-400,
+.light-mode [id*="Modal"] .text-blue-200,
+.light-mode [id*="Modal"] .text-blue-300,
+.light-mode [id*="Modal"] .text-blue-400,
+.light-mode #vue-global-modals .text-blue-200,
+.light-mode #vue-global-modals .text-blue-300,
+.light-mode #vue-global-modals .text-blue-400 {
+    color: #1d4ed8 !important;
+}
+
+.light-mode .fixed.inset-0 .text-indigo-200,
+.light-mode .fixed.inset-0 .text-indigo-300,
+.light-mode .fixed.inset-0 .text-indigo-400,
+.light-mode [id*="modal"] .text-indigo-200,
+.light-mode [id*="modal"] .text-indigo-300,
+.light-mode [id*="modal"] .text-indigo-400,
+.light-mode [id*="Modal"] .text-indigo-200,
+.light-mode [id*="Modal"] .text-indigo-300,
+.light-mode [id*="Modal"] .text-indigo-400,
+.light-mode #vue-global-modals .text-indigo-200,
+.light-mode #vue-global-modals .text-indigo-300,
+.light-mode #vue-global-modals .text-indigo-400 {
+    color: #4338ca !important;
+}
+
+.light-mode .fixed.inset-0 .text-emerald-200,
+.light-mode .fixed.inset-0 .text-emerald-300,
+.light-mode [id*="modal"] .text-emerald-200,
+.light-mode [id*="modal"] .text-emerald-300,
+.light-mode [id*="Modal"] .text-emerald-200,
+.light-mode [id*="Modal"] .text-emerald-300,
+.light-mode #vue-global-modals .text-emerald-200,
+.light-mode #vue-global-modals .text-emerald-300 {
+    color: #047857 !important;
+}
+
+.light-mode .fixed.inset-0 .text-amber-100,
+.light-mode .fixed.inset-0 .text-amber-200,
+.light-mode .fixed.inset-0 .text-amber-300,
+.light-mode .fixed.inset-0 .text-amber-400,
+.light-mode [id*="modal"] .text-amber-100,
+.light-mode [id*="modal"] .text-amber-200,
+.light-mode [id*="modal"] .text-amber-300,
+.light-mode [id*="modal"] .text-amber-400,
+.light-mode [id*="Modal"] .text-amber-100,
+.light-mode [id*="Modal"] .text-amber-200,
+.light-mode [id*="Modal"] .text-amber-300,
+.light-mode [id*="Modal"] .text-amber-400,
+.light-mode #vue-global-modals .text-amber-100,
+.light-mode #vue-global-modals .text-amber-200,
+.light-mode #vue-global-modals .text-amber-300,
+.light-mode #vue-global-modals .text-amber-400 {
+    color: #b45309 !important;
+}
+
+.light-mode .fixed.inset-0 .text-rose-200,
+.light-mode .fixed.inset-0 .text-rose-300,
+.light-mode .fixed.inset-0 .text-rose-400,
+.light-mode [id*="modal"] .text-rose-200,
+.light-mode [id*="modal"] .text-rose-300,
+.light-mode [id*="modal"] .text-rose-400,
+.light-mode [id*="Modal"] .text-rose-200,
+.light-mode [id*="Modal"] .text-rose-300,
+.light-mode [id*="Modal"] .text-rose-400,
+.light-mode #vue-global-modals .text-rose-200,
+.light-mode #vue-global-modals .text-rose-300,
+.light-mode #vue-global-modals .text-rose-400 {
+    color: #be123c !important;
+}
+
+/* Soft Tint Surfaces untuk Badge, Banner & Tombol Semi-Transparan di Light Mode */
+.light-mode .fixed.inset-0 [class*="bg-amber-500/1"],
+.light-mode .fixed.inset-0 [class*="bg-amber-500/2"],
+.light-mode [id*="modal"] [class*="bg-amber-500/1"],
+.light-mode [id*="modal"] [class*="bg-amber-500/2"],
+.light-mode [id*="Modal"] [class*="bg-amber-500/1"],
+.light-mode [id*="Modal"] [class*="bg-amber-500/2"] {
+    background-color: #fffbeb !important;
+    border-color: #fcd34d !important;
+}
+
+.light-mode .fixed.inset-0 [class*="bg-emerald-500/1"],
+.light-mode .fixed.inset-0 [class*="bg-emerald-500/2"],
+.light-mode [id*="modal"] [class*="bg-emerald-500/1"],
+.light-mode [id*="modal"] [class*="bg-emerald-500/2"],
+.light-mode [id*="Modal"] [class*="bg-emerald-500/1"],
+.light-mode [id*="Modal"] [class*="bg-emerald-500/2"] {
+    background-color: #ecfdf5 !important;
+    border-color: #a7f3d0 !important;
+}
+
+.light-mode .fixed.inset-0 [class*="bg-cyan-500/1"],
+.light-mode .fixed.inset-0 [class*="bg-cyan-500/2"],
+.light-mode .fixed.inset-0 [class*="bg-cyan-600/2"],
+.light-mode [id*="modal"] [class*="bg-cyan-500/1"],
+.light-mode [id*="modal"] [class*="bg-cyan-500/2"],
+.light-mode [id*="modal"] [class*="bg-cyan-600/2"],
+.light-mode [id*="Modal"] [class*="bg-cyan-500/1"],
+.light-mode [id*="Modal"] [class*="bg-cyan-500/2"] {
+    background-color: #ecfeff !important;
+    border-color: #a5f3fc !important;
+}
+
+.light-mode .fixed.inset-0 [class*="bg-sky-500/1"],
+.light-mode .fixed.inset-0 [class*="bg-sky-500/2"],
+.light-mode [id*="modal"] [class*="bg-sky-500/1"],
+.light-mode [id*="modal"] [class*="bg-sky-500/2"],
+.light-mode [id*="Modal"] [class*="bg-sky-500/1"],
+.light-mode [id*="Modal"] [class*="bg-sky-500/2"] {
+    background-color: #f0f9ff !important;
+    border-color: #bae6fd !important;
+}
+
+.light-mode .fixed.inset-0 [class*="bg-blue-500/1"],
+.light-mode .fixed.inset-0 [class*="bg-blue-500/2"],
+.light-mode [id*="modal"] [class*="bg-blue-500/1"],
+.light-mode [id*="modal"] [class*="bg-blue-500/2"],
+.light-mode [id*="Modal"] [class*="bg-blue-500/1"],
+.light-mode [id*="Modal"] [class*="bg-blue-500/2"] {
+    background-color: #eff6ff !important;
+    border-color: #bfdbfe !important;
+}
+
+.light-mode .fixed.inset-0 [class*="bg-indigo-500/1"],
+.light-mode .fixed.inset-0 [class*="bg-indigo-500/2"],
+.light-mode [id*="modal"] [class*="bg-indigo-500/1"],
+.light-mode [id*="modal"] [class*="bg-indigo-500/2"],
+.light-mode [id*="Modal"] [class*="bg-indigo-500/1"],
+.light-mode [id*="Modal"] [class*="bg-indigo-500/2"] {
+    background-color: #eef2ff !important;
+    border-color: #c7d2fe !important;
+}
+
+.light-mode .fixed.inset-0 [class*="bg-rose-500/1"],
+.light-mode .fixed.inset-0 [class*="bg-rose-500/2"],
+.light-mode [id*="modal"] [class*="bg-rose-500/1"],
+.light-mode [id*="modal"] [class*="bg-rose-500/2"],
+.light-mode [id*="Modal"] [class*="bg-rose-500/1"],
+.light-mode [id*="Modal"] [class*="bg-rose-500/2"] {
+    background-color: #fff1f2 !important;
+    border-color: #fecdd3 !important;
+}
+
+/* C. Polishing Khusus Modal Jadwal Apel (#modalJadwalApel & #vue-apel-app) */
+.light-mode #modalJadwalApel > div,
+.light-mode #vue-apel-app .fixed.inset-0 > div {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05) !important;
+    color: #1e293b !important;
+}
+
+.light-mode #modalJadwalApel > div > div:first-child {
+    background-image: linear-gradient(90deg, #ffffff 0%, #ecfdf5 55%, #f8fafc 100%) !important;
+    background-color: #f8fafc !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.light-mode #modalJadwalApel > div > div:first-child p.text-slate-400 {
+    color: #475569 !important;
+}
+
+.light-mode #modalJadwalApel .space-y-4 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.light-mode #modalJadwalApel .space-y-4 select,
+.light-mode #modalJadwalApel .space-y-4 textarea {
+    background-color: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+}
+
+.light-mode #modalJadwalApel input:disabled,
+.light-mode #modalJadwalApel select:disabled {
+    background-color: #f1f5f9 !important;
+    color: #94a3b8 !important;
+    border-color: #e2e8f0 !important;
+    opacity: 1 !important;
+}
+
+.light-mode #modalJadwalApel > div > div:first-child div[class*="bg-white/5"] {
+    background-color: #ffffff !important;
+    border-color: #cbd5e1 !important;
+}
+
+.light-mode #modalJadwalApel > div > div:first-child select {
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #0f172a !important;
+}
+
+.light-mode #modalJadwalApel > div > div:first-child select option {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+}
+
+.light-mode #modalJadwalApel > div > div:nth-child(2) {
+    background-color: #f8fafc !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.light-mode #modalJadwalApel > div > div:nth-child(2) button.text-slate-400 {
+    background-color: transparent !important;
+    border: none !important;
+    border-bottom: 2px solid transparent !important;
+    color: #475569 !important;
+}
+
+.light-mode #modalJadwalApel > div > div:nth-child(2) button.text-slate-400:hover {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+}
+
+.light-mode #modalJadwalApel > div > div:nth-child(2) button[class*="border-emerald-500/50"] {
+    border-bottom: 2px solid #059669 !important;
+}
+
+.light-mode #modalJadwalApel > div > div:nth-child(2) button[class*="border-sky-500/50"] {
+    border-bottom: 2px solid #0284c7 !important;
+}
+
+.light-mode #modalJadwalApel > div > div:nth-child(2) button[class*="border-amber-500/50"] {
+    border-bottom: 2px solid #d97706 !important;
+}
+
+.light-mode #modalJadwalApel > div > div:nth-child(2) button[class*="border-indigo-500/50"] {
+    border-bottom: 2px solid #4f46e5 !important;
+}
+
+.light-mode #vue-apel-app div[class*="bg-white/["] {
+    background-color: #f8fafc !important;
+    border-color: #e2e8f0 !important;
+}
+
+.light-mode #modalJadwalApel div[class*="bg-indigo-950"] {
+    background-color: #eef2ff !important;
+    border-color: #c7d2fe !important;
+}
+
+.light-mode #vue-apel-app button[class*="bg-white/5"] {
+    background-color: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #334155 !important;
+}
+
+.light-mode #vue-apel-app button[class*="bg-white/5"]:hover {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+}
+
+.light-mode #modalJadwalApel button.text-sky-300[class*="bg-white/5"] {
+    color: #0369a1 !important;
+    border-color: #bae6fd !important;
+}
+
+.light-mode #modalJadwalApel button.text-sky-300[class*="bg-white/5"]:hover {
+    background-color: #f0f9ff !important;
+}
+
+.light-mode #modalJadwalApel > div > div:first-child button[class*="bg-white/5"] {
+    background-color: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #475569 !important;
+}
+
+.light-mode #modalJadwalApel > div > div:first-child button[class*="hover:bg-rose-500/20"]:hover {
+    background-color: #ffe4e6 !important;
+    border-color: #fda4af !important;
+    color: #e11d48 !important;
+}
+
+.light-mode #modalJadwalApel > div > div:first-child button[class*="hover:bg-sky-500/20"]:hover {
+    background-color: #e0f2fe !important;
+    border-color: #7dd3fc !important;
+    color: #0369a1 !important;
+}
+
+/* Tabel Jadwal Apel Bersih & Crisp */
+.light-mode #modalJadwalApel div.overflow-x-auto {
+    background-color: #ffffff !important;
+    border-color: #cbd5e1 !important;
+}
+
+.light-mode #modalJadwalApel thead tr,
+.light-mode #modalJadwalApel thead th {
+    background-color: #f1f5f9 !important;
+    color: #334155 !important;
+    border-bottom: 1px solid #cbd5e1 !important;
+}
+
+.light-mode #modalJadwalApel tbody,
+.light-mode #modalJadwalApel tbody > tr > td {
+    background-color: transparent !important;
+}
+
+.light-mode #modalJadwalApel tbody > tr {
+    background-color: #ffffff !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.light-mode #modalJadwalApel tbody > tr:nth-child(even) {
+    background-color: #f8fafc !important;
+}
+
+.light-mode #modalJadwalApel tbody > tr:hover {
+    background-color: #f0fdfa !important;
+}
+
+.light-mode #modalJadwalApel tbody > tr[class*="bg-emerald-500/10"] {
+    background-color: #ecfdf5 !important;
+}
+
+.light-mode #modalJadwalApel tbody td.text-slate-300 {
+    color: #0f172a !important;
+}
+
+.light-mode #modalJadwalApel input[class*="bg-amber-950"] {
+    background-color: #fffbeb !important;
+    border-color: #f59e0b !important;
+    color: #0f172a !important;
+}
+
+.light-mode #modalJadwalApel strong.text-white {
+    color: #0f172a !important;
+}
+
+.light-mode #modalJadwalApel pre {
+    background-color: #f8fafc !important;
+    color: #1e293b !important;
+    border-color: #cbd5e1 !important;
+}
+
+.light-mode #vue-apel-app input[type="file"]::file-selector-button {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+}
+
+.light-mode #vue-apel-app button[class*="hover:bg-indigo-500"]:hover,
+.light-mode #vue-apel-app button[class*="hover:bg-amber-500"]:hover,
+.light-mode #vue-apel-app button[class*="hover:bg-emerald-500"]:hover,
+.light-mode #vue-apel-app button[class*="hover:bg-sky-500"]:hover,
+.light-mode #vue-apel-app button[class*="hover:bg-rose-500"]:hover {
+    color: #ffffff !important;
+}
+
+.light-mode #vue-apel-app button[class*="hover:bg-indigo-500"]:hover *,
+.light-mode #vue-apel-app button[class*="hover:bg-amber-500"]:hover *,
+.light-mode #vue-apel-app button[class*="hover:bg-emerald-500"]:hover *,
+.light-mode #vue-apel-app button[class*="hover:bg-sky-500"]:hover *,
+.light-mode #vue-apel-app button[class*="hover:bg-rose-500"]:hover * {
+    color: #ffffff !important;
+}
+
+.light-mode #vue-apel-app button[class*="hover:bg-indigo-500"]:hover { background-color: #6366f1 !important; border-color: #6366f1 !important; }
+.light-mode #vue-apel-app button[class*="hover:bg-amber-500"]:hover { background-color: #f59e0b !important; border-color: #f59e0b !important; }
+.light-mode #vue-apel-app button[class*="hover:bg-emerald-500"]:hover,
+.light-mode #vue-apel-app a[class*="hover:bg-emerald-500"]:hover { background-color: #10b981 !important; border-color: #10b981 !important; color: #ffffff !important; }
+.light-mode #vue-apel-app a[class*="hover:bg-emerald-500"]:hover * { color: #ffffff !important; }
+.light-mode #vue-apel-app button[class*="hover:bg-sky-500"]:hover { background-color: #0ea5e9 !important; border-color: #0ea5e9 !important; }
+.light-mode #vue-apel-app button[class*="hover:bg-rose-500"]:hover { background-color: #f43f5e !important; border-color: #f43f5e !important; }
+
+/* D. Polishing Khusus Modal Workspace Rapat & Notula (#modalAgendaRapat & #modalRapatSuccessResult) */
+.light-mode #modalAgendaRapatBody {
+    background-color: #f1f5f9 !important;
+}
+
+.light-mode #modalAgendaRapatBody div[class*="bg-slate-950/"]:not(.absolute),
+.light-mode #modalAgendaRapatBody div[class*="from-emerald-950"] {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+}
+
+.light-mode #modalAgendaRapatBody .border-b {
+    background-color: transparent !important;
+    border-bottom-color: #e2e8f0 !important;
+}
+
+.light-mode #rapatNotebookQuickBox,
+.light-mode #rapatAudioPreviewBox,
+.light-mode #modalAgendaRapatBody div[class*="bg-slate-900/"]:not(.absolute) {
+    background-color: #f8fafc !important;
+    border-color: #e2e8f0 !important;
+}
+
+.light-mode #rapatFotoDropZone {
+    background-color: #ffffff !important;
+    border-color: #94a3b8 !important;
+}
+.light-mode #rapatFotoDropZone:hover {
+    border-color: #0891b2 !important;
+    background-color: #f0fdfa !important;
+}
+
+.light-mode #rapatAudioDropZone {
+    background-color: #f8fafc !important;
+    border-color: #a5b4fc !important;
+}
+.light-mode #rapatAudioDropZone:hover {
+    border-color: #4f46e5 !important;
+    background-color: #eef2ff !important;
+}
+
+.light-mode #btnRapatCopyNotebookPrompt {
+    background-color: #ecfeff !important;
+    color: #0e7490 !important;
+    border-color: #67e8f9 !important;
+}
+.light-mode #btnRapatCopyNotebookPrompt:hover {
+    background-color: #cffafe !important;
+    color: #155e75 !important;
+}
+
+.light-mode #modalAgendaRapatBody div.inline-flex[class*="bg-slate-950"] {
+    background-color: #e2e8f0 !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+}
+
+.light-mode #btnRapatAiModeMerge:not(.bg-indigo-600),
+.light-mode #btnRapatAiModeReplace:not(.bg-indigo-600) {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    color: #475569 !important;
+}
+
+.light-mode #modalAgendaRapatBody label.bg-slate-900 {
+    background-color: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+}
+
+.light-mode #modalAgendaRapatBody kbd {
+    background-color: #e2e8f0 !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+}
+
+.light-mode #modalRapatSuccessResult a {
+    background-color: #f8fafc !important;
+    border-color: #e2e8f0 !important;
+    color: #0f172a !important;
+}
+.light-mode #modalRapatSuccessResult a:hover {
+    background-color: #f1f5f9 !important;
+}
+
+.light-mode #rapatPejabatTtdDrop,
+.light-mode #rapatPemimpinDrop,
+.light-mode #rapatNotulisDrop,
+.light-mode #rapatTujuanSearchDropdown,
+.light-mode [id^="rapatSpeakerDrop_"] {
+    background-color: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.22) !important;
+}
+.light-mode #rapatTujuanSearchDropdown .sticky {
+    background-color: #f8fafc !important;
+    border-bottom-color: #e2e8f0 !important;
+}
+.light-mode #rapatPejabatTtdDrop *,
+.light-mode #rapatPemimpinDrop *,
+.light-mode #rapatNotulisDrop *,
+.light-mode [id^="rapatSpeakerDrop_"] * {
+    color: #1e293b !important;
+}
+
+/* E. Kunci Final Kontras Teks Putih Pada Tombol Solid & Gradient (Spesifisitas Tertinggi) */
+.light-mode button.bg-cyan-500, .light-mode button.bg-cyan-600,
+.light-mode button.bg-sky-500, .light-mode button.bg-sky-600,
+.light-mode button.bg-teal-500, .light-mode button.bg-teal-600,
+.light-mode button.bg-violet-500, .light-mode button.bg-violet-600,
+.light-mode button.bg-rose-600\/90,
+.light-mode button.bg-gradient-to-r,
+.light-mode .fixed.inset-0 button.bg-indigo-600,
+.light-mode .fixed.inset-0 button.bg-emerald-600,
+.light-mode .fixed.inset-0 button.bg-amber-600,
+.light-mode .fixed.inset-0 button.bg-rose-600,
+.light-mode .fixed.inset-0 button.bg-cyan-600,
+.light-mode .fixed.inset-0 button.bg-sky-600,
+.light-mode .fixed.inset-0 button.bg-rose-600\/90,
+.light-mode .fixed.inset-0 button.bg-gradient-to-r {
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.16) !important;
+    border-color: transparent !important;
+}
+
+.light-mode button.bg-cyan-500 *, .light-mode button.bg-cyan-600 *,
+.light-mode button.bg-sky-500 *, .light-mode button.bg-sky-600 *,
+.light-mode button.bg-teal-500 *, .light-mode button.bg-teal-600 *,
+.light-mode button.bg-violet-500 *, .light-mode button.bg-violet-600 *,
+.light-mode button.bg-rose-600\/90 *,
+.light-mode button.bg-gradient-to-r *,
+.light-mode .fixed.inset-0 button.bg-indigo-600 *,
+.light-mode .fixed.inset-0 button.bg-emerald-600 *,
+.light-mode .fixed.inset-0 button.bg-amber-600 *,
+.light-mode .fixed.inset-0 button.bg-rose-600 *,
+.light-mode .fixed.inset-0 button.bg-cyan-600 *,
+.light-mode .fixed.inset-0 button.bg-sky-600 *,
+.light-mode .fixed.inset-0 button.bg-rose-600\/90 *,
+.light-mode .fixed.inset-0 button.bg-gradient-to-r * {
+    color: #ffffff !important;
 }

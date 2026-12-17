@@ -26,9 +26,9 @@ ZONA ATAS: SPESIFIKASI KEBUTUHAN PRODUK (BLUEPRINT SISTEM)
 ZONA BAWAH: MASTER CONTEXT & ARSITEKTUR TERKINI (LIVING CONTEXT)
 --------------------------------------------------------------------------------
 
-### 1. Arsitektur & Lingkungan Aktif (v3.9.65)
+### 1. Arsitektur & Lingkungan Aktif (v3.9.67)
 - **Frontend Web App (PWA):** Modular Vanilla JS + Vue.js 3 (CDN) + TailwindCSS + FontAwesome 6, *Zero-Bundler* (tanpa Node build tool).
-  - Entry point: `index.html` + `sw.js` (PWA Service Worker aktif di versi **`v3.9.65`**) + `manifest.json`.
+  - Entry point: `index.html` + `sw.js` (PWA Service Worker aktif di versi **`v3.9.67`**) + `manifest.json`.
   - Core shell & utilitas: `core/` (`api.js`, `core.js`, `firebase.js`, `login.js`, `sidebar.js`, `particles.js`, `app.js`, serta template shell `view_*.html`).
   - Domain modul: `modules/<fitur>/` (`dashboard`, `permohonan`, `pkp`, `jobdes`, `sk`, `sop`, `kinerja`, `eoffice`, `pegawai`, `referensi`, `pdf_viewer`). Setiap modul dipisahkan menjadi `view_<modul>.html` (UI), `<modul>.js` (Controller), dan `<modul>_data.js` (Data Service).
 - **Backend Dual-Mode (GAS):** Google Apps Script (`code.js`, `setup.js`, `api_router.js`, serta folder modul backend `dashboard/`, `permohonan/`, `pkp/`, `sk/`, `sop/`, `kinerja/`, `eoffice/`, `pegawai/`). Mendukung mode HTML (`doGet`) dan JSON API (`?api=true` / `doPost`), di-deploy via `@google/clasp`.
@@ -43,9 +43,9 @@ ZONA BAWAH: MASTER CONTEXT & ARSITEKTUR TERKINI (LIVING CONTEXT)
 - **Autentikasi & RBAC:** Password di-hash Salted SHA-256 (`hashPassword_` / `verifyPasswordHash_`); sesi di-cache di `CacheService`; endpoint admin/operator dilindungi `cekOtorisasiAdmin` / `cekOtorisasiAdminOrOperator`; fungsi internal GAS dikunci sufiks `_`; secret disimpan di `PropertiesService`.
 - **Sanitasi & Anti-XSS/Injection:** Hindari `v-html` pada input user (gunakan `{{ }}` atau `data-*`); gunakan `sanitizeRowArray` pada penulisan Google Sheets; upload file melalui `validateUploadedFile_` dan akses proxy Drive privat tanpa `ANYONE_WITH_LINK`.
 - **Firestore Rules Budget:** Menjaga `firestore.rules` tetap di bawah batas 1.000 ekspresi CEL Cloud Firestore (divalidasi oleh `tests/verify_firestore_schema.js`).
-- **UI & UX Guard:** Kunci tombol anti double-submit + indikator loading (`try/finally`) aktif di seluruh form; upload PDF/Word SK & SOP memakai parser lokal (`vendor/pdf.min.js`, `modules/sk/sk_doc_parser.js`); foto profil di header memakai bingkai vertikal `user_avatars/{nip}`; tabel SOP (Daftar SOP & Rekap per Pegawai) memakai pola `<table>` berbingkai inset seragam (`border-slate-900 rounded-2xl`) selaras dengan tabel SK.
+- **UI & UX Guard:** Kunci tombol anti double-submit + indikator loading (`try/finally`) aktif di seluruh form; upload PDF/Word SK & SOP memakai parser lokal (`vendor/pdf.min.js`, `modules/sk/sk_doc_parser.js`); foto profil di header memakai bingkai vertikal `user_avatars/{nip}`; tabel SOP (Daftar SOP & Rekap per Pegawai) memakai pola `<table>` berbingkai inset seragam (`border-slate-900 rounded-2xl`) selaras dengan tabel SK; mode `.light-mode` di `css/stylesheet.css` memberlakukan `color-scheme: light`, permukaan modal solid terang untuk seluruh dialog (`bg-[#0...]`, `bg-slate-950/...`), warna aksen gelap berstandar kontras WCAG AA, serta teks putih tajam pada tombol aksi solid/gradient (`cyan`, `sky`, `teal`, `violet`, `rose/90`, `gradient`).
 
 ### 3. Verifikasi & Pengujian
 - Suite regresi lokal tersedia di folder `tests/` (`verify_fase1.js`, `verify_fase3a.js`, `verify_fase3b.js`, `verify_firestore_schema.js`, `verify_n8n_ai_assistant.js`).
-- Validasi versi build PWA di `tests/verify_fase3b.js` (termasuk blok Tahap 160–162) menggunakan pengecekan paritas semver 3-titik dinamis (`index.html` top, loader fallback, dan `sw.js` `CACHE_NAME`) dengan batas anti-regresi `>= 3.9.65` tanpa string versi *hardcoded*.
+- Validasi versi build PWA di `tests/verify_fase3b.js` (termasuk blok Tahap 160–162) menggunakan pengecekan paritas semver 3-titik dinamis (`index.html` top, loader fallback, dan `sw.js` `CACHE_NAME`) dengan batas anti-regresi `>= 3.9.67` tanpa string versi *hardcoded*.
 - Panduan keamanan berkala mengacu pada `SECURITY_CHECKLIST.md`.
