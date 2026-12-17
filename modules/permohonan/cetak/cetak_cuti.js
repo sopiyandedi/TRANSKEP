@@ -50,8 +50,27 @@
               : Math.max(-30, Math.min(30, Math.round(rawOffset)));
           const imgH = Math.round(76 * scalePct / 100);
           const maxW = Math.round(185 * Math.max(1, scalePct / 100));
+          let stempelImgHtml = '';
+          if (opts.stempel && opts.stempel.dataUri) {
+              const safeStempelSrc = String(opts.stempel.dataUri || '').replace(/'/g, '&#39;');
+              const rawSScale = Number(opts.stempel.scale_pct);
+              const sScale = isNaN(rawSScale) ? 100 : Math.max(60, Math.min(160, Math.round(rawSScale)));
+              const rawSX = Number(opts.stempel.offset_x_px);
+              const sOffsetX = (opts.stempel.offset_x_px !== undefined && opts.stempel.offset_x_px !== null && opts.stempel.offset_x_px !== '' && !isNaN(rawSX))
+                  ? Math.max(-110, Math.min(20, Math.round(rawSX)))
+                  : -58;
+              const rawSY = Number(opts.stempel.offset_y_px);
+              const sOffsetY = (opts.stempel.offset_y_px !== undefined && opts.stempel.offset_y_px !== null && opts.stempel.offset_y_px !== '' && !isNaN(rawSY))
+                  ? Math.max(-40, Math.min(30, Math.round(rawSY)))
+                  : -18;
+              const rawSOp = Number(opts.stempel.opacity_pct);
+              const sOpacity = (isNaN(rawSOp) ? 85 : Math.max(50, Math.min(100, Math.round(rawSOp)))) / 100;
+              const stempelH = Math.round(108 * sScale / 100);
+              stempelImgHtml = "<img class='cuti-stempel-img' src='" + safeStempelSrc + "' alt='Stempel Dinas' style='position: absolute; left: " + sOffsetX + "px; bottom: " + sOffsetY + "px; height: " + stempelH + "px; width: auto; max-width: none; max-height: none; opacity: " + sOpacity.toFixed(2) + "; mix-blend-mode: multiply; pointer-events: none; z-index: 3;' />";
+          }
           return "<div class='cuti-ttd-slot cuti-ttd-slot-wet' style='width: 100%; min-width: 64px; height: 64px; margin: 2px 0 4px 0; position: relative; overflow: visible; box-sizing: border-box; flex-shrink: 0;'>" +
                  "<img class='cuti-ttd-wet-img' src='" + safeSrc + "' alt='" + safeAlt + "' style='position: absolute; left: 0; bottom: " + offsetY + "px; height: " + imgH + "px; width: auto; max-width: " + maxW + "px; object-fit: contain; object-position: left bottom; pointer-events: none; z-index: 2;' />" +
+                 stempelImgHtml +
                  "</div>";
       }
       if (safeSrc) {
@@ -239,6 +258,7 @@
       const wetPemohon = authSigs && authSigs.pemohon && authSigs.pemohon.dataUri ? authSigs.pemohon : null;
       const wetAtasan = authSigs && authSigs.atasan && authSigs.atasan.dataUri ? authSigs.atasan : null;
       const wetPejabat = authSigs && authSigs.pejabat && authSigs.pejabat.dataUri ? authSigs.pejabat : null;
+      const wetStempel = (wetPejabat && authSigs && authSigs.stempel && authSigs.stempel.dataUri) ? authSigs.stempel : null;
 
       let viewPemohonSig = wetPemohon
           ? buildCutiTtdSlotHtml(wetPemohon.dataUri, 'TTD Pemohon', { isWetSignature: true, scale_pct: wetPemohon.scale_pct, offset_y_px: wetPemohon.offset_y_px })
@@ -252,7 +272,7 @@
 
       let viewQrPejabat = (log.status_pejabat === 'Disetujui')
           ? (wetPejabat
-              ? buildCutiTtdSlotHtml(wetPejabat.dataUri, 'TTD Pejabat', { isWetSignature: true, scale_pct: wetPejabat.scale_pct, offset_y_px: wetPejabat.offset_y_px })
+              ? buildCutiTtdSlotHtml(wetPejabat.dataUri, 'TTD Pejabat', { isWetSignature: true, scale_pct: wetPejabat.scale_pct, offset_y_px: wetPejabat.offset_y_px, stempel: wetStempel })
               : buildCutiTtdSlotHtml(qrPejabat, 'QR Pejabat'))
           : buildCutiTtdSlotHtml('', 'QR Pejabat');
 

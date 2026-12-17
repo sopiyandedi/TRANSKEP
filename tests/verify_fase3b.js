@@ -6802,6 +6802,183 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'css/stylesheet.css wajib memiliki rule standalone .light-mode #modalJadwalApel > div & input:disabled'
     );
     console.log('[PASS] Tahap 218B CSS Cache-Busting (?v= semver + SW Network-First .css) & Jadwal Apel Light Mode standalone guard verified.');
+
+    // =========================================================================
+    // TAHAP 219: STEMPEL DINAS BRANKAS PRIVAT (3 JALUR CETAK CUTI)
+    // =========================================================================
+    assert.strictEqual(fs.existsSync(path.join(repoRoot158, 'img/Stempel.png')), false,
+      'img/Stempel.png dilarang tersisa di folder publik img/');
+    assert.ok(
+      apiRouter216.includes('uploadStempelDinas: true') &&
+      apiRouter216.includes('deleteStempelDinas: true') &&
+      apiRouter216.includes('getStempelDinasPreviewAdmin: true'),
+      'api_router.js wajib mendaftarkan 3 RPC stempel dinas'
+    );
+    assert.ok(
+      viewPeg216.includes('openStempelModal') &&
+      viewPeg216.includes('showModalStempel') &&
+      viewPeg216.includes('formStempelScalePct') &&
+      viewPeg216.includes('formStempelOffsetXPx') &&
+      viewPeg216.includes('formStempelOffsetYPx') &&
+      viewPeg216.includes('formStempelOpacityPct') &&
+      pegJs216.includes('saveStempelDinas') &&
+      pegJs216.includes('confirmDeleteStempelDinas') &&
+      pegData216.includes('uploadStempelDinas(') &&
+      pegData216.includes('deleteStempelDinas('),
+      'UI Manajemen Pegawai wajib memiliki tombol, modal live preview, slider kalibrasi, dan Data Service stempel dinas'
+    );
+
+    const stempelDriveStore219 = {};
+    let stempelSeq219 = 1;
+    const stempelProps219 = {
+      TRANSKEP_CUTI_TTD_MODE: 'wet',
+      TRANSKEP_CUTI_TTD_CUTOFF_MS: String(cutoff216)
+    };
+    const pendingCutiId219 = 'CUTI-' + (cutoff216 + 700000) + '55';
+    const noWetPejabatNip219 = '197901012005011009';
+    const noWetCutiId219 = 'CUTI-' + (cutoff216 + 800000) + '66';
+    const sheets219 = {
+      cuti_log: [
+        sheets216.cuti_log[0].slice(),
+        sheets216.cuti_log[1].slice(),
+        sheets216.cuti_log[2].slice(),
+        [pendingCutiId219, '09/12/2026', pemohonNip216, 'Tahunan', '2026-12-12', '2026-12-13', 'Menunggu Pejabat', 'Menunggu Persetujuan Pejabat', '', atasanNip216, pejabatNip216, '2', '', 'Disetujui', 'Menunggu'],
+        [noWetCutiId219, '09/12/2026', pemohonNip216, 'Tahunan', '2026-12-14', '2026-12-15', 'Pejabat Tanpa TTD', 'Disetujui', '', atasanNip216, noWetPejabatNip219, '2', '', 'Disetujui', 'Disetujui']
+      ],
+      ttd_pegawai_vault: sheets216.ttd_pegawai_vault.map(r => r.slice())
+    };
+    const driveFiles219 = { ...driveFiles216 };
+    const mPegCtx219 = vm.createContext({
+      console, Date, Math, Array, Object, String, Number, Boolean, JSON, Error, RegExp, parseInt, isNaN,
+      PropertiesService: {
+        getScriptProperties: () => ({
+          getProperty: (k) => (k in stempelProps219 ? stempelProps219[k] : null),
+          setProperty: (k, v) => { stempelProps219[k] = String(v); },
+          deleteProperty: (k) => { delete stempelProps219[k]; }
+        })
+      },
+      DriveApp: {
+        getFoldersByName: () => ({
+          hasNext: () => true,
+          next: () => ({
+            createFile: (blob) => {
+              const fid = 'FILE_STEMPEL_' + (stempelSeq219++);
+              driveFiles219[fid] = {
+                trashed: false,
+                isTrashed: function () { return this.trashed; },
+                setTrashed: function (v) { this.trashed = Boolean(v); },
+                getBlob: () => ({ getBytes: () => blob._bytes })
+              };
+              return { getId: () => fid };
+            }
+          })
+        }),
+        getFileById: (fid) => driveFiles219[fid] || null
+      },
+      Utilities: {
+        base64Encode: (buf) => Buffer.from(buf).toString('base64'),
+        base64Decode: (str) => Buffer.from(str, 'base64'),
+        newBlob: (bytes, mime, name) => ({ _bytes: bytes, mime, name })
+      },
+      getDB: () => ({
+        getSheetByName: (name) => sheets219[name] ? {
+          getDataRange: () => ({ getDisplayValues: () => sheets219[name].map(r => r.slice()) })
+        } : null
+      }),
+      cekOtorisasiAdmin: (nip, tok) => nip === adminNip216 && tok === 'TOK_ADMIN',
+      resolveCallerSession_: (nip, tok) => {
+        if (tok === 'TOK_ADMIN' && nip === adminNip216) return { nip: adminNip216, role: 'Admin' };
+        if (tok === 'TOK_USER' && nip === pemohonNip216) return { nip: pemohonNip216, role: 'Pegawai' };
+        return null;
+      },
+      isAdminRole_: (role) => String(role || '').toLowerCase() === 'admin',
+      readCutiSheetDecrypted_: (sh) => sh.getDataRange().getDisplayValues(),
+      decryptField_: (v) => String(v || '').startsWith('ENC:') ? String(v).slice(4) : String(v || ''),
+      logAuditEventServer_: () => {}
+    });
+    vm.runInContext(mPeg216, mPegCtx219);
+
+    // Non-admin wajib ditolak untuk seluruh RPC stempel dinas
+    assert.strictEqual(mPegCtx219.uploadStempelDinas({ stempelDataUri: samplePngUri216 }, pemohonNip216, 'TOK_USER').status, 'error');
+    assert.strictEqual(mPegCtx219.getStempelDinasPreviewAdmin(pemohonNip216, 'TOK_USER').status, 'error');
+    assert.strictEqual(mPegCtx219.deleteStempelDinas(pemohonNip216, 'TOK_USER').status, 'error');
+
+    // Admin upload stempel ke brankas privat
+    const upStempel219 = mPegCtx219.uploadStempelDinas({
+      stempelDataUri: samplePngUri216,
+      scale_pct: 120,
+      offset_x_px: -62,
+      offset_y_px: -14,
+      opacity_pct: 80
+    }, adminNip216, 'TOK_ADMIN');
+    assert.ok(upStempel219.status === 'success' && upStempel219.has_stempel === true && upStempel219.scale_pct === 120 && upStempel219.offset_x_px === -62 && upStempel219.offset_y_px === -14 && upStempel219.opacity_pct === 80);
+    assert.strictEqual(sheets219.ttd_pegawai_vault.length, 4, 'Upload stempel dilarang menambah baris ke sheet ttd_pegawai_vault');
+
+    const admListStempel219 = mPegCtx219.getPegawaiTtdAdminList(adminNip216, 'TOK_ADMIN');
+    assert.ok(admListStempel219.status === 'success' && admListStempel219.stempel && admListStempel219.stempel.has_stempel === true);
+    const admPrevStempel219 = mPegCtx219.getStempelDinasPreviewAdmin(adminNip216, 'TOK_ADMIN');
+    assert.ok(admPrevStempel219.status === 'success' && admPrevStempel219.has_stempel === true && admPrevStempel219.dataUri === samplePngUri216);
+
+    // 1 Kondisi Positif: Cuti baru + mode wet + Pejabat Disetujui + Pejabat punya TTD basah
+    const sigPos219 = mPegCtx219.getCutiAuthorizedSignatures(newCutiId216, pemohonNip216, 'TOK_USER');
+    assert.ok(sigPos219.status === 'success' && sigPos219.signatures.pejabat && sigPos219.signatures.stempel && sigPos219.signatures.stempel.dataUri === samplePngUri216,
+      'Stempel wajib dikembalikan jika Pejabat Disetujui & memakai TTD basah');
+
+    // 4 Kondisi Negatif:
+    const sigPending219 = mPegCtx219.getCutiAuthorizedSignatures(pendingCutiId219, pemohonNip216, 'TOK_USER');
+    assert.strictEqual(sigPending219.signatures.stempel, null, 'Stempel dilarang muncul jika Pejabat belum Disetujui');
+    const sigNoWet219 = mPegCtx219.getCutiAuthorizedSignatures(noWetCutiId219, pemohonNip216, 'TOK_USER');
+    assert.strictEqual(sigNoWet219.signatures.stempel, null, 'Stempel dilarang muncul jika Pejabat belum punya TTD basah (fallback QR)');
+    const sigOld219 = mPegCtx219.getCutiAuthorizedSignatures(oldCutiId216, pemohonNip216, 'TOK_USER');
+    assert.strictEqual(sigOld219.signatures.stempel, null, 'Stempel dilarang muncul pada cuti lama sebelum cutoff');
+    mPegCtx219.setCutiTtdMode('qr', adminNip216, 'TOK_ADMIN');
+    const sigQrMode219 = mPegCtx219.getCutiAuthorizedSignatures(newCutiId216, pemohonNip216, 'TOK_USER');
+    assert.strictEqual(sigQrMode219.signatures.stempel, null, 'Stempel dilarang muncul saat sakelar global berada di Mode QR');
+
+    // Hapus stempel
+    mPegCtx219.setCutiTtdMode('wet', adminNip216, 'TOK_ADMIN');
+    const delStempel219 = mPegCtx219.deleteStempelDinas(adminNip216, 'TOK_ADMIN');
+    assert.ok(delStempel219.status === 'success' && delStempel219.has_stempel === false);
+    const sigAfterDel219 = mPegCtx219.getCutiAuthorizedSignatures(newCutiId216, pemohonNip216, 'TOK_USER');
+    assert.strictEqual(sigAfterDel219.signatures.stempel, null, 'Setelah stempel dihapus, signatures.stempel wajib null');
+
+    // Jalur 1: cetak_cuti.js & cetak_cuti.html
+    const cetakCutiHtml219 = fs.readFileSync(path.join(repoRoot158, 'modules/permohonan/cetak/cetak_cuti.html'), 'utf8');
+    assert.ok(cetakCutiHtml219.includes('cuti-stempel-img') && cetakCutiHtml219.includes('mix-blend-mode: multiply'));
+    const cetakCutiCtx219 = vm.createContext({ window: {}, document: {}, console });
+    vm.runInContext(cetakCuti216, cetakCutiCtx219);
+    const htmlWithStempel219 = cetakCutiCtx219.window.buildCutiTtdSlotHtml(samplePngUri216, 'TTD Pejabat', {
+      isWetSignature: true,
+      scale_pct: 100,
+      offset_y_px: -8,
+      stempel: { dataUri: samplePngUri216, scale_pct: 110, offset_x_px: -60, offset_y_px: -15, opacity_pct: 82 }
+    });
+    assert.ok(htmlWithStempel219.includes('cuti-stempel-img') && htmlWithStempel219.includes('mix-blend-mode: multiply') && htmlWithStempel219.includes('left: -60px'),
+      'Jalur 1 (HTML) wajib merender layer stempel di atas TTD basah Pejabat');
+    const htmlQrNoStempel219 = cetakCutiCtx219.window.buildCutiTtdSlotHtml(samplePngUri216, 'QR Pejabat', {
+      isWetSignature: false,
+      stempel: { dataUri: samplePngUri216 }
+    });
+    assert.ok(!htmlQrNoStempel219.includes('cuti-stempel-img'), 'Jalur 1 (HTML) dilarang menempelkan stempel di atas QR');
+
+    // Jalur 2: core/pdf_signer.js
+    const pdfSignerSrc219 = fs.readFileSync(path.join(repoRoot158, 'core/pdf_signer.js'), 'utf8');
+    assert.ok(
+      pdfSignerSrc219.includes('wetStempelImg') &&
+      pdfSignerSrc219.includes('wetPejabatImg && wetSigs.stempel') &&
+      pdfSignerSrc219.includes('if (wetPejabatImg && wetStempelImg)'),
+      'Jalur 2 (pdf_signer.js) wajib meng-embed dan menggambar wetStempelImg hanya bila wetPejabatImg tersedia'
+    );
+
+    // Jalur 3: permohonan/persetujuan.js
+    assert.ok(
+      persetujuan216.includes('wetStempelObj') &&
+      persetujuan216.includes('getStempelDinasDataUriServer_') &&
+      persetujuan216.includes("buildServerCutiSigHtml_(wetPejabatObj") &&
+      persetujuan216.includes('wetStempelObj)'),
+      'Jalur 3 (persetujuan.js) wajib memuat getStempelDinasDataUriServer_ dan meneruskannya khusus ke slot Pejabat'
+    );
+    console.log('[PASS] Tahap 219 Stempel Dinas Brankas Privat (Admin Vault, Guard Ketat & 3 Jalur Cetak Cuti) verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
