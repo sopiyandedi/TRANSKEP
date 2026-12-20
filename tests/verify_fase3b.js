@@ -6979,6 +6979,42 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'Jalur 3 (persetujuan.js) wajib memuat getStempelDinasDataUriServer_ dan meneruskannya khusus ke slot Pejabat'
     );
     console.log('[PASS] Tahap 219 Stempel Dinas Brankas Privat (Admin Vault, Guard Ketat & 3 Jalur Cetak Cuti) verified.');
+
+    // =========================================================================
+    // TAHAP 220: PENYEMPURNAAN MENYELURUH LIGHT MODE (FITUR TERBARU & GLOBAL)
+    // =========================================================================
+    const stylesheet220 = fs.readFileSync('css/stylesheet.css', 'utf8');
+    const skBuilderCss220 = fs.readFileSync('css/sk_builder.css', 'utf8');
+    for (const reqToken of [
+      '#a21caf',
+      '#6d28d9',
+      '#0f766e',
+      '#7e22ce',
+      'button.bg-fuchsia-600',
+      ':not([type="range"])',
+      'color-scheme: light !important',
+      '[class*="from-indigo-950"]',
+      '[class*="bg-amber-950"]',
+      'span.bg-rose-500.text-white',
+      '.bg-gradient-to-br.text-white',
+      '#vue-global-modals .bg-purple-600 h3',
+      '#vue-manajemen-pegawai .fixed.inset-0 div.relative.flex.h-9 button.text-white',
+      'hover:bg-fuchsia-600'
+    ]) {
+      assert(stylesheet220.includes(reqToken), `css/stylesheet.css missing Tahap 220 token/selector: ${reqToken}`);
+    }
+    for (const reqSkToken of [
+      '.light-mode .sk-tree-node',
+      '.light-mode .sk-stepper-item.active',
+      '.light-mode .sk-tree-node input.text-white'
+    ]) {
+      assert(skBuilderCss220.includes(reqSkToken), `css/sk_builder.css missing Tahap 220 selector: ${reqSkToken}`);
+    }
+    assert(
+      indexHtml.includes(`css/sk_builder.css?v=${mTopVer[1]}`),
+      `index.html wajib memuat css/sk_builder.css?v=${mTopVer[1]} agar browser tidak memakai CSS cache lama`
+    );
+    console.log('[PASS] Tahap 220 Comprehensive Light Mode Overhaul (Stempel, TTD, SK Studio, SOP & Global) verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

@@ -1,10 +1,10 @@
 // =========================================================================
 // FILE: sw.js (TRANSKEP Progressive Web App Service Worker)
 // DESKRIPSI: Offline Asset Caching, Fast Load & Network Pass-Through
-// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.68 - Tahap 219: Stempel Dinas Brankas Privat untuk TTD Basah Pejabat Berwenang (3 Jalur Cetak Cuti))
+// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.69 - Tahap 220: Penyempurnaan Menyeluruh Warna & Kontras Light Mode (Stempel, TTD, SK Studio, SOP & Global))
 // =========================================================================
 
-const CACHE_NAME = 'transkep-v3.9.68';
+const CACHE_NAME = 'transkep-v3.9.69';
 
 // Daftar aset inti yang di-cache saat Service Worker dipasang (Install)
 const PRECACHE_ASSETS = [
