@@ -7331,6 +7331,17 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'view_aktivitas.html Tahap 229 wajib memadatkan 2 mobile card list aktivitas & insiden'
     );
     console.log('[PASS] Tahap 229 Mobile UI/UX Gelombang 3 Final (E-Office, Apel, Pegawai, SK, SOP, Jobdes & Aktivitas) verified.');
+
+    // =========================================================================
+    // TAHAP 230: PROPORSI FLUIDA LOGO & TIPOGRAFI BRAND LOGIN MOBILE (< 768px)
+    // =========================================================================
+    assert.ok(
+      mobileCss222.includes('width: clamp(3.75rem, 17.5vw, 6.25rem) !important') &&
+      mobileCss222.includes('font-size: clamp(1.875rem, 8.8vw, 2.875rem) !important') &&
+      mobileCss222.includes('font-size: clamp(0.75rem, 3.1vw, 0.9375rem) !important'),
+      'css/mobile.css Tahap 230 wajib menerapkan skala fluida clamp() pada brand logo, judul & subjudul login mobile'
+    );
+    console.log('[PASS] Tahap 230 Proporsi Fluida Brand Login Mobile (< 768px) verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

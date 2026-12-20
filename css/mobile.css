@@ -226,24 +226,24 @@
    100% terisolasi khusus layar HP — Desktop (>= 768px) utuh.
    ========================================================= */
 @media (max-width: 767px) {
-    /* 1. Brand Login Tetap Kiri-Kanan, Sejajar Optik */
+    /* 1. Brand Login Tetap Kiri-Kanan, Proporsional Fluida terhadap Kartu Login (Tahap 230) */
     #login-section .login-brand-header {
-        gap: 0.625rem !important;
-        margin-bottom: 1.125rem !important;
+        gap: clamp(0.625rem, 2.8vw, 1rem) !important;
+        margin-bottom: 1.375rem !important;
     }
     #login-section .login-brand-logo {
-        width: 3.25rem !important;
+        width: clamp(3.75rem, 17.5vw, 6.25rem) !important;
         height: auto !important;
     }
     #login-section .login-brand-title {
-        font-size: 1.625rem !important;
+        font-size: clamp(1.875rem, 8.8vw, 2.875rem) !important;
         line-height: 1.05 !important;
-        letter-spacing: 0.08em !important;
+        letter-spacing: 0.06em !important;
     }
     #login-section .login-brand-subtitle {
-        font-size: 0.6875rem !important;
-        line-height: 1.2 !important;
-        margin-top: 2px !important;
+        font-size: clamp(0.75rem, 3.1vw, 0.9375rem) !important;
+        line-height: 1.25 !important;
+        margin-top: 0.25rem !important;
     }
 
     /* 2. Kartu Form & Input Presisi Kompak */
