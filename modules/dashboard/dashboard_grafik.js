@@ -276,11 +276,15 @@
                   options: {
                       responsive: true,
                       maintainAspectRatio: false,
+                      radius: isMobChart ? '84%' : '90%',
                       cutout: isMobChart ? '68%' : '72%',
+                      layout: {
+                          padding: isMobChart ? { top: 4, bottom: 2, left: 8, right: 8 } : { top: 6, bottom: 4 }
+                      },
                       plugins: {
                           legend: {
                               position: 'bottom',
-                              labels: { color: '#94a3b8', boxWidth: isMobChart ? 10 : 14, font: { size: isMobChart ? 10 : 11, family: '"Plus Jakarta Sans", sans-serif' }, padding: isMobChart ? 8 : 15 }
+                              labels: { color: '#94a3b8', usePointStyle: true, pointStyle: 'circle', boxWidth: isMobChart ? 8 : 10, font: { size: isMobChart ? 10 : 11, family: '"Plus Jakarta Sans", sans-serif' }, padding: isMobChart ? 10 : 14 }
                           },
                           tooltip: {
                               callbacks: {

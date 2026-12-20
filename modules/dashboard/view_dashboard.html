@@ -326,30 +326,30 @@
                   <div id="chartCarousel" class="flex items-stretch overflow-x-auto no-scrollbar gap-3 md:gap-6 snap-x snap-mandatory custom-scrollbar pb-2 md:pb-6 pt-1 md:pt-2 animate-fade-in cursor-grab select-none group transition-all duration-300">
                     
                     <!-- KARTU 1: JENIS KELAMIN -->
-                    <div class="chart-card shrink-0 w-[86vw] sm:w-[420px] md:w-[480px] lg:w-[500px] snap-center glass border border-slate-800/80 rounded-2xl md:rounded-3xl p-3.5 md:p-6 flex flex-col h-[350px] sm:h-[420px] lg:h-[460px] transition-all duration-300 hover:border-indigo-500/40 relative group/card shadow-xl">
+                    <div class="chart-card shrink-0 w-[86vw] sm:w-[420px] md:w-[480px] lg:w-[500px] snap-center glass border border-slate-800/80 rounded-2xl md:rounded-3xl p-3.5 md:p-6 flex flex-col overflow-hidden h-[350px] sm:h-[420px] lg:h-[460px] transition-all duration-300 hover:border-indigo-500/40 relative group/card shadow-xl">
                       <button onclick="downloadChartImage('genderChartAdmin', 'Grafik_Jenis_Kelamin')" class="absolute top-3 right-3 md:top-4 md:right-4 text-slate-400 hover:text-white bg-slate-900/90 hover:bg-indigo-600 p-2 md:p-2.5 rounded-xl transition-all z-20 border border-slate-700/60 shadow-lg" title="Unduh Gambar (.png)">
                         <i class="fa-solid fa-download text-xs"></i>
                       </button>
-                      <div class="flex items-center gap-2 mb-2 md:mb-3 pointer-events-none">
+                      <div class="flex items-center gap-2 mb-2 md:mb-3 shrink-0 pointer-events-none">
                         <div class="w-6 h-6 md:w-7 md:h-7 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 text-[11px] md:text-xs">
                           <i class="fa-solid fa-venus-mars"></i>
                         </div>
                         <h4 class="text-[11px] md:text-xs font-bold text-slate-200 uppercase tracking-wider">Jenis Kelamin</h4>
                       </div>
-                      <div class="flex-1 flex items-center justify-center relative w-full h-full pointer-events-none">
+                      <div class="flex-1 min-h-0 overflow-hidden flex items-center justify-center relative w-full pointer-events-none">
                         <canvas id="genderChartAdmin" class="pointer-events-auto bg-transparent rounded-lg cursor-pointer"></canvas>
-                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pb-5 md:pb-6">
+                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pb-7 md:pb-9">
                           <span class="text-2xl md:text-3xl font-black text-slate-100 drop-shadow-md" id="chartTotalUserAdmin">0</span>
                           <span class="text-[8px] md:text-[9px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">Pegawai</span>
                         </div>
                       </div>
-                      <div class="text-center text-[9px] md:text-[10px] text-slate-500 font-medium mt-1.5 md:mt-2 pointer-events-none flex items-center justify-center gap-1.5">
+                      <div class="text-center text-[9px] md:text-[10px] text-slate-500 font-medium mt-1.5 md:mt-2 shrink-0 pointer-events-none flex items-center justify-center gap-1.5">
                         <i class="fa-solid fa-arrow-pointer text-indigo-400 text-[9px]"></i> Klik irisan donat untuk filter pegawai
                       </div>
                     </div>
 
                     <!-- KARTU 2: PANGKAT & GOLONGAN -->
-                    <div class="chart-card shrink-0 w-[86vw] sm:w-[420px] md:w-[480px] lg:w-[500px] snap-center glass border border-slate-800/80 rounded-2xl md:rounded-3xl p-3.5 md:p-6 flex flex-col h-[350px] sm:h-[420px] lg:h-[460px] transition-all duration-300 hover:border-emerald-500/40 relative group/card shadow-xl">
+                    <div class="chart-card shrink-0 w-[86vw] sm:w-[420px] md:w-[480px] lg:w-[500px] snap-center glass border border-slate-800/80 rounded-2xl md:rounded-3xl p-3.5 md:p-6 flex flex-col overflow-hidden h-[350px] sm:h-[420px] lg:h-[460px] transition-all duration-300 hover:border-emerald-500/40 relative group/card shadow-xl">
                       <button onclick="downloadChartImage('golonganChart', 'Grafik_Pangkat_Golongan')" class="absolute top-3 right-3 md:top-4 md:right-4 text-slate-400 hover:text-white bg-slate-900/90 hover:bg-emerald-600 p-2 md:p-2.5 rounded-xl transition-all z-20 border border-slate-700/60 shadow-lg" title="Unduh Gambar (.png)">
                         <i class="fa-solid fa-download text-xs"></i>
                       </button>
@@ -359,14 +359,14 @@
                         </div>
                         <h4 class="text-[11px] md:text-xs font-bold text-slate-200 uppercase tracking-wider">Pangkat & Ruang Golongan</h4>
                       </div>
-                      <div class="flex-1 relative w-full h-full pb-2 pointer-events-none">
+                      <div class="flex-1 min-h-0 overflow-hidden relative w-full pb-2 pointer-events-none">
                         <canvas id="golonganChart" class="pointer-events-auto bg-transparent rounded-lg cursor-pointer"></canvas>
                       </div>
                       <div id="totalPangkatText" class="text-center text-[10px] text-slate-400 font-medium mt-1 pointer-events-none"></div>
                     </div>
 
                     <!-- KARTU 3: POSISI JABATAN -->
-                    <div class="chart-card shrink-0 w-[86vw] sm:w-[420px] md:w-[480px] lg:w-[500px] snap-center glass border border-slate-800/80 rounded-2xl md:rounded-3xl p-3.5 md:p-6 flex flex-col h-[350px] sm:h-[420px] lg:h-[460px] transition-all duration-300 hover:border-amber-500/40 relative group/card shadow-xl">
+                    <div class="chart-card shrink-0 w-[86vw] sm:w-[420px] md:w-[480px] lg:w-[500px] snap-center glass border border-slate-800/80 rounded-2xl md:rounded-3xl p-3.5 md:p-6 flex flex-col overflow-hidden h-[350px] sm:h-[420px] lg:h-[460px] transition-all duration-300 hover:border-amber-500/40 relative group/card shadow-xl">
                       <button onclick="downloadChartImage('jabatanChart', 'Grafik_Posisi_Jabatan')" class="absolute top-3 right-3 md:top-4 md:right-4 text-slate-400 hover:text-white bg-slate-900/90 hover:bg-amber-600 p-2 md:p-2.5 rounded-xl transition-all z-20 border border-slate-700/60 shadow-lg" title="Unduh Gambar (.png)">
                         <i class="fa-solid fa-download text-xs"></i>
                       </button>
@@ -376,14 +376,14 @@
                         </div>
                         <h4 class="text-[11px] md:text-xs font-bold text-slate-200 uppercase tracking-wider">Posisi Jabatan</h4>
                       </div>
-                      <div class="flex-1 relative w-full h-full pb-2 pointer-events-none">
+                      <div class="flex-1 min-h-0 overflow-hidden relative w-full pb-2 pointer-events-none">
                         <canvas id="jabatanChart" class="pointer-events-auto bg-transparent rounded-lg cursor-pointer"></canvas>
                       </div>
                       <div id="totalJabatanText" class="text-center text-[10px] text-slate-400 font-medium mt-1 pointer-events-none"></div>
                     </div>
 
                     <!-- KARTU 4: STATISTIK USIA -->
-                    <div class="chart-card shrink-0 w-[86vw] sm:w-[420px] md:w-[480px] lg:w-[500px] snap-center glass border border-slate-800/80 rounded-2xl md:rounded-3xl p-3.5 md:p-6 flex flex-col h-[350px] sm:h-[420px] lg:h-[460px] transition-all duration-300 hover:border-rose-500/40 relative group/card shadow-xl">
+                    <div class="chart-card shrink-0 w-[86vw] sm:w-[420px] md:w-[480px] lg:w-[500px] snap-center glass border border-slate-800/80 rounded-2xl md:rounded-3xl p-3.5 md:p-6 flex flex-col overflow-hidden h-[350px] sm:h-[420px] lg:h-[460px] transition-all duration-300 hover:border-rose-500/40 relative group/card shadow-xl">
                       <button onclick="downloadChartImage('usiaChart', 'Grafik_Statistik_Usia')" class="absolute top-3 right-3 md:top-4 md:right-4 text-slate-400 hover:text-white bg-slate-900/90 hover:bg-rose-600 p-2 md:p-2.5 rounded-xl transition-all z-20 border border-slate-700/60 shadow-lg" title="Unduh Gambar (.png)">
                         <i class="fa-solid fa-download text-xs"></i>
                       </button>
@@ -393,7 +393,7 @@
                         </div>
                         <h4 class="text-[11px] md:text-xs font-bold text-slate-200 uppercase tracking-wider">Statistik Usia</h4>
                       </div>
-                      <div class="flex-1 relative w-full h-full pb-2 pointer-events-none">
+                      <div class="flex-1 min-h-0 overflow-hidden relative w-full pb-2 pointer-events-none">
                         <canvas id="usiaChart" class="pointer-events-auto bg-transparent rounded-lg cursor-pointer"></canvas>
                       </div>
                       <div id="totalUsiaText" class="text-center text-[10px] text-slate-400 font-medium mt-1 pointer-events-none"></div>

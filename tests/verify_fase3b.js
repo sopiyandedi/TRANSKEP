@@ -7363,6 +7363,17 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'Bottom bar mobile Tahap 231 wajib memakai Docked Glass Bar dengan Sliding Top Glow (#mob-nav-slider) & Spring Lift'
     );
     console.log('[PASS] Tahap 231 Grafik Sejajar, Strip KPI Khusus Admin & Docked Sliding Glow Bottom Bar verified.');
+
+    // =========================================================================
+    // TAHAP 232: ANTI-OVERFLOW FLEX MIN-H-0 & PROPORSI DONAT GRAFIK GENDER
+    // =========================================================================
+    assert.ok(
+      (dashHtml223.match(/flex-1 min-h-0 overflow-hidden/g) || []).length === 4 &&
+      dashGrafik227.includes("radius: isMobChart ? '84%' : '90%'") &&
+      dashGrafik227.includes("usePointStyle: true, pointStyle: 'circle'"),
+      'Grafik dashboard Tahap 232 wajib memakai flex-1 min-h-0 overflow-hidden di 4 kartu dan radius donat proporsional'
+    );
+    console.log('[PASS] Tahap 232 Anti-Overflow Flex min-h-0 & Proporsi Donat Grafik Gender verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
