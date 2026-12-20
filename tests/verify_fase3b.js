@@ -6999,7 +6999,9 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       '.bg-gradient-to-br.text-white',
       '#vue-global-modals .bg-purple-600 h3',
       '#vue-manajemen-pegawai .fixed.inset-0 div.relative.flex.h-9 button.text-white',
-      'hover:bg-fuchsia-600'
+      'hover:bg-fuchsia-600',
+      'button.bg-gradient-to-r:not([id^="nav-"])',
+      '#main-sidebar button[id^="nav-"].bg-gradient-to-r'
     ]) {
       assert(stylesheet220.includes(reqToken), `css/stylesheet.css missing Tahap 220 token/selector: ${reqToken}`);
     }

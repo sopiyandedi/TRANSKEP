@@ -1393,7 +1393,7 @@ body.light-mode {
 .light-mode button.bg-teal-500, .light-mode button.bg-teal-600,
 .light-mode button.bg-violet-500, .light-mode button.bg-violet-600,
 .light-mode button.bg-rose-600\/90,
-.light-mode button.bg-gradient-to-r,
+.light-mode button.bg-gradient-to-r:not([id^="nav-"]),
 .light-mode .fixed.inset-0 button.bg-indigo-600,
 .light-mode .fixed.inset-0 button.bg-emerald-600,
 .light-mode .fixed.inset-0 button.bg-amber-600,
@@ -1412,7 +1412,7 @@ body.light-mode {
 .light-mode button.bg-teal-500 *, .light-mode button.bg-teal-600 *,
 .light-mode button.bg-violet-500 *, .light-mode button.bg-violet-600 *,
 .light-mode button.bg-rose-600\/90 *,
-.light-mode button.bg-gradient-to-r *,
+.light-mode button.bg-gradient-to-r:not([id^="nav-"]) *,
 .light-mode .fixed.inset-0 button.bg-indigo-600 *,
 .light-mode .fixed.inset-0 button.bg-emerald-600 *,
 .light-mode .fixed.inset-0 button.bg-amber-600 *,
@@ -1810,4 +1810,20 @@ body.light-mode {
 .light-mode button[class*="hover:bg-rose-500/20"]:not(:disabled):hover *,
 .light-mode button[class*="hover:bg-rose-500/10"]:not(:disabled):hover * {
     color: #e11d48 !important;
+}
+
+/* 11H. Menu Aktif Sidebar Light Mode (#main-sidebar button[id^="nav-"]) */
+.light-mode #main-sidebar button[id^="nav-"].bg-gradient-to-r {
+    background-image: linear-gradient(90deg, rgba(6, 182, 212, 0.04) 0%, rgba(6, 182, 212, 0.16) 100%) !important;
+    color: #0f172a !important;
+    font-weight: 700 !important;
+    border-right: 4px solid #0891b2 !important;
+    box-shadow: -6px 0 18px rgba(8, 145, 178, 0.14) !important;
+}
+.light-mode #main-sidebar button[id^="nav-"].bg-gradient-to-r .sidebar-text {
+    color: #0e7490 !important;
+}
+.light-mode #main-sidebar button[id^="nav-"].bg-gradient-to-r i {
+    color: #0891b2 !important;
+    filter: drop-shadow(0 0 6px rgba(8, 145, 178, 0.35)) !important;
 }
