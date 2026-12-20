@@ -516,6 +516,28 @@ window.dashboardApp = Vue.createApp({
 
     displayWarnings() {
       return this.isAdmin ? this.filteredAdminWarnings : this.filteredPegawaiWarnings;
+    },
+
+    mobileStatPegawai() {
+      if (!Array.isArray(this.usersList)) return 0;
+      return this.usersList.filter(u => {
+        if (!u) return false;
+        const role = String(u.role || '').toUpperCase();
+        const jab = String(u.jabatan || '').toUpperCase();
+        const nama = String(u.nama || '').toUpperCase();
+        return role !== 'ADMIN' && role !== 'OPERATOR' && jab !== 'ADMIN' && nama.indexOf('SUPER ADMIN') === -1;
+      }).length;
+    },
+    mobileStatHadir() {
+      const absen = Array.isArray(this.absensiHariIni) ? this.absensiHariIni.length : 0;
+      return Math.max(0, this.mobileStatPegawai - absen);
+    },
+    mobileStatAlert() {
+      if (!Array.isArray(this.displayWarnings)) return 0;
+      return this.displayWarnings.filter(item => {
+        const st = String((item && item.status) || '').trim();
+        return st === 'Kritis' || st === 'Segera' || st === 'Terlewat';
+      }).length;
     }
   },
 

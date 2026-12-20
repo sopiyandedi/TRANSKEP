@@ -3209,6 +3209,71 @@ window.openMagicDriveFile = function (magicToken, title) {
   return renderBlobTabOrDownload_(promise, title || 'Lampiran Cuti');
 };
 
+window.initTkHorizontalScroll = function initTkHorizontalScroll() {
+  if (typeof window === 'undefined' || typeof document === 'undefined' || typeof document.addEventListener !== 'function' || window._tkHorizontalScrollBound) return;
+  window._tkHorizontalScrollBound = true;
+
+  let drag = null;
+  let suppressClickUntil = 0;
+
+  document.addEventListener('wheel', (e) => {
+    const track = e.target && e.target.closest ? e.target.closest('.tk-tab-scroll') : null;
+    if (!track || track.scrollWidth <= track.clientWidth + 1) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
+      track.scrollLeft += e.deltaY;
+    }
+  }, { passive: false });
+
+  document.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    const track = e.target && e.target.closest ? e.target.closest('.tk-tab-scroll') : null;
+    if (!track || track.scrollWidth <= track.clientWidth + 1) return;
+    drag = {
+      track,
+      startX: e.clientX,
+      startScrollLeft: track.scrollLeft,
+      moved: false
+    };
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.startX;
+    if (!drag.moved && Math.abs(dx) > 6) {
+      drag.moved = true;
+      drag.track.classList.add('is-dragging');
+    }
+    if (drag.moved) {
+      drag.track.scrollLeft = drag.startScrollLeft - dx;
+    }
+  });
+
+  function endDrag() {
+    if (!drag) return;
+    drag.track.classList.remove('is-dragging');
+    if (drag.moved) {
+      suppressClickUntil = Date.now() + 120;
+    }
+    drag = null;
+  }
+
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('mouseup', endDrag);
+    window.addEventListener('blur', endDrag);
+  } else {
+    document.addEventListener('mouseup', endDrag);
+  }
+
+  document.addEventListener('click', (e) => {
+    if (Date.now() < suppressClickUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+};
+window.initTkHorizontalScroll();
+
 ;(function () {
   if (typeof window !== 'undefined' && typeof document !== 'undefined' && window._pendingLoginSubmit && typeof handleLogin === 'function') {
     window._pendingLoginSubmit = false;

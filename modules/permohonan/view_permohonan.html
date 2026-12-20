@@ -1,35 +1,35 @@
             <!-- SECTION: PERMOHONAN CUTI, PERSETUJUAN & REKAPITULASI -->
-            <div id="section-permohonan" class="menu-section hidden flex-col gap-3 md:gap-4">
-                <div class="tk-tab-track flex flex-nowrap md:flex-wrap items-center gap-1.5 md:gap-2 p-1.5 rounded-2xl w-full md:w-fit shrink-0 overflow-x-auto no-scrollbar">
-                   <button onclick="switchCutiTab('riwayat')" id="btn-tab-riwayat" class="tk-tab-pill shrink-0 whitespace-nowrap px-3.5 py-2 md:px-5 md:py-2.5 rounded-xl text-xs md:text-sm font-bold bg-indigo-600 text-white shadow-lg shadow-indigo-600/20 transition flex items-center gap-1.5 md:gap-2">
+            <div id="section-permohonan" class="menu-section hidden flex-col gap-2.5 md:gap-4">
+                <div class="tk-tab-track flex flex-nowrap md:flex-wrap items-center gap-1 md:gap-2 p-1 md:p-1.5 rounded-2xl w-full md:w-fit shrink-0 overflow-x-auto no-scrollbar">
+                   <button onclick="switchCutiTab('riwayat')" id="btn-tab-riwayat" class="tk-tab-pill shrink-0 whitespace-nowrap px-3 py-1.5 md:px-5 md:py-2.5 rounded-lg md:rounded-xl text-[11px] md:text-sm font-bold bg-indigo-600 text-white shadow-lg shadow-indigo-600/20 transition flex items-center gap-1.5 md:gap-2">
                      <i class="fa-solid fa-clock-rotate-left"></i> <span>Riwayat Saya</span>
                    </button>
-                   <button onclick="switchCutiTab('verifikasi')" id="btn-tab-verifikasi" class="tk-tab-pill relative shrink-0 whitespace-nowrap px-3.5 py-2 md:px-5 md:py-2.5 rounded-xl text-xs md:text-sm font-bold text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5 md:gap-2 hidden">
+                   <button onclick="switchCutiTab('verifikasi')" id="btn-tab-verifikasi" class="tk-tab-pill relative shrink-0 whitespace-nowrap px-3 py-1.5 md:px-5 md:py-2.5 rounded-lg md:rounded-xl text-[11px] md:text-sm font-bold text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5 md:gap-2 hidden">
                      <i class="fa-solid fa-list-ul"></i> <span>Kotak Verifikasi</span>
                      <span id="badge-verifikasi" class="inline-flex md:absolute md:-top-1.5 md:-right-1.5 ml-0.5 md:ml-0 h-4 min-w-[16px] md:h-5 md:w-5 px-1 md:px-0 items-center justify-center rounded-full bg-rose-500 text-[10px] text-white font-bold hidden shadow-lg shadow-rose-500/50 border md:border-2 border-slate-900">0</span>
                    </button>
-                   <button onclick="switchCutiTab('rekapitulasi')" id="btn-tab-rekapitulasi" class="tk-tab-pill shrink-0 whitespace-nowrap px-3.5 py-2 md:px-5 md:py-2.5 rounded-xl text-xs md:text-sm font-bold text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5 md:gap-2">
+                   <button onclick="switchCutiTab('rekapitulasi')" id="btn-tab-rekapitulasi" class="tk-tab-pill shrink-0 whitespace-nowrap px-3 py-1.5 md:px-5 md:py-2.5 rounded-lg md:rounded-xl text-[11px] md:text-sm font-bold text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition flex items-center gap-1.5 md:gap-2">
                      <i class="fa-solid fa-globe"></i> <span>Rekapitulasi Global</span>
                    </button>
                 </div>
 
                 <div id="tab-riwayat" class="cuti-tab-content block w-full">
-<div id="vue-riwayat-permohonan" class="space-y-4 md:space-y-6" v-cloak>
-    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 md:gap-4 mb-2 md:mb-4">
+<div id="vue-riwayat-permohonan" class="space-y-3 md:space-y-6" v-cloak>
+    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-2.5 md:gap-4 mb-1 md:mb-4">
       <div>
-        <h3 class="text-base md:text-lg font-bold tk-text-primary flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-indigo-400"></i> <span>Riwayat Pengajuan Cuti Anda</span></h3>
-        <p class="tk-text-muted text-xs mt-1">Daftar pelacakan persetujuan transaksi dinas dan cetak dokumen resmi.</p>
+        <h3 class="text-sm md:text-lg font-bold tk-text-primary flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-indigo-400"></i> <span>Riwayat Pengajuan Cuti Anda</span></h3>
+        <p class="tk-text-muted text-[11px] md:text-xs mt-0.5 md:mt-1">Daftar pelacakan persetujuan transaksi dinas dan cetak dokumen resmi.</p>
       </div>
       
-      <div class="grid grid-cols-2 md:flex md:flex-row gap-2 md:gap-3 w-full md:w-auto items-stretch md:items-center">
+      <div class="grid grid-cols-2 md:flex md:flex-row gap-1.5 md:gap-3 w-full md:w-auto items-stretch md:items-center">
         
-        <button onclick="openModalSisaCuti()" type="button" class="order-2 md:order-1 tk-btn-secondary px-3.5 py-2.5 md:px-4 font-bold rounded-xl transition flex items-center justify-center gap-2 text-xs min-h-[42px]">
-          <i class="fa-solid fa-wallet text-sm"></i> <span>Cek Sisa Cuti</span>
+        <button onclick="openModalSisaCuti()" type="button" class="order-2 md:order-1 tk-btn-secondary px-3 py-2 md:px-4 md:py-2.5 font-bold rounded-xl transition flex items-center justify-center gap-1.5 md:gap-2 text-[11px] md:text-xs min-h-[36px] md:min-h-[42px]">
+          <i class="fa-solid fa-wallet text-xs md:text-sm"></i> <span>Cek Sisa Cuti</span>
         </button>
         
         <div class="pengajuan-lain-container relative order-3 md:order-2">
-            <button @click.stop="togglePengajuanLain()" type="button" class="w-full tk-btn-emerald-soft px-3.5 py-2.5 md:px-4 font-bold rounded-xl transition flex items-center justify-center gap-2 text-xs uppercase relative z-10 min-h-[42px]">
-                <i class="fa-solid fa-layer-group text-sm"></i> <span>Pengajuan Lain</span> <i class="fa-solid fa-chevron-down text-[10px] ml-0.5 transition-transform duration-300" :class="{ 'rotate-180': isPengajuanLainOpen }"></i>
+            <button @click.stop="togglePengajuanLain()" type="button" class="w-full tk-btn-emerald-soft px-3 py-2 md:px-4 md:py-2.5 font-bold rounded-xl transition flex items-center justify-center gap-1.5 md:gap-2 text-[11px] md:text-xs uppercase relative z-10 min-h-[36px] md:min-h-[42px]">
+                <i class="fa-solid fa-layer-group text-xs md:text-sm"></i> <span>Pengajuan Lain</span> <i class="fa-solid fa-chevron-down text-[10px] ml-0.5 transition-transform duration-300" :class="{ 'rotate-180': isPengajuanLainOpen }"></i>
             </button>
             <div v-show="isPengajuanLainOpen" class="tk-mobile-popover absolute right-0 top-[calc(100%+6px)] w-56 rounded-2xl z-[60] overflow-hidden">
                 <button type="button" @click="openPengajuanLainItem('IP')" class="w-full text-left flex items-center gap-3 px-4 py-3 tk-text-primary transition text-xs font-bold border-b tk-divider">
@@ -47,8 +47,8 @@
             </div>
         </div>
 
-        <button onclick="openFormCutiModal()" type="button" class="col-span-2 order-1 md:order-3 md:col-span-1 px-4 py-3 md:py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-[0_4px_15px_rgba(99,102,241,0.28)] transition flex items-center justify-center gap-2 text-xs uppercase min-h-[44px] md:min-h-[42px] active:scale-[0.99]">
-          <i class="fa-solid fa-paper-plane text-sm"></i> <span>Usulkan Cuti Baru</span>
+        <button onclick="openFormCutiModal()" type="button" class="col-span-2 order-1 md:order-3 md:col-span-1 px-4 py-2.5 md:py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 md:bg-none md:bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-[0_4px_15px_rgba(99,102,241,0.32)] transition flex items-center justify-center gap-2 text-xs uppercase min-h-[38px] md:min-h-[42px] active:scale-[0.99]">
+          <i class="fa-solid fa-paper-plane text-xs md:text-sm"></i> <span>Usulkan Cuti Baru</span>
         </button>
       </div>
     </div>
@@ -168,30 +168,30 @@
         </button>
       </div>
 
-      <div v-else v-for="(log, index) in formattedLogs" :key="'mob-' + log.id" :data-id="log.id" class="tk-card rounded-2xl p-4 space-y-3">
+      <div v-else v-for="(log, index) in formattedLogs" :key="'mob-' + log.id" :data-id="log.id" class="tk-card rounded-xl p-3 space-y-2">
         <!-- Baris Atas: Jenis/ID & Status -->
-        <div class="flex items-start justify-between gap-2.5">
+        <div class="flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5">
-              <span class="text-[10px] font-mono tk-text-muted">#{{ index + 1 }}</span>
-              <span class="font-bold text-sm tk-text-primary leading-snug break-words">{{ log.jenisText }}</span>
+              <span class="text-[9px] font-mono tk-text-muted">#{{ index + 1 }}</span>
+              <span class="font-bold text-xs tk-text-primary leading-snug break-words">{{ log.jenisText }}</span>
             </div>
-            <div class="text-[11px] tk-text-muted mt-0.5 font-mono break-all">{{ log.id }}</div>
+            <div class="text-[10px] tk-text-muted mt-0.5 font-mono break-all">{{ log.id }}</div>
           </div>
-          <span :class="['inline-flex shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold border uppercase tracking-wider text-center leading-tight', log.statusColor]" v-html="log.statusHtml"></span>
+          <span :class="['inline-flex shrink-0 px-2 py-0.5 rounded-md text-[9px] font-bold border uppercase tracking-wider text-center leading-tight', log.statusColor]" v-html="log.statusHtml"></span>
         </div>
 
         <!-- Baris Tengah: Tanggal & Durasi -->
-        <div class="grid grid-cols-2 gap-2">
-          <div class="tk-card-subtle rounded-xl p-2.5 min-w-0">
-            <div class="text-[10px] font-bold uppercase tracking-wider tk-text-muted mb-0.5">Tanggal</div>
-            <div :class="['text-xs font-semibold leading-snug', log.tglDecor]">
+        <div class="grid grid-cols-2 gap-1.5">
+          <div class="tk-card-subtle rounded-lg p-2 min-w-0">
+            <div class="text-[9px] font-bold uppercase tracking-wider tk-text-muted mb-0.5">Tanggal</div>
+            <div :class="['text-[11px] font-semibold leading-snug', log.tglDecor]">
               <div>{{ log.tgl_1 }}</div>
               <div class="text-[10px] opacity-80 mt-0.5">{{ log.tgl_2 }}</div>
             </div>
           </div>
-          <div class="tk-card-subtle rounded-xl p-2.5 flex flex-col justify-between min-w-0">
-            <div class="text-[10px] font-bold uppercase tracking-wider tk-text-muted mb-1">Durasi</div>
+          <div class="tk-card-subtle rounded-lg p-2 flex flex-col justify-between min-w-0">
+            <div class="text-[9px] font-bold uppercase tracking-wider tk-text-muted mb-1">Durasi</div>
             <div>
               <span :class="['inline-flex px-2 py-0.5 rounded border text-[10px] font-bold', log.durasiObj.class]">{{ log.durasiObj.text }}</span>
             </div>
@@ -199,40 +199,40 @@
         </div>
 
         <!-- Baris Verifikator -->
-        <div class="tk-card-subtle rounded-xl p-2.5 space-y-1 text-xs">
-          <div class="text-[10px] font-bold uppercase tracking-wider tk-text-muted">Verifikator Dual-Approval</div>
+        <div class="tk-card-subtle rounded-lg p-2 space-y-0.5 text-[11px]">
+          <div class="text-[9px] font-bold uppercase tracking-wider tk-text-muted">Verifikator Dual-Approval</div>
           <div class="flex items-center gap-1.5">
-            <i :class="['fa-solid fa-circle text-[8px] shrink-0', log.atasanDot]"></i>
+            <i :class="['fa-solid fa-circle text-[7px] shrink-0', log.atasanDot]"></i>
             <span class="tk-text-secondary break-words">Atasan: {{ log.atasanNama }}</span>
           </div>
           <div class="leading-snug" v-html="log.pejabatHtml"></div>
         </div>
 
         <!-- Baris Footer Aksi -->
-        <div v-if="log.hasDropdown || (log.actions && log.actions.length > 0)" class="pt-2 border-t tk-divider space-y-2 dropdown-action-container">
-          <div class="flex flex-wrap items-center gap-2">
-            <button v-if="log.hasDropdown" @click.stop="toggleActionDropdown(log.id)" type="button" class="tk-btn-secondary flex-1 min-w-[120px] min-h-[38px] px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-2">
-              <i class="fa-solid fa-file-arrow-down text-xs"></i>
+        <div v-if="log.hasDropdown || (log.actions && log.actions.length > 0)" class="pt-1.5 border-t tk-divider space-y-1.5 dropdown-action-container">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button v-if="log.hasDropdown" @click.stop="toggleActionDropdown(log.id)" type="button" class="tk-btn-secondary flex-1 min-w-[110px] min-h-[34px] px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-file-arrow-down text-[11px]"></i>
               <span>Dokumen</span>
-              <i class="fa-solid fa-chevron-down text-[10px] transition-transform" :class="{ 'rotate-180': activeDropdownId === log.id }"></i>
+              <i class="fa-solid fa-chevron-down text-[9px] transition-transform" :class="{ 'rotate-180': activeDropdownId === log.id }"></i>
             </button>
-            <button v-for="btn in log.actions" :key="'mob-act-' + log.id + '-' + btn.actionType" type="button" :class="[btn.css, 'min-h-[38px] px-3 py-2 rounded-xl flex items-center justify-center']" :title="btn.tooltip" @click="executeAction(btn.actionType, log.id)">
-              <i v-if="btn.icon" :class="['fa-solid', btn.icon, btn.text ? 'text-xs' : 'text-sm']"></i>
-              <span v-if="btn.text" class="ml-1.5 text-xs font-semibold">{{ btn.text }}</span>
+            <button v-for="btn in log.actions" :key="'mob-act-' + log.id + '-' + btn.actionType" type="button" :class="[btn.css, 'min-h-[34px] px-2.5 py-1.5 rounded-lg flex items-center justify-center text-[11px]']" :title="btn.tooltip" @click="executeAction(btn.actionType, log.id)">
+              <i v-if="btn.icon" :class="['fa-solid', btn.icon, btn.text ? 'text-[11px]' : 'text-xs']"></i>
+              <span v-if="btn.text" class="ml-1 text-[11px] font-semibold">{{ btn.text }}</span>
             </button>
           </div>
-          <div v-if="log.hasDropdown" v-show="activeDropdownId === log.id" class="grid grid-cols-1 gap-2 pt-2 border-t tk-divider">
-            <button @click.stop="executeAction('cetakCuti', log.id)" type="button" class="tk-card-subtle w-full px-3.5 py-2.5 text-left text-xs rounded-xl flex items-center gap-3 min-h-[42px]">
-              <i class="fa-solid fa-print text-indigo-400 text-sm w-4 text-center shrink-0"></i>
+          <div v-if="log.hasDropdown" v-show="activeDropdownId === log.id" class="grid grid-cols-1 gap-1.5 pt-1.5 border-t tk-divider">
+            <button @click.stop="executeAction('cetakCuti', log.id)" type="button" class="tk-card-subtle w-full px-3 py-2 text-left text-xs rounded-lg flex items-center gap-2.5 min-h-[38px]">
+              <i class="fa-solid fa-print text-indigo-400 text-xs w-4 text-center shrink-0"></i>
               <div class="leading-tight min-w-0">
-                <div class="font-bold tk-text-primary">Cetak Permohonan</div>
+                <div class="font-bold tk-text-primary text-[11px]">Cetak Permohonan</div>
                 <div class="text-[10px] tk-text-muted">Format formulir cetak</div>
               </div>
             </button>
-            <button @click.stop="executeAction('unduhSignedCuti', log.id)" type="button" class="tk-card-subtle w-full px-3.5 py-2.5 text-left text-xs rounded-xl flex items-center gap-3 min-h-[42px]">
-              <i class="fa-solid fa-download text-emerald-400 text-sm w-4 text-center shrink-0"></i>
+            <button @click.stop="executeAction('unduhSignedCuti', log.id)" type="button" class="tk-card-subtle w-full px-3 py-2 text-left text-xs rounded-lg flex items-center gap-2.5 min-h-[38px]">
+              <i class="fa-solid fa-download text-emerald-400 text-xs w-4 text-center shrink-0"></i>
               <div class="leading-tight min-w-0">
-                <div class="font-bold tk-text-primary">Download Persetujuan</div>
+                <div class="font-bold tk-text-primary text-[11px]">Download Persetujuan</div>
                 <div class="text-[10px] tk-text-muted">PDF ber-TTE digital resmi</div>
               </div>
             </button>
@@ -514,21 +514,21 @@
 </div>
                 </div>
                 <div id="tab-verifikasi" class="cuti-tab-content hidden w-full">
-<div id="vue-persetujuan-wrapper" class="glass border border-slate-900 rounded-2xl md:rounded-3xl p-3.5 md:p-6 flex flex-col h-auto md:h-[580px] relative overflow-visible md:overflow-hidden" v-cloak>
-  <div class="mb-4 flex flex-col md:flex-row md:items-end justify-between gap-3 md:gap-4">
+<div id="vue-persetujuan-wrapper" class="glass border border-slate-900 rounded-2xl md:rounded-3xl p-3 md:p-6 flex flex-col h-auto md:h-[580px] relative overflow-visible md:overflow-hidden" v-cloak>
+  <div class="mb-2.5 md:mb-4 flex flex-col md:flex-row md:items-end justify-between gap-2 md:gap-4">
     <div>
-      <h3 class="text-base md:text-lg font-bold tk-text-primary flex items-center gap-2"><i class="fa-solid fa-list-ul text-indigo-400"></i> <span>Kotak Masuk Verifikasi</span></h3>
-      <p class="tk-text-muted text-xs mt-1">Daftar berkas pengajuan dan usulan pembatalan yang membutuhkan verifikasi Anda.</p>
+      <h3 class="text-sm md:text-lg font-bold tk-text-primary flex items-center gap-2"><i class="fa-solid fa-list-ul text-indigo-400"></i> <span>Kotak Masuk Verifikasi</span></h3>
+      <p class="tk-text-muted text-[11px] md:text-xs mt-0.5 md:mt-1">Daftar berkas pengajuan dan usulan pembatalan yang membutuhkan verifikasi Anda.</p>
     </div>
     
     <!-- FIX: Menampilkan kembali Tombol Bypass dengan badge jumlah notifikasi dinamis -->
-    <div v-if="isAdmin" class="tk-card-subtle flex flex-col sm:flex-row items-start sm:items-center gap-2 p-2 rounded-xl w-full md:w-auto">
+    <div v-if="isAdmin" class="tk-card-subtle flex flex-col sm:flex-row items-start sm:items-center gap-1.5 md:gap-2 p-2 rounded-xl w-full md:w-auto">
        <span class="text-[10px] font-bold tk-text-muted uppercase px-1.5"><i class="fa-solid fa-key text-indigo-400 mr-1"></i> Mode Bypass:</span>
-       <div class="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
-         <button @click="toggleBypass('atasan')" :class="bypassMode === 'atasan' ? 'bg-indigo-600 text-white border-indigo-500' : 'border-transparent tk-text-secondary hover:bg-slate-800'" class="px-3 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition border text-center">
+       <div class="grid grid-cols-2 sm:flex gap-1.5 sm:gap-2 w-full sm:w-auto">
+         <button @click="toggleBypass('atasan')" :class="bypassMode === 'atasan' ? 'bg-indigo-600 text-white border-indigo-500' : 'border-transparent tk-text-secondary hover:bg-slate-800'" class="px-2.5 py-1.5 md:px-3 md:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition border text-center">
             Atasan ({{ countAtasan }})
          </button>
-         <button @click="toggleBypass('pejabat')" :class="bypassMode === 'pejabat' ? 'bg-purple-600 text-white border-purple-500' : 'border-transparent tk-text-secondary hover:bg-slate-800'" class="px-3 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition border text-center">
+         <button @click="toggleBypass('pejabat')" :class="bypassMode === 'pejabat' ? 'bg-purple-600 text-white border-purple-500' : 'border-transparent tk-text-secondary hover:bg-slate-800'" class="px-2.5 py-1.5 md:px-3 md:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition border text-center">
             Pejabat ({{ countPejabat }})
          </button>
        </div>
@@ -592,37 +592,37 @@
       <div class="text-xs tk-text-muted italic">Tidak ada berkas yang menunggu persetujuan Anda.</div>
     </div>
 
-    <div v-for="log in logsToApprove" :key="'mob-ver-' + log.id" class="tk-card rounded-2xl p-4 space-y-3">
-      <div class="flex items-start gap-3">
-        <input type="checkbox" v-model="selectedItems" :value="{ id: log.id, type: log.z_type, stage: log.wfh_stage }" class="mt-0.5 w-5 h-5 rounded border-slate-600 bg-slate-900 cursor-pointer accent-indigo-600 shrink-0">
+    <div v-for="log in logsToApprove" :key="'mob-ver-' + log.id" class="tk-card rounded-xl p-3 space-y-2">
+      <div class="flex items-start gap-2.5">
+        <input type="checkbox" v-model="selectedItems" :value="{ id: log.id, type: log.z_type, stage: log.wfh_stage }" class="mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-900 cursor-pointer accent-indigo-600 shrink-0">
         <div class="min-w-0 flex-1">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <div class="font-bold text-sm tk-text-primary leading-snug break-words">{{ log.pnsNama }}</div>
-              <div class="tk-text-muted text-[11px] font-mono mt-0.5">NIP: {{ log.nip }}</div>
+              <div class="font-bold text-xs tk-text-primary leading-snug break-words">{{ log.pnsNama }}</div>
+              <div class="tk-text-muted text-[10px] font-mono mt-0.5">NIP: {{ log.nip }}</div>
             </div>
-            <span class="shrink-0 inline-flex px-2 py-0.5 rounded-md tk-card-subtle text-[10px] font-bold tk-text-secondary">{{ log.actionRole }}</span>
+            <span class="shrink-0 inline-flex px-2 py-0.5 rounded-md tk-card-subtle text-[9px] font-bold tk-text-secondary">{{ log.actionRole }}</span>
           </div>
         </div>
       </div>
 
-      <div class="tk-card-subtle rounded-xl p-3 space-y-1.5 text-xs">
+      <div class="tk-card-subtle rounded-lg p-2 space-y-1 text-[11px]">
         <div class="font-bold tk-text-primary">{{ log.displayJenis }}</div>
-        <div class="tk-text-secondary text-[11px] italic leading-relaxed break-words">{{ log.showAlasan }}</div>
+        <div class="tk-text-secondary text-[11px] italic leading-snug break-words">{{ log.showAlasan }}</div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <div class="tk-text-secondary" v-html="log.displayDurasi"></div>
         <div v-html="log.statStr"></div>
       </div>
 
-      <button @click="openSingleApproval(log)" type="button" :class="[log.btnColor, 'w-full py-2.5 px-4 font-bold rounded-xl shadow-md transition text-xs min-h-[40px] flex items-center justify-center gap-2']">
+      <button @click="openSingleApproval(log)" type="button" :class="[log.btnColor, 'w-full py-2 px-3 font-bold rounded-lg shadow-md transition text-xs min-h-[36px] flex items-center justify-center gap-1.5']">
         <i class="fa-solid fa-pen-to-square"></i> <span>Tinjau Berkas</span>
       </button>
     </div>
   </div>
 
-  <div :class="selectedItems.length > 0 ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-32 opacity-0 pointer-events-none'" class="tk-mobile-popover fixed md:absolute bottom-[78px] md:bottom-6 left-1/2 transform -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-md md:w-auto justify-between md:justify-start rounded-full px-4 md:px-6 py-2.5 md:py-3 flex items-center gap-3 md:gap-6 z-[99995] md:z-[40] transition-all duration-500">
+  <div :class="selectedItems.length > 0 ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-32 opacity-0 pointer-events-none'" class="tk-mobile-popover fixed md:absolute bottom-[82px] md:bottom-6 left-1/2 transform -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-md md:w-auto justify-between md:justify-start rounded-full px-4 md:px-6 py-2.5 md:py-3 flex items-center gap-3 md:gap-6 z-[99995] md:z-[40] transition-all duration-500">
      <div class="border-r tk-divider pr-3 md:pr-6 text-sm font-bold tk-text-primary flex items-center gap-2 shrink-0">
          <div class="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-xs">{{ selectedItems.length }}</div>
          <span class="hidden sm:inline">Berkas Terpilih</span>
@@ -783,8 +783,8 @@
 
         <!-- Kolom Filter Jenis Kegiatan (Khusus Admin) -->
         <div v-show="isAdmin" class="relative lg:col-span-4">
-           <label class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Jenis Izin / Dinas</label>
-           <select v-model="filter.jenis" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition appearance-none">
+           <label class="block text-[10px] md:text-xs font-semibold text-slate-400 uppercase mb-1 md:mb-1.5">Jenis Izin / Dinas</label>
+           <select v-model="filter.jenis" class="w-full px-3 md:px-3.5 py-1.5 md:py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-xs md:text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition appearance-none">
               <option value="all">Semua Jenis Kegiatan</option>
               <option value="Tahunan">Cuti Tahunan</option>
               <option value="Sakit">Cuti Sakit</option>
@@ -797,22 +797,22 @@
               <option value="Work From Home">Work From Home (WFH)</option>
               <option value="Dinas Luar">Dinas Luar (DL)</option>
            </select>
-           <i class="fa-solid fa-chevron-down absolute right-3.5 top-[38px] text-slate-500 text-[10px] pointer-events-none"></i>
+           <i class="fa-solid fa-chevron-down absolute right-3.5 top-[30px] md:top-[38px] text-slate-500 text-[10px] pointer-events-none"></i>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5 lg:col-span-4">
+        <div class="grid grid-cols-2 gap-2 md:gap-2.5 lg:col-span-4">
           <div>
-            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Dari Tanggal</label>
-            <input type="date" v-model="filter.start" class="w-full px-3 py-2.5 bg-slate-900/50 border border-slate-800 rounded-xl text-xs sm:text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <label class="block text-[10px] md:text-xs font-semibold text-slate-400 uppercase mb-1 md:mb-1.5">Dari Tanggal</label>
+            <input type="date" v-model="filter.start" class="w-full px-2.5 md:px-3 py-1.5 md:py-2.5 bg-slate-900/50 border border-slate-800 rounded-xl text-xs sm:text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Sampai Tanggal</label>
-            <input type="date" v-model="filter.end" class="w-full px-3 py-2.5 bg-slate-900/50 border border-slate-800 rounded-xl text-xs sm:text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <label class="block text-[10px] md:text-xs font-semibold text-slate-400 uppercase mb-1 md:mb-1.5">Sampai Tanggal</label>
+            <input type="date" v-model="filter.end" class="w-full px-2.5 md:px-3 py-1.5 md:py-2.5 bg-slate-900/50 border border-slate-800 rounded-xl text-xs sm:text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
           </div>
         </div>
       </div>
 
-      <button v-show="isAdmin" @click="cetakRekap()" class="px-5 py-2.5 bg-slate-800/80 hover:bg-slate-700 text-slate-200 hover:text-white font-semibold rounded-xl border border-slate-700 transition flex items-center justify-center gap-2 lg:h-[42px] mt-auto">
+      <button v-show="isAdmin" @click="cetakRekap()" class="px-4 md:px-5 py-2 md:py-2.5 bg-slate-800/80 hover:bg-slate-700 text-slate-200 hover:text-white font-semibold rounded-xl border border-slate-700 transition flex items-center justify-center gap-2 text-xs md:text-sm lg:h-[42px] mt-auto">
         <i class="fa-solid fa-print"></i> Cetak Tabel
       </button>
     </div>
@@ -982,90 +982,90 @@
         Tidak ada data transaksi izin/dinas yang cocok dengan rentang waktu atau jenis tersebut.
       </div>
 
-      <div v-else v-for="log in filteredLogs" :key="'mob-rek-' + log.id + '-' + log.nip" class="tk-card rounded-2xl p-4 space-y-3">
+      <div v-else v-for="log in filteredLogs" :key="'mob-rek-' + log.id + '-' + log.nip" class="tk-card rounded-xl p-3 space-y-2">
         <!-- Header: Pegawai & Status -->
-        <div class="flex items-start justify-between gap-2.5">
+        <div class="flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1">
-            <div class="font-bold text-sm tk-text-primary leading-snug break-words">{{ log.pnsNama }}</div>
-            <div class="text-[11px] tk-text-muted mt-0.5 break-words">NIP: {{ log.nip }} | {{ log.pnsJabatan }}</div>
+            <div class="font-bold text-xs tk-text-primary leading-snug break-words">{{ log.pnsNama }}</div>
+            <div class="text-[10px] tk-text-muted mt-0.5 break-words">NIP: {{ log.nip }} | {{ log.pnsJabatan }}</div>
           </div>
-          <span :class="['inline-flex shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold border uppercase tracking-wider', log.statusColor]">{{ log.status }}</span>
+          <span :class="['inline-flex shrink-0 px-2 py-0.5 rounded-md text-[9px] font-bold border uppercase tracking-wider', log.statusColor]">{{ log.status }}</span>
         </div>
 
         <!-- Meta: Jenis, ID & Periode -->
-        <div class="grid grid-cols-2 gap-2 text-xs">
-          <div class="tk-card-subtle rounded-xl p-2.5 min-w-0">
-            <div class="text-[10px] font-bold uppercase tracking-wider tk-text-muted mb-0.5">Jenis / ID</div>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+          <div class="tk-card-subtle rounded-lg p-2 min-w-0">
+            <div class="text-[9px] font-bold uppercase tracking-wider tk-text-muted mb-0.5">Jenis / ID</div>
             <div class="font-bold tk-text-primary leading-snug break-words">{{ log.jenis }}</div>
             <div class="font-mono text-[10px] tk-text-muted mt-0.5 break-all">{{ log.id }}</div>
             <div class="text-[10px] tk-text-muted">{{ log.tgl_pengajuan }}</div>
           </div>
-          <div class="tk-card-subtle rounded-xl p-2.5 min-w-0">
-            <div class="text-[10px] font-bold uppercase tracking-wider tk-text-muted mb-0.5">Periode</div>
+          <div class="tk-card-subtle rounded-lg p-2 min-w-0">
+            <div class="text-[9px] font-bold uppercase tracking-wider tk-text-muted mb-0.5">Periode</div>
             <div class="font-semibold tk-text-secondary leading-snug">{{ log.tgl_mulai_indo }}</div>
             <div class="text-[10px] tk-text-muted mt-0.5">s.d {{ log.tgl_selesai_indo }}</div>
           </div>
         </div>
 
         <!-- Alasan -->
-        <div class="tk-card-subtle rounded-xl p-2.5 text-xs">
-          <div class="text-[10px] font-bold uppercase tracking-wider tk-text-muted mb-0.5">Keperluan / Alasan</div>
-          <div class="tk-text-secondary leading-relaxed break-words">{{ log.alasanText }}</div>
+        <div class="tk-card-subtle rounded-lg p-2 text-[11px]">
+          <div class="text-[9px] font-bold uppercase tracking-wider tk-text-muted mb-0.5">Keperluan / Alasan</div>
+          <div class="tk-text-secondary leading-snug break-words">{{ log.alasanText }}</div>
         </div>
 
         <!-- Footer Aksi Admin -->
-        <div v-if="isAdmin" class="pt-2 border-t tk-divider space-y-2">
+        <div v-if="isAdmin" class="pt-1.5 border-t tk-divider space-y-1.5">
           <!-- ST -->
           <div v-if="log.is_st" class="flex flex-wrap gap-1.5 items-center">
-            <button @click="execCetakST(log.id)" class="px-3 py-2 bg-slate-800 hover:bg-emerald-600 text-emerald-400 hover:text-white rounded-lg transition border border-emerald-500/30 text-[10px] font-bold tracking-wider min-h-[36px]">ST</button>
-            <button v-if="log.get_spd" @click="execCetakSPD(log.id, log.nip)" class="px-3 py-2 bg-slate-800 hover:bg-amber-600 text-amber-400 hover:text-white rounded-lg transition border border-amber-500/30 text-[10px] font-bold tracking-wider min-h-[36px]">SPD</button>
-            <button v-if="log.plh_nip" @click="execCetakPlhST(log.id, log.nip)" class="px-3 py-2 bg-slate-800 hover:bg-purple-600 text-purple-400 hover:text-white rounded-lg transition border border-purple-500/30 text-[10px] font-bold tracking-wider min-h-[36px]">PLH</button>
-            <button @click="execEditST(log.id)" class="px-3 py-2 bg-slate-800 hover:bg-blue-600 text-blue-400 hover:text-white rounded-lg transition border border-blue-500/30 text-xs min-h-[36px]" title="Edit Data Surat Tugas"><i class="fa-solid fa-gear"></i></button>
-            <button @click="deleteSTRecord(log.id)" class="px-3 py-2 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white rounded-lg transition border border-rose-500/20 text-xs min-h-[36px]" title="Hapus ST"><i class="fa-solid fa-trash-can"></i></button>
+            <button @click="execCetakST(log.id)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-emerald-600 text-emerald-400 hover:text-white rounded-lg transition border border-emerald-500/30 text-[10px] font-bold tracking-wider min-h-[34px]">ST</button>
+            <button v-if="log.get_spd" @click="execCetakSPD(log.id, log.nip)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-amber-600 text-amber-400 hover:text-white rounded-lg transition border border-amber-500/30 text-[10px] font-bold tracking-wider min-h-[34px]">SPD</button>
+            <button v-if="log.plh_nip" @click="execCetakPlhST(log.id, log.nip)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-purple-600 text-purple-400 hover:text-white rounded-lg transition border border-purple-500/30 text-[10px] font-bold tracking-wider min-h-[34px]">PLH</button>
+            <button @click="execEditST(log.id)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-blue-600 text-blue-400 hover:text-white rounded-lg transition border border-blue-500/30 text-xs min-h-[34px]" title="Edit Data Surat Tugas"><i class="fa-solid fa-gear"></i></button>
+            <button @click="deleteSTRecord(log.id)" class="px-2.5 py-1.5 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white rounded-lg transition border border-rose-500/20 text-xs min-h-[34px]" title="Hapus ST"><i class="fa-solid fa-trash-can"></i></button>
           </div>
 
           <!-- IK -->
           <div v-else-if="log.z_type === 'IK'" class="flex flex-wrap gap-1.5 items-center">
-            <button @click="execCetakIK(log.id)" class="px-3 py-2 bg-slate-800 hover:bg-sky-600 text-sky-400 hover:text-white rounded-lg transition border border-sky-500/30 text-[10px] font-bold tracking-wider min-h-[36px]">IK</button>
-            <button @click="deleteIKFromRekap(log.id)" class="px-3 py-2 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white rounded-lg transition border border-rose-500/20 text-xs min-h-[36px]" title="Hapus Permanen IK"><i class="fa-solid fa-trash-can"></i></button>
+            <button @click="execCetakIK(log.id)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-sky-600 text-sky-400 hover:text-white rounded-lg transition border border-sky-500/30 text-[10px] font-bold tracking-wider min-h-[34px]">IK</button>
+            <button @click="deleteIKFromRekap(log.id)" class="px-2.5 py-1.5 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white rounded-lg transition border border-rose-500/20 text-xs min-h-[34px]" title="Hapus Permanen IK"><i class="fa-solid fa-trash-can"></i></button>
           </div>
 
           <!-- IP -->
           <div v-else-if="log.z_type === 'IP'" class="flex flex-wrap gap-1.5 items-center">
-            <button @click="execCetakIP(log.id)" class="px-3 py-2 bg-slate-800 hover:bg-emerald-600 text-emerald-400 hover:text-white rounded-lg transition border border-emerald-500/30 text-[10px] font-bold tracking-wider min-h-[36px]">IP</button>
-            <button @click="deleteIPFromRekap(log.id)" class="px-3 py-2 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white rounded-lg transition border border-rose-500/20 text-xs min-h-[36px]" title="Hapus Permanen IP"><i class="fa-solid fa-trash-can"></i></button>
+            <button @click="execCetakIP(log.id)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-emerald-600 text-emerald-400 hover:text-white rounded-lg transition border border-emerald-500/30 text-[10px] font-bold tracking-wider min-h-[34px]">IP</button>
+            <button @click="deleteIPFromRekap(log.id)" class="px-2.5 py-1.5 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white rounded-lg transition border border-rose-500/20 text-xs min-h-[34px]" title="Hapus Permanen IP"><i class="fa-solid fa-trash-can"></i></button>
           </div>
 
           <!-- WFH -->
           <div v-else-if="log.z_type === 'WFH'" class="flex flex-wrap gap-1.5 items-center">
-            <button @click="execCetakWfhPlan(log.id)" class="px-3 py-2 bg-slate-800 hover:bg-amber-600 text-amber-400 hover:text-white rounded-lg transition border border-amber-500/30 text-[10px] font-bold tracking-wider min-h-[36px]">PLAN</button>
-            <button v-if="log.wfh_laporan && log.wfh_laporan !== 'Belum Lapor'" @click="execCetakWfhLap(log.id)" class="px-3 py-2 bg-slate-800 hover:bg-emerald-600 text-emerald-400 hover:text-white rounded-lg transition border border-emerald-500/30 text-[10px] font-bold tracking-wider min-h-[36px]">LAP</button>
-            <button @click="deleteWFHFromRekap(log.id)" class="px-3 py-2 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white rounded-lg transition border border-rose-500/20 text-xs min-h-[36px]" title="Hapus Permanen WFH"><i class="fa-solid fa-trash-can"></i></button>
+            <button @click="execCetakWfhPlan(log.id)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-amber-600 text-amber-400 hover:text-white rounded-lg transition border border-amber-500/30 text-[10px] font-bold tracking-wider min-h-[34px]">PLAN</button>
+            <button v-if="log.wfh_laporan && log.wfh_laporan !== 'Belum Lapor'" @click="execCetakWfhLap(log.id)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-emerald-600 text-emerald-400 hover:text-white rounded-lg transition border border-emerald-500/30 text-[10px] font-bold tracking-wider min-h-[34px]">LAP</button>
+            <button @click="deleteWFHFromRekap(log.id)" class="px-2.5 py-1.5 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white rounded-lg transition border border-rose-500/20 text-xs min-h-[34px]" title="Hapus Permanen WFH"><i class="fa-solid fa-trash-can"></i></button>
           </div>
 
           <!-- CUTI -->
-          <div v-else-if="log.z_type === 'Cuti'" class="space-y-2 dropdown-rekap-container">
+          <div v-else-if="log.z_type === 'Cuti'" class="space-y-1.5 dropdown-rekap-container">
             <div class="flex flex-wrap gap-1.5 items-center">
-              <button v-if="String(log.status || '').trim().toLowerCase() !== 'disetujui'" @click="execCetakCuti(log.id)" class="px-3 py-2 bg-slate-800 hover:bg-indigo-600 text-slate-300 hover:text-white rounded-lg transition border border-slate-700 text-xs font-semibold flex items-center gap-1.5 min-h-[36px]"><i class="fa-solid fa-print"></i> <span>Cetak</span></button>
-              <button v-else-if="s && s.user && String(s.user.role || '').trim() === 'Admin'" @click.stop="toggleRekapDropdown(log.id)" type="button" class="tk-btn-secondary flex-1 min-w-[120px] min-h-[36px] px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-file-arrow-down text-xs"></i> <span>Dokumen</span> <i class="fa-solid fa-chevron-down text-[9px] transition-transform" :class="{ 'rotate-180': activeRekapDropdownId === log.id }"></i>
+              <button v-if="String(log.status || '').trim().toLowerCase() !== 'disetujui'" @click="execCetakCuti(log.id)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-indigo-600 text-slate-300 hover:text-white rounded-lg transition border border-slate-700 text-[10px] font-semibold flex items-center gap-1.5 min-h-[34px]"><i class="fa-solid fa-print"></i> <span>Cetak</span></button>
+              <button v-else-if="s && s.user && String(s.user.role || '').trim() === 'Admin'" @click.stop="toggleRekapDropdown(log.id)" type="button" class="tk-btn-secondary flex-1 min-w-[110px] min-h-[34px] px-2.5 py-1.5 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-file-arrow-down text-[10px]"></i> <span>Dokumen</span> <i class="fa-solid fa-chevron-down text-[8px] transition-transform" :class="{ 'rotate-180': activeRekapDropdownId === log.id }"></i>
               </button>
-              <button v-else @click="execUnduhSignedCuti(log.id)" type="button" class="px-3 py-2 bg-emerald-500/15 hover:bg-emerald-600 text-emerald-400 hover:text-white rounded-lg transition border border-emerald-500/30 text-xs font-semibold flex items-center gap-1.5 min-h-[36px]">
-                <i class="fa-solid fa-download text-xs"></i> <span>Download Persetujuan</span>
+              <button v-else @click="execUnduhSignedCuti(log.id)" type="button" class="px-2.5 py-1.5 bg-emerald-500/15 hover:bg-emerald-600 text-emerald-400 hover:text-white rounded-lg transition border border-emerald-500/30 text-[10px] font-semibold flex items-center gap-1.5 min-h-[34px]">
+                <i class="fa-solid fa-download text-[10px]"></i> <span>Download Persetujuan</span>
               </button>
 
-              <button v-if="log.plh_nip || (log.history && log.history.includes('plh_nip'))" @click="execCetakPlhCuti(log.id, log.nip, log.history, log.plh_nip)" class="px-3 py-2 bg-slate-800 hover:bg-purple-600 text-purple-400 hover:text-white rounded-lg transition border border-purple-500/30 text-[10px] font-bold tracking-wider min-h-[36px]">PLH</button>
-              <button v-if="isAdmin && log.status === 'Menunggu'" @click="resendCutiWA(log)" class="px-3 py-2 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-white rounded-lg transition border border-emerald-500/20 min-h-[36px]" title="Kirim Ulang Notifikasi WA / Magic Link"><i class="fa-brands fa-whatsapp text-sm"></i></button>
-              <button v-if="log.status !== 'DIBATALKAN'" @click="deleteRekapRecord(log.id)" class="px-3 py-2 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white rounded-lg transition border border-rose-500/20 min-h-[36px]" title="Batalkan Cuti"><i class="fa-solid fa-trash-can text-xs"></i></button>
+              <button v-if="log.plh_nip || (log.history && log.history.includes('plh_nip'))" @click="execCetakPlhCuti(log.id, log.nip, log.history, log.plh_nip)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-purple-600 text-purple-400 hover:text-white rounded-lg transition border border-purple-500/30 text-[10px] font-bold tracking-wider min-h-[34px]">PLH</button>
+              <button v-if="isAdmin && log.status === 'Menunggu'" @click="resendCutiWA(log)" class="px-2.5 py-1.5 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-white rounded-lg transition border border-emerald-500/20 min-h-[34px]" title="Kirim Ulang Notifikasi WA / Magic Link"><i class="fa-brands fa-whatsapp text-sm"></i></button>
+              <button v-if="log.status !== 'DIBATALKAN'" @click="deleteRekapRecord(log.id)" class="px-2.5 py-1.5 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white rounded-lg transition border border-rose-500/20 min-h-[34px]" title="Batalkan Cuti"><i class="fa-solid fa-trash-can text-xs"></i></button>
             </div>
-            <div v-if="String(log.status || '').trim().toLowerCase() === 'disetujui' && s && s.user && String(s.user.role || '').trim() === 'Admin'" v-show="activeRekapDropdownId === log.id" class="grid grid-cols-1 gap-2 pt-2 border-t tk-divider">
-              <button @click.stop="execCetakCuti(log.id); activeRekapDropdownId = null" type="button" class="tk-card-subtle w-full px-3.5 py-2.5 text-left text-xs rounded-xl flex items-center gap-3 min-h-[42px]">
-                <i class="fa-solid fa-print text-indigo-400 text-sm w-4 text-center shrink-0"></i>
-                <div class="leading-tight"><div class="font-bold tk-text-primary">Cetak Permohonan</div><div class="text-[10px] tk-text-muted">Format formulir cetak</div></div>
+            <div v-if="String(log.status || '').trim().toLowerCase() === 'disetujui' && s && s.user && String(s.user.role || '').trim() === 'Admin'" v-show="activeRekapDropdownId === log.id" class="grid grid-cols-1 gap-1.5 pt-1.5 border-t tk-divider">
+              <button @click.stop="execCetakCuti(log.id); activeRekapDropdownId = null" type="button" class="tk-card-subtle w-full px-3 py-2 text-left text-xs rounded-lg flex items-center gap-2.5 min-h-[38px]">
+                <i class="fa-solid fa-print text-indigo-400 text-xs w-4 text-center shrink-0"></i>
+                <div class="leading-tight"><div class="font-bold tk-text-primary text-[11px]">Cetak Permohonan</div><div class="text-[10px] tk-text-muted">Format formulir cetak</div></div>
               </button>
-              <button @click.stop="execUnduhSignedCuti(log.id); activeRekapDropdownId = null" type="button" class="tk-card-subtle w-full px-3.5 py-2.5 text-left text-xs rounded-xl flex items-center gap-3 min-h-[42px]">
-                <i class="fa-solid fa-download text-emerald-400 text-sm w-4 text-center shrink-0"></i>
-                <div class="leading-tight"><div class="font-bold tk-text-primary">Download Persetujuan</div><div class="text-[10px] tk-text-muted">PDF ber-TTE digital resmi</div></div>
+              <button @click.stop="execUnduhSignedCuti(log.id); activeRekapDropdownId = null" type="button" class="tk-card-subtle w-full px-3 py-2 text-left text-xs rounded-lg flex items-center gap-2.5 min-h-[38px]">
+                <i class="fa-solid fa-download text-emerald-400 text-xs w-4 text-center shrink-0"></i>
+                <div class="leading-tight"><div class="font-bold tk-text-primary text-[11px]">Download Persetujuan</div><div class="text-[10px] tk-text-muted">PDF ber-TTE digital resmi</div></div>
               </button>
             </div>
           </div>

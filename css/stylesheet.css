@@ -2058,3 +2058,36 @@ body.light-mode {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+.tk-tab-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tk-scrollbar-thumb) transparent;
+}
+.tk-tab-scroll::-webkit-scrollbar {
+  height: 4px;
+}
+.tk-tab-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.tk-tab-scroll::-webkit-scrollbar-thumb {
+  background: var(--tk-scrollbar-thumb);
+  border-radius: 9999px;
+}
+.tk-tab-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--tk-scrollbar-thumb-hover);
+}
+@media (pointer: fine) {
+  .tk-tab-scroll {
+    cursor: grab;
+  }
+  .tk-tab-scroll.is-dragging {
+    cursor: grabbing;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}

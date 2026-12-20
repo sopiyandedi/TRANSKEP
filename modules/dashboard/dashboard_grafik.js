@@ -122,6 +122,7 @@
   // --- ENGINE RENDER GRAFIK ---
   function renderAllCharts() {
       try {
+          var isMobChart = (typeof window !== 'undefined' && window.innerWidth < 768);
           var male = 0, female = 0, total = 0;
           var pCounts = {}, jCounts = {}, uCounts = {};
 
@@ -275,11 +276,11 @@
                   options: {
                       responsive: true,
                       maintainAspectRatio: false,
-                      cutout: '72%',
+                      cutout: isMobChart ? '68%' : '72%',
                       plugins: {
                           legend: {
                               position: 'bottom',
-                              labels: { color: '#94a3b8', font: { size: 11, family: '"Plus Jakarta Sans", sans-serif' }, padding: 15 }
+                              labels: { color: '#94a3b8', boxWidth: isMobChart ? 10 : 14, font: { size: isMobChart ? 10 : 11, family: '"Plus Jakarta Sans", sans-serif' }, padding: isMobChart ? 8 : 15 }
                           },
                           tooltip: {
                               callbacks: {
@@ -374,7 +375,7 @@
                       indexAxis: 'y',
                       responsive: true,
                       maintainAspectRatio: false,
-                      layout: { padding: { right: 28, left: 4 } },
+                      layout: { padding: { right: isMobChart ? 22 : 28, left: 4 } },
                       plugins: {
                           legend: { display: false },
                           tooltip: {
@@ -388,7 +389,7 @@
                       },
                       scales: {
                           x: { display: false, max: maxP + 2 },
-                          y: { grid: { display: false }, ticks: { color: '#94a3b8', autoSkip: false, font: { size: 10, family: '"Plus Jakarta Sans", sans-serif' } } }
+                          y: { grid: { display: false }, ticks: { color: '#94a3b8', autoSkip: false, font: { size: isMobChart ? 9 : 10, family: '"Plus Jakarta Sans", sans-serif' } } }
                       },
                       onClick: onChartClickTrigger
                   },
@@ -425,7 +426,7 @@
                       indexAxis: 'y',
                       responsive: true,
                       maintainAspectRatio: false,
-                      layout: { padding: { right: 28, left: 4 } },
+                      layout: { padding: { right: isMobChart ? 22 : 28, left: 4 } },
                       plugins: {
                           legend: { display: false },
                           tooltip: {
@@ -444,7 +445,7 @@
                               ticks: {
                                   color: '#94a3b8',
                                   autoSkip: false,
-                                  font: { size: 9, family: '"Plus Jakarta Sans", sans-serif' }
+                                  font: { size: isMobChart ? 8 : 9, family: '"Plus Jakarta Sans", sans-serif' }
                               }
                           }
                       },
@@ -480,7 +481,7 @@
                       indexAxis: 'y',
                       responsive: true,
                       maintainAspectRatio: false,
-                      layout: { padding: { right: 28, left: 4 } },
+                      layout: { padding: { right: isMobChart ? 22 : 28, left: 4 } },
                       plugins: {
                           legend: { display: false },
                           tooltip: {
@@ -494,7 +495,7 @@
                       },
                       scales: {
                           x: { display: false, max: maxU + 2 },
-                          y: { grid: { display: false }, ticks: { color: '#94a3b8', autoSkip: false, font: { size: 10, family: '"Plus Jakarta Sans", sans-serif' } } }
+                          y: { grid: { display: false }, ticks: { color: '#94a3b8', autoSkip: false, font: { size: isMobChart ? 9 : 10, family: '"Plus Jakarta Sans", sans-serif' } } }
                       },
                       onClick: onChartClickTrigger
                   },
@@ -536,7 +537,7 @@
           slider.classList.remove('flex', 'overflow-x-auto', 'snap-x', 'snap-mandatory', 'cursor-grab');
           slider.classList.add('grid', 'grid-cols-1', 'xl:grid-cols-2', 'gap-6');
           slider.querySelectorAll('.chart-card').forEach(function(c) {
-              c.classList.remove('shrink-0', 'w-[85vw]', 'sm:w-[420px]', 'md:w-[480px]', 'lg:w-[500px]', 'snap-center');
+              c.classList.remove('shrink-0', 'w-[85vw]', 'w-[86vw]', 'w-[88vw]', 'sm:w-[420px]', 'md:w-[480px]', 'lg:w-[500px]', 'snap-center');
               c.classList.add('w-full');
           });
           if (btnText) btnText.innerText = 'Mode Slider';
@@ -549,7 +550,7 @@
           slider.classList.add('flex', 'overflow-x-auto', 'snap-x', 'snap-mandatory', 'cursor-grab');
           slider.querySelectorAll('.chart-card').forEach(function(c) {
               c.classList.remove('w-full');
-              c.classList.add('shrink-0', 'w-[85vw]', 'sm:w-[420px]', 'md:w-[480px]', 'lg:w-[500px]', 'snap-center');
+              c.classList.add('shrink-0', 'w-[86vw]', 'sm:w-[420px]', 'md:w-[480px]', 'lg:w-[500px]', 'snap-center');
           });
           if (btnText) btnText.innerText = 'Mode Grid';
           if (btnIcon) { btnIcon.classList.remove('fa-sliders'); btnIcon.classList.add('fa-table-cells-large'); }

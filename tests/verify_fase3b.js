@@ -7185,6 +7185,152 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'view_login.html & view_global_modals.html Fase 3B wajib memakai viewport dvh responsif dan menjaga anti double-submit'
     );
     console.log('[PASS] Tahap 225 Mobile UI/UX Fase 3B Final (SK, SOP, Jobdes, Referensi, Aktivitas, Login & Global Modals) verified.');
+
+    // =========================================================================
+    // TAHAP 226: PERBAIKAN SLIDE HORIZONTAL TAB BAR SOP (.tk-tab-scroll + DRAG/WHEEL/TOUCH)
+    // =========================================================================
+    assert.ok(
+      stylesheet220.includes('.tk-tab-scroll') &&
+      stylesheet220.includes('touch-action: pan-x pan-y;') &&
+      stylesheet220.includes('scrollbar-color: var(--tk-scrollbar-thumb)'),
+      'css/stylesheet.css wajib memiliki primitif .tk-tab-scroll Dual-Theme dengan touch-action pan-x pan-y'
+    );
+    const coreJs226 = fs.readFileSync('core/core.js', 'utf8');
+    assert.ok(
+      coreJs226.includes('initTkHorizontalScroll') &&
+      coreJs226.includes('.tk-tab-scroll'),
+      'core/core.js wajib memiliki helper initTkHorizontalScroll untuk .tk-tab-scroll'
+    );
+    assert.ok(
+      sopHtml225.includes('tk-tab-track tk-tab-scroll min-w-0') &&
+      (sopHtml225.match(/tk-tab-pill shrink-0 whitespace-nowrap/g) || []).length >= 5,
+      'view_sop.html Tahap 226 wajib memakai tk-tab-track tk-tab-scroll min-w-0 dan minimal 5 tombol tab shrink-0 whitespace-nowrap'
+    );
+    console.log('[PASS] Tahap 226 Perbaikan Slide Horizontal Tab Bar SOP (.tk-tab-scroll + Drag/Wheel/Touch) verified.');
+
+    // =========================================================================
+    // TAHAP 227: MOBILE UI/UX GELOMBANG 1 (LOGIN, FLOATING PILL DOCK & DASHBOARD)
+    // =========================================================================
+    assert.ok(
+      loginHtml225.includes('login-brand-header') &&
+      loginHtml225.includes('login-brand-logo') &&
+      loginHtml225.includes('login-fields-stack') &&
+      loginHtml225.includes('login-input-icon') &&
+      loginHtml225.includes('login-forgot-btn') &&
+      loginHtml225.includes('login-submit-btn'),
+      'view_login.html Tahap 227 wajib memiliki class hook presisi khusus mobile'
+    );
+    assert.ok(
+      mobileCss222.includes('@media (max-width: 767px)') &&
+      mobileCss222.includes('#login-section .login-brand-logo') &&
+      mobileCss222.includes('#rememberMe:checked') &&
+      mobileCss222.includes('border-radius: 9999px !important') &&
+      mobileCss222.includes('.mob-nav-icon-wrap') &&
+      mobileCss222.includes('.tk-mob-compact') &&
+      mobileCss222.includes('.tk-mob-kpi-card'),
+      'css/mobile.css Tahap 227 wajib memiliki isolasi mobile login precision, Floating Pill Dock, dan utilitas .tk-mob-compact'
+    );
+    assert.ok(
+      !mobileNav222.includes('bottom: 0 !important;') &&
+      (mobileNav222.match(/mob-nav-icon-wrap/g) || []).length === 4 &&
+      (mobileNav222.match(/mob-nav-label/g) || []).length === 4,
+      'core/view_mobile_nav.html Tahap 227 wajib memakai Floating Pill Dock 4 tombol tanpa inline bottom: 0 !important'
+    );
+    assert.ok(
+      dashHtml223.includes('md:hidden grid grid-cols-4 gap-2') &&
+      dashHtml223.includes('mobileStatPegawai') &&
+      dashHtml223.includes('mobileStatHadir') &&
+      dashHtml223.includes('mobileStatAlert') &&
+      dashHtml223.includes('md:hidden flex flex-col gap-1.5') &&
+      dashHtml223.includes('h-[250px]') &&
+      dashHtml223.includes('h-[350px]'),
+      'view_dashboard.html Tahap 227 wajib memiliki strip KPI 4 kolom, warning 2-baris mobile, dan tinggi grafik proporsional'
+    );
+    const dashJs227 = fs.readFileSync('modules/dashboard/dashboard.js', 'utf8');
+    const dashGrafik227 = fs.readFileSync('modules/dashboard/dashboard_grafik.js', 'utf8');
+    assert.ok(
+      dashJs227.includes('mobileStatPegawai()') &&
+      dashJs227.includes('mobileStatHadir()') &&
+      dashJs227.includes('mobileStatAlert()') &&
+      dashGrafik227.includes('isMobChart'),
+      'dashboard.js & dashboard_grafik.js Tahap 227 wajib memiliki computed KPI mobile dan skala grafik isMobChart'
+    );
+    console.log('[PASS] Tahap 227 Mobile UI/UX Gelombang 1 (Login Precision, Floating Pill Dock & Dashboard Mobile-Proportional) verified.');
+
+    // =========================================================================
+    // TAHAP 228: MOBILE UI/UX GELOMBANG 2 (PERMOHONAN, PKP/PCK & E-KINERJA)
+    // =========================================================================
+    assert.ok(
+      mobileCss222.includes('.tk-tab-track') &&
+      mobileCss222.includes('.tk-tab-pill'),
+      'css/mobile.css Tahap 228 wajib memiliki utilitas kompak .tk-tab-track & .tk-tab-pill khusus mobile'
+    );
+    assert.ok(
+      viewPerm222.includes('bottom-[82px] md:bottom-6') &&
+      viewPerm222.includes('tk-card rounded-xl p-3 space-y-2') &&
+      viewPerm222.includes('min-h-[34px]'),
+      'view_permohonan.html Tahap 228 wajib memadatkan kartu mobile & menaikkan posisi bulk bar di atas Floating Pill Dock'
+    );
+    assert.ok(
+      pkpHtml223.includes('class="md:hidden p-3 space-y-2.5"') &&
+      pkpHtml223.includes('tk-card rounded-xl p-3 space-y-2') &&
+      pkpHtml223.includes('min-h-[34px]') &&
+      (pkpHtml223.match(/class="md:hidden p-3 space-y-/g) || []).length >= 8,
+      'view_pkp.html Tahap 228 wajib memadatkan 6 kartu list & 2 editor fullscreen sambil menjaga >= 8 blok mobile'
+    );
+    assert.ok(
+      knjHtml223.includes('space-y-3 md:space-y-6') &&
+      knjHtml223.includes('tk-card rounded-xl p-3 space-y-2') &&
+      knjHtml223.includes('min-h-[36px]') &&
+      knjHtml223.includes('min-h-[34px]') &&
+      knjHtml223.includes('openSecureFile(k.file_pengesahan'),
+      'view_kinerja.html Tahap 228 wajib memadatkan header/kartu SKP mobile & menjaga openSecureFile'
+    );
+    console.log('[PASS] Tahap 228 Mobile UI/UX Gelombang 2 (Permohonan, PKP/PCK & E-Kinerja) verified.');
+
+    // =========================================================================
+    // TAHAP 229: MOBILE UI/UX GELOMBANG 3 FINAL (E-OFFICE, APEL, PEGAWAI, SK, SOP, JOBDES & AKTIVITAS)
+    // =========================================================================
+    assert.ok(
+      eoHtml224.includes('tk-card-flat rounded-xl p-3 space-y-2') &&
+      eoHtml224.includes('min-h-[34px]') &&
+      !eoHtml224.includes('backdrop-blur') &&
+      !/class="[^"]*(?:^|\s)glass(?:\s|")/.test(eoHtml224),
+      'view_eoffice.html Tahap 229 wajib memakai kartu kompak zero-blur'
+    );
+    assert.ok(
+      apelHtml224.includes('tk-card-flat rounded-xl p-3 space-y-2') &&
+      apelHtml224.includes('min-h-[32px]') &&
+      !apelHtml224.includes('backdrop-blur'),
+      'view_apel.html Tahap 229 wajib memakai kartu editor kompak zero-blur'
+    );
+    assert.ok(
+      pegHtml224.includes('tk-card rounded-xl p-3 space-y-2') &&
+      pegHtml224.includes('min-h-[34px]') &&
+      pegHtml224.includes('grid-cols-4 sm:flex'),
+      'view_pegawai.html Tahap 229 wajib memadatkan kartu pegawai & menjaga grid utilitas 4 kolom'
+    );
+    assert.ok(
+      skHtml225.includes('tk-card rounded-xl p-3 space-y-2') &&
+      skHtml225.includes('min-h-[34px]'),
+      'view_sk.html Tahap 229 wajib memadatkan 2 mobile card list SK'
+    );
+    assert.ok(
+      sopHtml225.includes('tk-card rounded-xl p-3 space-y-2') &&
+      sopHtml225.includes('min-h-[34px]') &&
+      sopHtml225.includes('tk-tab-track tk-tab-scroll min-w-0'),
+      'view_sop.html Tahap 229 wajib memadatkan 2 mobile card list SOP & menjaga slide tab bar Tahap 226'
+    );
+    assert.ok(
+      jdHtml225.includes('p-2.5 md:p-4 rounded-xl') &&
+      jdHtml225.includes('w-24 sm:w-32'),
+      'view_jobdes.html Tahap 229 wajib memadatkan blok uraian & menjaga label responsif'
+    );
+    assert.ok(
+      aktHtml225.includes('tk-card-subtle rounded-xl p-2.5 space-y-1.5 text-[11px]'),
+      'view_aktivitas.html Tahap 229 wajib memadatkan 2 mobile card list aktivitas & insiden'
+    );
+    console.log('[PASS] Tahap 229 Mobile UI/UX Gelombang 3 Final (E-Office, Apel, Pegawai, SK, SOP, Jobdes & Aktivitas) verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

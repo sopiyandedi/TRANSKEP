@@ -7,47 +7,47 @@
         <div class="absolute -bottom-10 -right-10 w-48 h-48 bg-purple-500/20 rounded-full blur-[80px] pointer-events-none"></div>
 
         <!-- Header & Logo Burung Hantu -->
-        <div class="mb-5 sm:mb-6 relative z-10 flex flex-row items-center justify-center gap-3 sm:gap-4">
-           <img src="img/logo.png" onerror="this.onerror=null; this.src='https://lh3.googleusercontent.com/d/1xbfVM1yO_o0sn5XV6fIsqFK2GIC6k95J=w400'" alt="Logo TRANSKEP" class="w-20 md:w-28 h-auto drop-shadow-[0_0_15px_rgba(99,102,241,0.3)] object-contain transition-all hover:scale-105 duration-300 shrink-0 cursor-pointer" onclick="toggleThemeMode()" title="Klik Logo untuk Beralih Mode Terang/Gelap">
+        <div class="login-brand-header mb-5 sm:mb-6 relative z-10 flex flex-row items-center justify-center gap-3 sm:gap-4">
+           <img src="img/logo.png" onerror="this.onerror=null; this.src='https://lh3.googleusercontent.com/d/1xbfVM1yO_o0sn5XV6fIsqFK2GIC6k95J=w400'" alt="Logo TRANSKEP" class="login-brand-logo w-20 md:w-28 h-auto drop-shadow-[0_0_15px_rgba(99,102,241,0.3)] object-contain transition-all hover:scale-105 duration-300 shrink-0 cursor-pointer" onclick="toggleThemeMode()" title="Klik Logo untuk Beralih Mode Terang/Gelap">
            
-           <div class="text-left flex flex-col justify-center">
-               <h1 class="text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-500 tracking-wider drop-shadow-[0_0_15px_rgba(99,102,241,0.5)] leading-tight">TRANSKEP</h1>
-               <p class="text-slate-400 text-xs md:text-sm font-medium tracking-wide">Transparansi Kepegawaian</p>
+           <div class="login-brand-text text-left flex flex-col justify-center">
+               <h1 class="login-brand-title text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-500 tracking-wider drop-shadow-[0_0_15px_rgba(99,102,241,0.5)] leading-tight">TRANSKEP</h1>
+               <p class="login-brand-subtitle text-slate-400 text-xs md:text-sm font-medium tracking-wide">Transparansi Kepegawaian</p>
            </div>
         </div>
         
         <!-- Formulir Login Glassmorphism -->
         <form id="loginForm" onsubmit="handleLogin(event); return false;" autocomplete="on" method="post" action="javascript:void(0);" class="relative z-10 border border-white/10 p-5 sm:p-8 rounded-3xl sm:rounded-[2rem] shadow-[0_8px_32px_rgba(0,0,0,0.3)] bg-white/5 backdrop-blur-sm shadow-[inset_0_1px_1px_rgba(255,255,255,0.1)]">
-           <div class="space-y-6">
+           <div class="login-fields-stack space-y-6">
               <div>
                  <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Nomor Induk Pegawai (NIP)</label>
                  <div class="relative group">
-                    <i class="fa-regular fa-id-card absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-400 transition-colors"></i>
+                    <i class="fa-regular fa-id-card w-4 text-center login-input-icon absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-400 transition-colors"></i>
                     <input type="text" id="loginNip" name="username" required autocomplete="username" placeholder="Masukkan NIP Anda" class="w-full pl-11 pr-4 py-3.5 bg-slate-950/50 border border-slate-700/50 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-slate-900 outline-none transition-all duration-300 shadow-inner">
                  </div>
               </div>
               <div>
                  <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Password</label>
                  <div class="relative group">
-                    <i class="fa-solid fa-key absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-400 transition-colors"></i>
+                    <i class="fa-solid fa-key w-4 text-center login-input-icon absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-400 transition-colors"></i>
                     <input type="password" id="loginPass" name="password" required autocomplete="current-password" placeholder="••••••••" class="w-full pl-11 pr-12 py-3.5 bg-slate-950/50 border border-slate-700/50 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-slate-900 outline-none transition-all duration-300 shadow-inner">
                     <button type="button" onclick="const p = document.getElementById('loginPass'); const i = document.getElementById('loginPassIcon'); if (p.type === 'password') { p.type = 'text'; i.classList.replace('fa-eye-slash', 'fa-eye'); } else { p.type = 'password'; i.classList.replace('fa-eye', 'fa-eye-slash'); }" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-indigo-400 focus:outline-none transition-colors">
                         <i id="loginPassIcon" class="fa-solid fa-eye-slash"></i>
                     </button>
                  </div>
                  
-                 <div class="flex items-center justify-between mt-4">
+                 <div class="login-meta-row flex items-center justify-between mt-4">
                     <label class="inline-flex items-center gap-2 cursor-pointer select-none group">
                        <input type="checkbox" id="rememberMe" class="w-4 h-4 rounded bg-slate-950/60 border border-slate-700/60 text-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:ring-offset-slate-900 transition-all cursor-pointer accent-indigo-500">
                        <span class="text-xs text-slate-400 group-hover:text-slate-300 font-medium transition-colors">Ingatkan Saya</span>
                     </label>
-                    <button type="button" onclick="openLupaPassword()" class="px-3.5 py-1.5 rounded-xl text-[11px] font-bold text-purple-300 bg-purple-500/10 border border-purple-500/20 hover:bg-purple-500/20 hover:border-purple-500/40 hover:text-purple-100 backdrop-blur-sm transition-all duration-300 shadow-[0_4px_15px_rgba(168,85,247,0.15)] flex items-center gap-2 outline-none">
+                    <button type="button" onclick="openLupaPassword()" class="login-forgot-btn px-3.5 py-1.5 rounded-xl text-[11px] font-bold text-purple-300 bg-purple-500/10 border border-purple-500/20 hover:bg-purple-500/20 hover:border-purple-500/40 hover:text-purple-100 backdrop-blur-sm transition-all duration-300 shadow-[0_4px_15px_rgba(168,85,247,0.15)] flex items-center gap-2 outline-none">
                         <i class="fa-solid fa-unlock-keyhole text-[10px]"></i> Lupa password?
                     </button>
                  </div>
               </div>
-              <div class="pt-4">
-                 <button type="submit" id="btnLoginSubmit" class="w-full py-4 rounded-xl text-xs font-bold text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 hover:border-indigo-500/40 hover:text-indigo-100 backdrop-blur-sm transition-all duration-300 shadow-[0_4px_15px_rgba(99,102,241,0.15)] uppercase flex items-center justify-center gap-3 tracking-widest group">
+              <div class="login-submit-wrap pt-4">
+                 <button type="submit" id="btnLoginSubmit" class="login-submit-btn w-full py-4 rounded-xl text-xs font-bold text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 hover:border-indigo-500/40 hover:text-indigo-100 backdrop-blur-sm transition-all duration-300 shadow-[0_4px_15px_rgba(99,102,241,0.15)] uppercase flex items-center justify-center gap-3 tracking-widest group">
                     Masuk Aplikasi <i class="fa-solid fa-arrow-right-to-bracket transition-transform duration-300 group-hover:translate-x-1"></i>
                  </button>
               </div>
