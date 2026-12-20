@@ -43,8 +43,10 @@
     </div>
 </div>
 
-<!-- 2. BOTTOM NAVIGATION BAR (Floating Pill Dock 4 Tombol) -->
-<div id="mobile-bottom-nav" class="hidden lg:hidden fixed z-[9999] glass border border-slate-800/60 bg-slate-900/95 backdrop-blur-xl flex items-center justify-around px-2">
+<!-- 2. BOTTOM NAVIGATION BAR (Docked Glass Bar + Sliding Top Glow & Spring Lift 4 Tombol) -->
+<div id="mobile-bottom-nav" class="hidden lg:hidden fixed z-[9999] glass border-t border-slate-800/60 bg-slate-900/95 backdrop-blur-xl flex items-center justify-around">
+    <!-- Sliding Top Glow Indicator & Radial Spotlight -->
+    <div id="mob-nav-slider" class="mob-nav-slider" aria-hidden="true"></div>
     
     <!-- Tombol 1: Dashboard -->
     <button onclick="switchMobileMenu('dashboard')" id="mob-nav-dashboard" class="mobile-nav-btn is-active relative flex flex-col items-center justify-center flex-1 h-full text-indigo-400 group transition-colors">

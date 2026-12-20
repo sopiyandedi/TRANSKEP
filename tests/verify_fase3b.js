@@ -7224,7 +7224,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       mobileCss222.includes('@media (max-width: 767px)') &&
       mobileCss222.includes('#login-section .login-brand-logo') &&
       mobileCss222.includes('#rememberMe:checked') &&
-      mobileCss222.includes('border-radius: 9999px !important') &&
+      mobileCss222.includes('#mob-nav-slider') &&
       mobileCss222.includes('.mob-nav-icon-wrap') &&
       mobileCss222.includes('.tk-mob-compact') &&
       mobileCss222.includes('.tk-mob-kpi-card'),
@@ -7242,7 +7242,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       dashHtml223.includes('mobileStatHadir') &&
       dashHtml223.includes('mobileStatAlert') &&
       dashHtml223.includes('md:hidden flex flex-col gap-1.5') &&
-      dashHtml223.includes('h-[250px]') &&
+      !dashHtml223.includes('h-[250px]') &&
       dashHtml223.includes('h-[350px]'),
       'view_dashboard.html Tahap 227 wajib memiliki strip KPI 4 kolom, warning 2-baris mobile, dan tinggi grafik proporsional'
     );
@@ -7342,6 +7342,27 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'css/mobile.css Tahap 230 wajib menerapkan skala fluida clamp() pada brand logo, judul & subjudul login mobile'
     );
     console.log('[PASS] Tahap 230 Proporsi Fluida Brand Login Mobile (< 768px) verified.');
+
+    // =========================================================================
+    // TAHAP 231: GRAFIK SEJAJAR 350PX, KPI KHUSUS ADMIN & DOCKED SLIDING GLOW BAR
+    // =========================================================================
+    assert.ok(
+      dashHtml223.includes('v-if="isAdmin" v-show="currentUser" class="md:hidden grid grid-cols-4 gap-2"') &&
+      dashHtml223.includes('id="chartCarousel" class="flex items-stretch') &&
+      (dashHtml223.match(/h-\[350px\] sm:h-\[420px\] lg:h-\[460px\]/g) || []).length === 4 &&
+      !dashHtml223.includes('h-[250px]'),
+      'view_dashboard.html Tahap 231 wajib membatasi strip KPI khusus isAdmin dan menyamakan tinggi 4 kartu grafik h-[350px]'
+    );
+    const sidebarJs231 = fs.readFileSync('core/sidebar.js', 'utf8');
+    assert.ok(
+      mobileNav222.includes('id="mob-nav-slider"') &&
+      sidebarJs231.includes("getElementById('mob-nav-slider')") &&
+      mobileCss222.includes('#mob-nav-slider::before') &&
+      mobileCss222.includes('@keyframes mobNavSpringLift') &&
+      mobileCss222.includes('border-radius: 0 !important'),
+      'Bottom bar mobile Tahap 231 wajib memakai Docked Glass Bar dengan Sliding Top Glow (#mob-nav-slider) & Spring Lift'
+    );
+    console.log('[PASS] Tahap 231 Grafik Sejajar, Strip KPI Khusus Admin & Docked Sliding Glow Bottom Bar verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

@@ -122,11 +122,26 @@ function switchMobileMenu(menuId) {
   updateMobileNavIndicator(menuId);
 }
 
-// 5. Fungsi Sinkronisasi Indikator Aktif Tombol Mobile Bottom Nav
+// 5. Fungsi Sinkronisasi Indikator Aktif & Sliding Top Glow Mobile Bottom Nav (Tahap 231)
 function updateMobileNavIndicator(menuId) {
-  const navBtns = document.querySelectorAll('.mobile-nav-btn');
+  const normalized = String(menuId || 'dashboard').toLowerCase().trim();
+  let activeSlotId = 'mob-nav-lainnya';
+  let activeIdx = 3;
+
+  if (normalized === 'dashboard') {
+    activeSlotId = 'mob-nav-dashboard';
+    activeIdx = 0;
+  } else if (normalized === 'permohonan' || normalized === 'persetujuan' || normalized === 'rekapitulasi') {
+    activeSlotId = 'mob-nav-permohonan';
+    activeIdx = 1;
+  } else if (normalized === 'pkp') {
+    activeSlotId = 'mob-nav-pkp';
+    activeIdx = 2;
+  }
+
+  const navBtns = document.querySelectorAll('#mobile-bottom-nav .mobile-nav-btn, #mob-nav-lainnya');
   navBtns.forEach(btn => {
-    const isTarget = btn.id === ('mob-nav-' + menuId);
+    const isTarget = btn.id === activeSlotId;
     const indicator = btn.querySelector('div');
     if (isTarget) {
       btn.classList.add('is-active', 'text-indigo-400');
@@ -144,5 +159,10 @@ function updateMobileNavIndicator(menuId) {
       }
     }
   });
+
+  const slider = document.getElementById('mob-nav-slider');
+  if (slider) {
+    slider.style.transform = 'translateX(' + (activeIdx * 100) + '%)';
+  }
 }
 
