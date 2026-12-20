@@ -1,5 +1,5 @@
 /* =========================================================
-   MOBILE CSS: PERBAIKAN Z-INDEX SIDEBAR & OVERLAY
+   MOBILE CSS: DUAL-THEME SHELL, Z-INDEX SIDEBAR & OVERLAY
    ========================================================= */
 
 @media (max-width: 1023px) {
@@ -9,7 +9,7 @@
         display: none !important; 
     }
 
-    /* 2. Top Bar dan Bottom Nav */
+    /* 2. Top Bar dan Bottom Nav (Dual-Theme via --tk-* tokens) */
     html.app-authenticated #mobile-top-bar {
         display: flex !important;
         position: fixed !important;
@@ -18,6 +18,55 @@
         right: 0 !important;
         height: 4rem !important; /* 64px */
         z-index: 900 !important; /* Nilai di bawah overlay sidebar */
+        background: var(--tk-surface-bar) !important;
+        border-bottom: 1px solid var(--tk-border) !important;
+        box-shadow: var(--tk-shadow-bar) !important;
+        backdrop-filter: blur(20px) saturate(160%) !important;
+        -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+    }
+
+    #mobile-user-name {
+        color: var(--tk-text-primary) !important;
+    }
+
+    #mobile-user-role {
+        color: var(--tk-accent-text) !important;
+    }
+
+    body.light-mode #btn-audit-log-mobile {
+        background-color: var(--tk-sky-bg) !important;
+        border-color: var(--tk-sky-border) !important;
+        color: var(--tk-sky-text) !important;
+    }
+    body.light-mode #btn-audit-log-mobile i {
+        color: var(--tk-sky-text) !important;
+    }
+
+    body.light-mode #btn-theme-mobile {
+        background-color: var(--tk-accent-soft) !important;
+        border-color: rgba(79, 70, 229, 0.28) !important;
+        color: var(--tk-accent-text) !important;
+    }
+    body.light-mode #btn-theme-mobile i {
+        color: var(--tk-accent-text) !important;
+    }
+
+    body.light-mode #mobile-top-bar button[onclick="openChangePasswordModal()"] {
+        background-color: var(--tk-purple-bg) !important;
+        border-color: var(--tk-purple-border) !important;
+        color: var(--tk-purple-text) !important;
+    }
+    body.light-mode #mobile-top-bar button[onclick="openChangePasswordModal()"] i {
+        color: var(--tk-purple-text) !important;
+    }
+
+    body.light-mode #mobile-top-bar button[onclick="handleLogout()"] {
+        background-color: var(--tk-rose-bg) !important;
+        border-color: var(--tk-rose-border) !important;
+        color: var(--tk-rose-text) !important;
+    }
+    body.light-mode #mobile-top-bar button[onclick="handleLogout()"] i {
+        color: var(--tk-rose-text) !important;
     }
 
     html.app-unauthenticated #mobile-top-bar {
@@ -34,6 +83,38 @@
         height: 68px !important;
         z-index: 99999 !important;
         transform: translateZ(0) !important;
+        background: var(--tk-surface-bar) !important;
+        border-top: 1px solid var(--tk-border) !important;
+        box-shadow: 0 -8px 28px -8px rgba(2, 6, 23, 0.35) !important;
+        backdrop-filter: blur(20px) saturate(160%) !important;
+        -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+    }
+
+    body.light-mode #mobile-bottom-nav {
+        box-shadow: 0 -6px 24px -8px rgba(15, 23, 42, 0.14) !important;
+    }
+
+    #mobile-bottom-nav .mobile-nav-btn,
+    #mobile-bottom-nav #mob-nav-lainnya {
+        color: var(--tk-text-muted) !important;
+    }
+    #mobile-bottom-nav .mobile-nav-btn i,
+    #mobile-bottom-nav .mobile-nav-btn span:not(#badge-permohonan-mob):not(#badge-pkp-mob),
+    #mobile-bottom-nav #mob-nav-lainnya i,
+    #mobile-bottom-nav #mob-nav-lainnya span {
+        color: inherit !important;
+    }
+    #mobile-bottom-nav .mobile-nav-btn.is-active,
+    #mobile-bottom-nav .mobile-nav-btn.text-indigo-400 {
+        color: var(--tk-accent-text) !important;
+    }
+    #mobile-bottom-nav .mobile-nav-btn.is-active > div,
+    #mobile-bottom-nav .mobile-nav-btn.text-indigo-400 > div {
+        background-color: var(--tk-accent) !important;
+    }
+    body.light-mode #badge-permohonan-mob,
+    body.light-mode #badge-pkp-mob {
+        border-color: #ffffff !important;
     }
 
     html.app-unauthenticated #mobile-bottom-nav {
@@ -71,10 +152,11 @@
     /* 4. Ruang Isi Konten Dashboard */
     #view-container {
         padding-top: 4.75rem !important;
-        padding-bottom: 5.5rem !important;
+        padding-bottom: 6rem !important;
         padding-left: 0.75rem !important;
         padding-right: 0.75rem !important;
         height: 100vh !important;
+        height: 100dvh !important;
         overflow-y: auto !important;
         -webkit-overflow-scrolling: touch !important;
         box-sizing: border-box !important;
@@ -108,6 +190,23 @@
     }
 }
 
+/* Ergonomi Modal & Input Layar HP Kecil */
+@media (max-width: 767px) {
+    div[id^="modal"] > div,
+    div[id*="Modal"] > div {
+        padding: 1rem !important;
+        border-radius: 1.25rem !important;
+    }
+    div[id^="modal"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+    div[id^="modal"] select,
+    div[id^="modal"] textarea,
+    div[id*="Modal"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+    div[id*="Modal"] select,
+    div[id*="Modal"] textarea {
+        font-size: 14px;
+    }
+}
+
 /* Penanganan Safe Area iPhone/Android Berponi */
 @supports (padding-bottom: env(safe-area-inset-bottom)) {
     #mobile-bottom-nav {
@@ -115,7 +214,7 @@
         height: calc(68px + env(safe-area-inset-bottom)) !important;
     }
     #view-container {
-        padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)) !important;
+        padding-bottom: calc(6rem + env(safe-area-inset-bottom)) !important;
     }
 }
 

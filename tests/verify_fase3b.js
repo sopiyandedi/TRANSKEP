@@ -7017,6 +7017,174 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       `index.html wajib memuat css/sk_builder.css?v=${mTopVer[1]} agar browser tidak memakai CSS cache lama`
     );
     console.log('[PASS] Tahap 220 Comprehensive Light Mode Overhaul (Stempel, TTD, SK Studio, SOP & Global) verified.');
+
+    // =========================================================================
+    // TAHAP 222: DUAL-THEME TOKENS (--tk-*), MOBILE SHELL & PERMOHONAN MOBILE UX
+    // =========================================================================
+    const rootBlockMatch222 = stylesheet220.match(/:root\s*\{([\s\S]*?)\}/);
+    const lightBlockMatch222 = stylesheet220.match(/body\.light-mode\s*\{([\s\S]*?--tk-scrollbar-thumb-hover[\s\S]*?)\}/);
+    assert.ok(rootBlockMatch222 && lightBlockMatch222, 'css/stylesheet.css wajib mendefinisikan blok :root dan body.light-mode untuk token --tk-*');
+    const extractTkTokens222 = (block) => new Set(Array.from(block.matchAll(/(--tk-[a-z0-9-]+)\s*:/g)).map(m => m[1]));
+    const rootTokens222 = extractTkTokens222(rootBlockMatch222[1]);
+    const lightTokens222 = extractTkTokens222(lightBlockMatch222[1]);
+    assert.ok(rootTokens222.size >= 20, `Jumlah token --tk-* di :root minimal 20 (ditemukan ${rootTokens222.size})`);
+    for (const tok of rootTokens222) {
+      assert.ok(lightTokens222.has(tok), `Token ${tok} ada di :root (Dark) tetapi belum ada di body.light-mode (Light)`);
+    }
+    for (const tok of lightTokens222) {
+      assert.ok(rootTokens222.has(tok), `Token ${tok} ada di body.light-mode (Light) tetapi belum ada di :root (Dark)`);
+    }
+    for (const coreTok of ['--tk-surface', '--tk-surface-bar', '--tk-border', '--tk-text-primary', '--tk-accent-text', '--tk-scrollbar-thumb']) {
+      assert.ok(rootTokens222.has(coreTok), `Token inti ${coreTok} wajib ada di :root & body.light-mode`);
+    }
+
+    const customCss222 = fs.readFileSync('css/custom.css', 'utf8');
+    assert.ok(customCss222.includes('var(--tk-scrollbar-thumb'), 'css/custom.css wajib memakai var(--tk-scrollbar-thumb)');
+    assert.ok(!customCss222.includes('background: #cbd5e1;'), 'css/custom.css dilarang meng-hardcode scrollbar putih #cbd5e1');
+
+    const mobileCss222 = fs.readFileSync('css/mobile.css', 'utf8');
+    const mobileNav222 = fs.readFileSync('core/view_mobile_nav.html', 'utf8');
+    assert.ok(mobileCss222.includes('var(--tk-surface-bar)') && mobileCss222.includes('var(--tk-accent-text)'),
+      'css/mobile.css wajib menggunakan token --tk-surface-bar dan --tk-accent-text');
+    assert.ok(mobileNav222.includes('id="badge-permohonan-mob"') && mobileNav222.includes('id="btn-audit-log-mobile"') && mobileNav222.includes('userAvatar'),
+      'core/view_mobile_nav.html wajib memiliki #badge-permohonan-mob dan menjaga #btn-audit-log-mobile serta userAvatar');
+
+    const viewPerm222 = fs.readFileSync('modules/permohonan/view_permohonan.html', 'utf8');
+    const cutiJs222 = fs.readFileSync('modules/permohonan/cuti.js', 'utf8');
+    assert.ok(
+      viewPerm222.includes('md:hidden space-y-3') &&
+      viewPerm222.includes('md:hidden no-print space-y-3') &&
+      viewPerm222.includes('togglePengajuanLain()') &&
+      viewPerm222.includes("openPengajuanLainItem('IP')") &&
+      !viewPerm222.includes('group-hover:opacity-100') &&
+      cutiJs222.includes('togglePengajuanLain()') &&
+      cutiJs222.includes('badge-permohonan-mob'),
+      'Permohonan Mobile UX Fase 1 wajib memakai mobile cards, klik-toggle Pengajuan Lain, dan sinkronisasi #badge-permohonan-mob'
+    );
+    for (const reqId of ['btn-tab-riwayat', 'btn-tab-verifikasi', 'btn-tab-rekapitulasi', 'badge-verifikasi', 'printArea']) {
+      assert.ok(viewPerm222.includes(`id="${reqId}"`), `ID wajib ${reqId} harus tetap ada di view_permohonan.html`);
+    }
+    console.log('[PASS] Tahap 222 Dual-Theme Tokens (--tk-*), Mobile Shell & Permohonan Mobile UI/UX Fase 1 verified.');
+
+    // =========================================================================
+    // TAHAP 223: MOBILE UI/UX FASE 2 (DASHBOARD, PKP/PCK & E-KINERJA)
+    // =========================================================================
+    const dashHtml223 = fs.readFileSync('modules/dashboard/view_dashboard.html', 'utf8');
+    for (const tok of ['tk-mobile-popover', 'grid-cols-3', 'h-[350px]', ':disabled="isSubmittingTmt"']) {
+      assert.ok(dashHtml223.includes(tok), `view_dashboard.html wajib memuat ${tok}`);
+    }
+    for (const cid of ['genderChartAdmin', 'golonganChart', 'jabatanChart', 'usiaChart']) {
+      assert.strictEqual((dashHtml223.match(new RegExp(`id="${cid}"`, 'g')) || []).length, 1, `Canvas ID ${cid} wajib unik dan tunggal`);
+    }
+
+    const pkpHtml223 = fs.readFileSync('modules/pkp/view_pkp.html', 'utf8');
+    assert.ok(pkpHtml223.includes('tk-tab-track') && pkpHtml223.includes('no-scrollbar'),
+      'view_pkp.html wajib memakai .tk-tab-track dan .no-scrollbar');
+    const pkpMobBlocks223 = (pkpHtml223.match(/class="md:hidden p-3 space-y-/g) || []).length;
+    assert.ok(pkpMobBlocks223 >= 8, `view_pkp.html wajib memiliki minimal 8 blok mobile card/editor (ditemukan ${pkpMobBlocks223})`);
+    assert.ok(pkpHtml223.includes(':readonly="isReadOnlyPK || isVerifikasiPK"') && pkpHtml223.includes(':disabled="isLockingRekap"'),
+      'view_pkp.html wajib menjaga guard readonly verifikasi & anti double-submit kunci rekap');
+    for (const pid of ['tablePKItems', 'tablePCKItems', 'filterTahunPCK', 'filterBulanPCK']) {
+      assert.strictEqual((pkpHtml223.match(new RegExp(`id="${pid}"`, 'g')) || []).length, 1, `PKP ID ${pid} wajib unik dan tunggal`);
+    }
+
+    const knjHtml223 = fs.readFileSync('modules/kinerja/view_kinerja.html', 'utf8');
+    assert.ok(
+      knjHtml223.includes('md:hidden space-y-3') &&
+      knjHtml223.includes('grid-cols-1 sm:grid-cols-2') &&
+      knjHtml223.includes('openSecureFile(k.file_pengesahan'),
+      'view_kinerja.html wajib memiliki mobile card list, modal grid responsif, dan routing openSecureFile'
+    );
+    assert.strictEqual((knjHtml223.match(/id="knjPejabatContainer"/g) || []).length, 1, 'knjPejabatContainer wajib unik dan tunggal');
+    for (const rawKnj of [':href="k.file_pengesahan"', ':href="k.file_penilaian"', ':href="k.file_evaluasi"']) {
+      assert.ok(!knjHtml223.includes(rawKnj), `view_kinerja.html dilarang memiliki raw binding ${rawKnj}`);
+    }
+    console.log('[PASS] Tahap 223 Mobile UI/UX Fase 2 (Dashboard, PKP/PCK & E-Kinerja) + Dual-Theme Parity verified.');
+
+    // =========================================================================
+    // TAHAP 224: MOBILE UI/UX FASE 3A (E-OFFICE, JADWAL APEL & PEGAWAI)
+    // =========================================================================
+    assert.ok(stylesheet220.includes('.tk-card-flat'), 'css/stylesheet.css wajib memiliki primitif zero-blur .tk-card-flat');
+
+    const eoHtml224 = fs.readFileSync('modules/eoffice/view_eoffice.html', 'utf8');
+    assert.ok(
+      eoHtml224.includes('md:hidden p-3 space-y-3') &&
+      eoHtml224.includes('tk-card-flat') &&
+      eoHtml224.includes('grid-cols-2') &&
+      !eoHtml224.includes('backdrop-blur') &&
+      !/class="[^"]*(?:^|\s)glass(?:\s|")/.test(eoHtml224) &&
+      !eoHtml224.includes(':href="item.fileDocUrl"'),
+      'view_eoffice.html Fase 3A wajib memakai mobile cards zero-blur (.tk-card-flat) tanpa backdrop-blur/.glass dan tanpa raw :href'
+    );
+
+    const apelHtml224 = fs.readFileSync('modules/eoffice/view_apel.html', 'utf8');
+    assert.ok(
+      apelHtml224.includes('md:hidden space-y-3') &&
+      apelHtml224.includes('tk-card-flat') &&
+      apelHtml224.includes('no-scrollbar') &&
+      apelHtml224.includes('id="modalJadwalApel"') &&
+      !apelHtml224.includes('backdrop-blur'),
+      'view_apel.html Fase 3A wajib memakai mobile card editor zero-blur (.tk-card-flat) tanpa backdrop-blur'
+    );
+
+    const pegHtml224 = fs.readFileSync('modules/pegawai/view_pegawai.html', 'utf8');
+    const pegExpCount224 = (pegHtml224.match(/expandedPegawai\.includes\(u\.nip\)/g) || []).length;
+    assert.ok(
+      pegHtml224.includes('md:hidden space-y-3') &&
+      pegHtml224.includes('grid-cols-4 sm:flex') &&
+      pegHtml224.includes('h-auto md:h-[580px]') &&
+      pegExpCount224 >= 2,
+      `view_pegawai.html Fase 3A wajib memiliki mobile card list, grid utilitas 4 kolom, anti double-scroll, dan panel detail (found ${pegExpCount224})`
+    );
+    console.log('[PASS] Tahap 224 Mobile UI/UX Fase 3A (E-Office, Jadwal Apel & Direktori Pegawai) + Zero-Blur & Dual-Theme Parity verified.');
+
+    // =========================================================================
+    // TAHAP 225: MOBILE UI/UX FASE 3B FINAL (SK, SOP, JOBDES, REFERENSI, AKTIVITAS, LOGIN & GLOBAL MODALS)
+    // =========================================================================
+    const skHtml225 = fs.readFileSync('modules/sk/view_sk.html', 'utf8');
+    assert.ok(
+      skHtml225.includes('tk-tab-track') &&
+      skHtml225.includes('no-scrollbar') &&
+      (skHtml225.match(/class="md:hidden space-y-3"/g) || []).length >= 2 &&
+      (skHtml225.match(/expandedSkRows\.includes\(sk\.id\)/g) || []).length >= 2,
+      'view_sk.html Fase 3B wajib memiliki tab track, no-scrollbar, 2 mobile card list, dan detail tim expandable'
+    );
+
+    const sopHtml225 = fs.readFileSync('modules/sop/view_sop.html', 'utf8');
+    assert.ok(
+      sopHtml225.includes('tk-tab-track') &&
+      sopHtml225.includes('no-scrollbar') &&
+      (sopHtml225.match(/class="md:hidden space-y-3"/g) || []).length >= 2 &&
+      (sopHtml225.match(/expandedSopRows\.includes\(sop\.id\)/g) || []).length >= 2,
+      'view_sop.html Fase 3B wajib memiliki tab track, no-scrollbar, 2 mobile card list, dan detail pelaksana expandable'
+    );
+
+    const jdHtml225 = fs.readFileSync('modules/jobdes/view_jobdes.html', 'utf8');
+    assert.ok(jdHtml225.includes('w-24 sm:w-32') && jdHtml225.includes('tk-card-subtle'),
+      'view_jobdes.html Fase 3B wajib memakai label responsif dan primitif .tk-card-subtle');
+
+    const refHtml225 = fs.readFileSync('modules/referensi/view_referensi.html', 'utf8');
+    assert.ok(refHtml225.includes('h-[90dvh] md:h-[90vh]'),
+      'view_referensi.html Fase 3B wajib memakai tinggi modal dvh responsif');
+
+    const aktHtml225 = fs.readFileSync('modules/aktivitas/view_aktivitas.html', 'utf8');
+    assert.ok(
+      (aktHtml225.match(/class="md:hidden p-3 space-y-2\.5"/g) || []).length >= 2 &&
+      aktHtml225.includes('id="vue-modal-aktivitas"') &&
+      aktHtml225.includes('id="modalAktivitasOverlay"') &&
+      aktHtml225.includes('Export Excel'),
+      'view_aktivitas.html Fase 3B wajib memiliki 2 mobile card list (Aktivitas & Insiden) dan menjaga ID/Export'
+    );
+
+    const loginHtml225 = fs.readFileSync('core/view_login.html', 'utf8');
+    const globalModalHtml225 = fs.readFileSync('core/view_global_modals.html', 'utf8');
+    assert.ok(
+      loginHtml225.includes('min-h-[100dvh]') &&
+      globalModalHtml225.includes('max-h-[92dvh] overflow-y-auto') &&
+      globalModalHtml225.includes(':disabled="isSubmittingPass"'),
+      'view_login.html & view_global_modals.html Fase 3B wajib memakai viewport dvh responsif dan menjaga anti double-submit'
+    );
+    console.log('[PASS] Tahap 225 Mobile UI/UX Fase 3B Final (SK, SOP, Jobdes, Referensi, Aktivitas, Login & Global Modals) verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;

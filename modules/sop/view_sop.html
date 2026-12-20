@@ -6,21 +6,21 @@
   <div id="vue-sop-app" class="space-y-6 w-full h-full" v-cloak>
     
     <!-- Header SOP Filter -->
-    <div class="glass border border-slate-900 rounded-3xl p-5 no-print relative z-10 flex flex-col xl:flex-row justify-between items-center gap-4">
-       <div class="w-full xl:w-auto overflow-x-auto custom-scrollbar pb-1 xl:pb-0">
-         <div class="flex gap-2 p-1.5 bg-slate-950/50 rounded-xl border border-slate-800/80 min-w-max">
-            <button @click="currentSopFilter = 'Semua SOP'" :class="currentSopFilter === 'Semua SOP' ? 'px-4 py-2 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow-md' : 'px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'">Semua SOP</button>
-            <button @click="currentSopFilter = 'PJ. Manajemen'" :class="currentSopFilter === 'PJ. Manajemen' ? 'px-4 py-2 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow-md' : 'px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'">PJ. Manajemen</button>
-            <button @click="currentSopFilter = 'PJ. Kepaniteraan'" :class="currentSopFilter === 'PJ. Kepaniteraan' ? 'px-4 py-2 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow-md' : 'px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'">PJ. Kepaniteraan</button>
-            <button @click="currentSopFilter = 'PJ. Kesekretariatan'" :class="currentSopFilter === 'PJ. Kesekretariatan' ? 'px-4 py-2 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow-md' : 'px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'">PJ. Kesekretariatan</button>
+    <div class="glass border border-slate-900 rounded-2xl md:rounded-3xl p-3.5 md:p-5 no-print relative z-10 flex flex-col xl:flex-row justify-between items-center gap-3 md:gap-4">
+       <div class="w-full xl:w-auto overflow-x-auto no-scrollbar pb-0.5 xl:pb-0">
+         <div class="tk-tab-track flex gap-1.5 md:gap-2 p-1.5 rounded-xl min-w-max">
+            <button @click="currentSopFilter = 'Semua SOP'" :class="currentSopFilter === 'Semua SOP' ? 'tk-tab-pill px-3.5 md:px-4 py-2 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow-md' : 'tk-tab-pill px-3.5 md:px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'">Semua SOP</button>
+            <button @click="currentSopFilter = 'PJ. Manajemen'" :class="currentSopFilter === 'PJ. Manajemen' ? 'tk-tab-pill px-3.5 md:px-4 py-2 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow-md' : 'tk-tab-pill px-3.5 md:px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'">PJ. Manajemen</button>
+            <button @click="currentSopFilter = 'PJ. Kepaniteraan'" :class="currentSopFilter === 'PJ. Kepaniteraan' ? 'tk-tab-pill px-3.5 md:px-4 py-2 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow-md' : 'tk-tab-pill px-3.5 md:px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'">PJ. Kepaniteraan</button>
+            <button @click="currentSopFilter = 'PJ. Kesekretariatan'" :class="currentSopFilter === 'PJ. Kesekretariatan' ? 'tk-tab-pill px-3.5 md:px-4 py-2 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow-md' : 'tk-tab-pill px-3.5 md:px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'">PJ. Kesekretariatan</button>
             <div class="w-px h-6 bg-slate-800 mx-1 self-center"></div>
-            <button @click="currentSopFilter = 'Rekap per Pegawai'" :class="currentSopFilter === 'Rekap per Pegawai' ? 'px-4 py-2 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow-md flex items-center gap-2' : 'px-4 py-2 rounded-lg text-xs font-bold transition-all text-indigo-300 hover:text-indigo-200 hover:bg-indigo-500/20 border border-transparent hover:border-indigo-500/30 flex items-center gap-2'">
+            <button @click="currentSopFilter = 'Rekap per Pegawai'" :class="currentSopFilter === 'Rekap per Pegawai' ? 'tk-tab-pill px-3.5 md:px-4 py-2 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow-md flex items-center gap-2' : 'tk-tab-pill px-3.5 md:px-4 py-2 rounded-lg text-xs font-bold transition-all text-indigo-300 hover:text-indigo-200 hover:bg-indigo-500/20 border border-transparent hover:border-indigo-500/30 flex items-center gap-2'">
                <i class="fa-solid fa-users-viewfinder"></i> Rekap per Pegawai
             </button>
          </div>
        </div>
        
-       <div class="w-full xl:w-auto flex flex-col sm:flex-row gap-2.5 shrink-0">
+       <div class="w-full xl:w-auto grid grid-cols-2 sm:flex gap-2 sm:gap-2.5 shrink-0">
            <button v-if="(isAdminOrOperator || canManageSop) && currentSopFilter !== 'Rekap per Pegawai'" @click="openSopDriveFolder" :disabled="isOpeningDriveSop" class="w-full sm:w-auto px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-emerald-400 border border-emerald-500/30 hover:border-emerald-500/60 font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-xs uppercase tracking-wider disabled:opacity-50" title="Buka Folder Arsip TRANSKEP SOP di Google Drive">
               <i v-if="isOpeningDriveSop" class="fa-solid fa-circle-notch fa-spin"></i>
               <i v-else class="fa-brands fa-google-drive"></i>
@@ -33,23 +33,23 @@
     </div>
   
     <!-- Main Container -->
-    <div class="glass border border-slate-900 rounded-3xl p-6 flex flex-col min-h-[580px]">
-        <div class="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 mb-4">
+    <div class="glass border border-slate-900 rounded-2xl md:rounded-3xl p-3.5 md:p-6 flex flex-col min-h-0 md:min-h-[580px]">
+        <div class="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3 md:gap-4 mb-4">
             <div>
-               <h3 class="text-lg font-bold text-slate-200"><i class="fa-solid fa-book-bookmark text-indigo-400 mr-2"></i> Pusat Manajemen Dokumen SOP</h3>
-               <p class="text-slate-500 text-xs mt-1">Daftar Dokumen Standar Operasional Prosedur Pengadilan Agama Indramayu.</p>
+               <h3 class="text-base md:text-lg font-bold tk-text-primary"><i class="fa-solid fa-book-bookmark text-indigo-400 mr-2"></i> Pusat Manajemen Dokumen SOP</h3>
+               <p class="tk-text-muted text-xs mt-1">Daftar Dokumen Standar Operasional Prosedur Pengadilan Agama Indramayu.</p>
             </div>
             
             <div class="relative w-full xl:w-72 shrink-0">
                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500">
                  <i class="fa-solid fa-magnifying-glass text-xs"></i>
                </span>
-               <input type="text" v-model="sopSearchQuery" placeholder="Cari SOP atau Nama Pegawai..." class="w-full pl-9 pr-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-150">
+               <input type="text" v-model="sopSearchQuery" placeholder="Cari SOP atau Nama Pegawai..." class="w-full min-h-[40px] pl-9 pr-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-150">
             </div>
         </div>
   
-        <!-- Container: Table List -->
-        <div v-show="currentSopFilter !== 'Rekap per Pegawai'" class="flex-1 overflow-auto border border-slate-900 rounded-2xl bg-slate-950/40">
+        <!-- Container: Table List (Desktop) -->
+        <div v-show="currentSopFilter !== 'Rekap per Pegawai'" class="hidden md:block flex-1 overflow-auto border border-slate-900 rounded-2xl bg-slate-950/40">
            <table class="w-full text-left text-xs border-collapse">
               <thead>
                  <tr class="border-b border-slate-900 bg-slate-900 text-slate-400 font-semibold sticky top-0 z-10 whitespace-nowrap">
@@ -132,9 +132,64 @@
               </tbody>
            </table>
         </div>
+
+        <!-- Container: Card List SOP (Mobile) -->
+        <div v-show="currentSopFilter !== 'Rekap per Pegawai'" class="md:hidden space-y-3">
+          <div v-if="filteredSopList.length === 0" class="tk-card rounded-2xl p-6 text-center text-xs tk-text-muted italic">
+            Belum ada dokumen SOP untuk kategori ini.
+          </div>
+          <div v-for="(sop, idx) in filteredSopList" :key="'mob-sop-' + sop.id" :data-id="sop.id" class="tk-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-start gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-mono tk-text-muted mt-0.5">#{{ idx + 1 }}</span>
+                  <span class="font-bold text-sm tk-text-primary leading-snug break-words">{{ sop.judul_sop }}</span>
+                  <span v-if="sop.is_firebase" class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0"><i class="fa-solid fa-fire"></i></span>
+                </div>
+              </div>
+              <span class="shrink-0 inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold border tracking-wider" :class="getPjColorClass(sop.kategori_pj)">{{ sop.kategori_pj }}</span>
+            </div>
+
+            <div class="tk-card-subtle rounded-xl p-2.5 text-xs space-y-1">
+              <div class="font-mono font-semibold tk-text-secondary break-all">{{ sop.nomor_sop }}</div>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] tk-text-muted">
+                <span>Buat: {{ formatTglSop(sop.tanggal_pembuatan) }}</span>
+                <span>Efektif: {{ formatTglSop(sop.tanggal_efektif) }}</span>
+                <span><i class="fa-solid fa-users mr-1"></i>{{ getSopPelaksanaCount(sop) }} Entitas</span>
+              </div>
+            </div>
+
+            <div class="pt-1 space-y-2">
+              <div class="grid grid-cols-2 gap-2">
+                <button @click="openFlipbookPdf(sop.link_drive, sop.judul_sop)" class="min-h-[38px] px-3 py-2 rounded-xl bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 text-xs font-bold flex items-center justify-center gap-1.5"><i class="fa-solid fa-book-open-reader"></i> Baca Dokumen</button>
+                <button @click="toggleSopDetail(sop.id)" class="min-h-[38px] px-3 py-2 tk-btn-secondary rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+                  <i class="fa-solid fa-chevron-down text-[10px] transition-transform" :class="{'rotate-180': expandedSopRows.includes(sop.id)}"></i> Pelaksana
+                </button>
+              </div>
+              <div v-if="isAdminOrOperator || canManageSop" class="grid grid-cols-3 gap-2">
+                <button @click="openWaSopBlast(sop.id)" class="min-h-[36px] rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 flex items-center justify-center" title="WA SOP"><i class="fa-brands fa-whatsapp text-sm"></i></button>
+                <button @click="openModalSop('edit', sop.id)" class="min-h-[36px] rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/25 flex items-center justify-center" title="Edit SOP"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
+                <button @click="deleteSopConfirm(sop.id)" class="min-h-[36px] rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/25 flex items-center justify-center" title="Hapus SOP"><i class="fa-solid fa-trash text-xs"></i></button>
+              </div>
+            </div>
+
+            <div v-show="expandedSopRows.includes(sop.id)" class="tk-card-subtle rounded-xl p-3 space-y-2">
+              <div v-if="getParsedPelaksana(sop).length === 0" class="text-xs tk-text-muted italic">Belum ada pelaksana yang terdaftar.</div>
+              <div v-else class="flex flex-wrap gap-2">
+                <div v-for="p in getParsedPelaksana(sop)" :key="'mob-sopp-' + p.nip" class="flex items-center gap-2 bg-slate-950/40 border tk-divider px-2.5 py-1.5 rounded-lg text-xs">
+                  <i :class="isGroupMember(p.nip) ? 'fa-solid fa-users text-emerald-400' : 'fa-solid fa-user text-indigo-400'" class="text-[10px]"></i>
+                  <div class="min-w-0">
+                    <div class="font-semibold tk-text-primary leading-tight break-words">{{ getMemberNameDisplay(p.nip) }}</div>
+                    <div class="text-[9px] tk-text-muted">{{ isGroupMember(p.nip) ? getMemberJabatanDisplay(p.nip) : 'Peran: ' + (p.peran || '-') }}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
   
-        <!-- Container: Rekap per Pegawai (Tabel) -->
-        <div v-show="currentSopFilter === 'Rekap per Pegawai'" class="flex-1 overflow-auto border border-slate-900 rounded-2xl bg-slate-950/40">
+        <!-- Container: Rekap per Pegawai (Tabel Desktop) -->
+        <div v-show="currentSopFilter === 'Rekap per Pegawai'" class="hidden md:block flex-1 overflow-auto border border-slate-900 rounded-2xl bg-slate-950/40">
            <table class="w-full text-left text-xs border-collapse">
               <thead>
                  <tr class="border-b border-slate-900 bg-slate-900 text-slate-400 font-semibold sticky top-0 z-10 whitespace-nowrap">
@@ -208,16 +263,63 @@
               </tbody>
            </table>
         </div>
+
+        <!-- Container: Rekap per Pegawai (Mobile Cards) -->
+        <div v-show="currentSopFilter === 'Rekap per Pegawai'" class="md:hidden space-y-3">
+          <div v-if="filteredSopRekapData.length === 0" class="tk-card rounded-2xl p-6 text-center text-xs tk-text-muted italic">
+            Belum ada data keikutsertaan SOP yang terdaftar untuk Anda.
+          </div>
+          <div v-for="(item, idx) in filteredSopRekapData" :key="'mob-sopr-' + item.user.nip" class="tk-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-sm tk-text-primary leading-snug break-words"><span class="text-[10px] font-mono tk-text-muted mr-1">#{{ idx + 1 }}</span>{{ item.user.nama }}</div>
+                <div class="text-[11px] tk-text-muted mt-0.5 break-words font-mono">NIP: {{ item.user.nip }} | {{ item.user.jabatan }}</div>
+              </div>
+              <span class="shrink-0 inline-flex items-center px-2 py-1 rounded-lg text-[10px] font-bold border border-indigo-500/20 bg-indigo-500/10 text-indigo-300">{{ item.sopList.length }} SOP</span>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[10px] font-bold">
+                <span :class="item.textProgressColor">{{ item.readCount }} / {{ item.sopList.length }} DIBACA</span>
+                <span :class="item.textProgressColor">{{ item.progressPercent }}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full transition-all duration-500" :class="item.progressColor" :style="{ width: item.progressPercent + '%' }"></div>
+              </div>
+            </div>
+
+            <div class="flex gap-2">
+              <button @click="toggleSopRekapRow(item.user.nip)" class="flex-1 min-h-[38px] tk-btn-secondary rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-chevron-down text-[10px] transition-transform" :class="{'rotate-180': expandedSopRekapRows.includes(item.user.nip)}"></i> Rincian SOP
+              </button>
+              <button v-if="isAdminOrOperator" @click="openWaRekapSopBlast(item.user.nip)" class="min-h-[38px] px-4 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 flex items-center justify-center" title="Kirim Rekap WA">
+                <i class="fa-brands fa-whatsapp text-sm"></i>
+              </button>
+            </div>
+
+            <div v-show="expandedSopRekapRows.includes(item.user.nip)" class="space-y-2 pt-2 border-t tk-divider">
+              <div v-for="(sop, sIdx) in item.sopList" :key="'mob-soprl-' + sop.id" class="tk-card-subtle rounded-xl p-3 space-y-2 text-xs">
+                <div class="font-bold tk-text-primary leading-snug break-words">{{ sIdx + 1 }}. {{ sop.judul_sop }}</div>
+                <div class="text-[10px] tk-text-muted break-words">Peran: <span class="text-indigo-400 font-bold">{{ getPeranDetail(sop, item.user.nip) }}</span> • No: <span class="font-mono">{{ sop.nomor_sop }}</span></div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <span v-if="isSopAcknowledged(sop.id, item.user.nip)" class="text-[10px] text-emerald-400 font-semibold"><i class="fa-solid fa-check-double mr-1"></i>{{ getSopAckDate(sop.id, item.user.nip) }}</span>
+                  <span v-else class="text-[10px] text-rose-400 font-semibold"><i class="fa-solid fa-circle-exclamation mr-1"></i>Belum dibaca</span>
+                  <button @click="openFlipbookPdf(sop.link_drive, sop.judul_sop)" class="px-3 py-1.5 bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 rounded-lg text-[10px] font-bold flex items-center gap-1"><i class="fa-solid fa-book-open"></i> Baca</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
     </div>
   
     <!-- ===================================== -->
     <!-- MODAL DAFTAR/EDIT SOP -->
     <!-- ===================================== -->
     <transition enter-active-class="transition-opacity duration-300" enter-from-class="opacity-0" enter-to-class="opacity-100" leave-active-class="transition-opacity duration-200" leave-from-class="opacity-100" leave-to-class="opacity-0">
-      <div v-if="showModalSop" class="fixed inset-0 z-[999] flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-        <div class="glass border border-slate-800 bg-slate-900/95 rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col transform transition-transform duration-300 scale-100 overflow-hidden">
+      <div v-if="showModalSop" class="fixed inset-0 z-[999] flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-2.5 sm:p-4">
+        <div class="glass border border-slate-800 bg-slate-900/95 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-4xl max-h-[92dvh] sm:max-h-[90vh] flex flex-col transform transition-transform duration-300 scale-100 overflow-hidden">
            
-           <div class="flex items-center justify-between p-5 border-b border-slate-800 bg-slate-950/50 shrink-0">
+           <div class="flex items-center justify-between p-4 sm:p-5 border-b border-slate-800 bg-slate-950/50 shrink-0">
               <h3 class="text-lg font-black text-white flex items-center gap-3">
                  <div v-if="modalSopMode === 'add'" class="p-1.5 bg-indigo-500/20 text-indigo-400 rounded-lg"><i class="fa-solid fa-plus text-sm"></i></div>
                  <div v-else class="p-1.5 bg-amber-500/20 text-amber-400 rounded-lg"><i class="fa-solid fa-pen text-sm"></i></div>
@@ -228,7 +330,7 @@
               </button>
            </div>
   
-           <div class="p-6 overflow-y-auto no-scrollbar flex-1">
+           <div class="p-4 sm:p-6 overflow-y-auto no-scrollbar flex-1">
               <form id="formSopVue" @submit.prevent="saveSopSubmit" class="space-y-6">
                  
                  <div class="grid grid-cols-1 md:grid-cols-2 gap-5">

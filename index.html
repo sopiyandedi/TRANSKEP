@@ -80,11 +80,11 @@
     crossorigin="anonymous">
 
   <!-- Modular Stylesheets (100% Identik dengan TRANSKEP Asli) -->
-  <link rel="stylesheet" href="css/stylesheet.css?v=3.9.72">
-  <link rel="stylesheet" href="css/mobile.css?v=3.9.72">
-  <link rel="stylesheet" href="css/animations.css?v=3.9.72">
-  <link rel="stylesheet" href="css/custom.css?v=3.9.72">
-  <link rel="stylesheet" href="css/sk_builder.css?v=3.9.72">
+  <link rel="stylesheet" href="css/stylesheet.css?v=3.9.76">
+  <link rel="stylesheet" href="css/mobile.css?v=3.9.76">
+  <link rel="stylesheet" href="css/animations.css?v=3.9.76">
+  <link rel="stylesheet" href="css/custom.css?v=3.9.76">
+  <link rel="stylesheet" href="css/sk_builder.css?v=3.9.76">
 
   <!-- TRANSKEP: Instant Anti-FOUC Session Guard & Pre-Load Form Submit Protection -->
   <script>
@@ -169,7 +169,7 @@
 
   <!-- TRANSKEP: Auto-Bust PWA Cache & Stale Service Worker Guard -->
   <script>
-    window.APP_BUILD_VER = '3.9.72';
+    window.APP_BUILD_VER = '3.9.76';
     (async function () {
       const CURRENT_APP_BUILD = 'transkep-v' + window.APP_BUILD_VER;
       if (localStorage.getItem('transkep_active_build') !== CURRENT_APP_BUILD) {
@@ -570,7 +570,7 @@
       ];
 
       try {
-        const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.72';
+        const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.76';
         console.log('🔄 [TRANSKEP Loader] Memuat komponen tampilan views/ secara paralel...');
         const fetchedViews = await Promise.all(VIEW_SLOTS.map(async item => {
           const res = await fetch(item.file + '?v=' + APP_BUILD_VER, { cache: 'no-cache' });

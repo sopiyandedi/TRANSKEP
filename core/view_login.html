@@ -1,23 +1,23 @@
   <!-- ========================================== -->
   <!-- 1. HALAMAN LOGIN OTENTIK TRANSKEP -->
   <!-- ========================================== -->
-  <div id="login-section" class="w-full h-screen flex flex-col items-center justify-center p-4">
+  <div id="login-section" class="w-full min-h-[100dvh] flex flex-col items-center justify-center p-4 py-6 overflow-y-auto">
      <div class="w-full max-w-md relative">
         <div class="absolute -top-10 -left-10 w-48 h-48 bg-indigo-500/30 rounded-full blur-[80px] pointer-events-none"></div>
         <div class="absolute -bottom-10 -right-10 w-48 h-48 bg-purple-500/20 rounded-full blur-[80px] pointer-events-none"></div>
 
         <!-- Header & Logo Burung Hantu -->
-        <div class="mb-6 relative z-10 flex flex-row items-center justify-center gap-4">
-           <img src="img/logo.png" onerror="this.onerror=null; this.src='https://lh3.googleusercontent.com/d/1xbfVM1yO_o0sn5XV6fIsqFK2GIC6k95J=w400'" alt="Logo TRANSKEP" class="w-24 md:w-28 h-auto drop-shadow-[0_0_15px_rgba(99,102,241,0.3)] object-contain transition-all hover:scale-105 duration-300 shrink-0 cursor-pointer" onclick="toggleThemeMode()" title="Klik Logo untuk Beralih Mode Terang/Gelap">
+        <div class="mb-5 sm:mb-6 relative z-10 flex flex-row items-center justify-center gap-3 sm:gap-4">
+           <img src="img/logo.png" onerror="this.onerror=null; this.src='https://lh3.googleusercontent.com/d/1xbfVM1yO_o0sn5XV6fIsqFK2GIC6k95J=w400'" alt="Logo TRANSKEP" class="w-20 md:w-28 h-auto drop-shadow-[0_0_15px_rgba(99,102,241,0.3)] object-contain transition-all hover:scale-105 duration-300 shrink-0 cursor-pointer" onclick="toggleThemeMode()" title="Klik Logo untuk Beralih Mode Terang/Gelap">
            
            <div class="text-left flex flex-col justify-center">
-               <h1 class="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-500 tracking-wider drop-shadow-[0_0_15px_rgba(99,102,241,0.5)] leading-tight">TRANSKEP</h1>
+               <h1 class="text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-500 tracking-wider drop-shadow-[0_0_15px_rgba(99,102,241,0.5)] leading-tight">TRANSKEP</h1>
                <p class="text-slate-400 text-xs md:text-sm font-medium tracking-wide">Transparansi Kepegawaian</p>
            </div>
         </div>
         
         <!-- Formulir Login Glassmorphism -->
-        <form id="loginForm" onsubmit="handleLogin(event); return false;" autocomplete="on" method="post" action="javascript:void(0);" class="relative z-10 border border-white/10 p-8 rounded-[2rem] shadow-[0_8px_32px_rgba(0,0,0,0.3)] bg-white/5 backdrop-blur-sm shadow-[inset_0_1px_1px_rgba(255,255,255,0.1)]">
+        <form id="loginForm" onsubmit="handleLogin(event); return false;" autocomplete="on" method="post" action="javascript:void(0);" class="relative z-10 border border-white/10 p-5 sm:p-8 rounded-3xl sm:rounded-[2rem] shadow-[0_8px_32px_rgba(0,0,0,0.3)] bg-white/5 backdrop-blur-sm shadow-[inset_0_1px_1px_rgba(255,255,255,0.1)]">
            <div class="space-y-6">
               <div>
                  <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">Nomor Induk Pegawai (NIP)</label>
@@ -59,8 +59,8 @@
   <!-- ========================================== -->
   <!-- 2. MODAL LUPA PASSWORD (RESET SANDI WA) -->
   <!-- ========================================== -->
-  <div id="modalLupaPassword" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-300">
-     <div class="glass border border-slate-800/60 p-6 rounded-3xl shadow-2xl bg-slate-900/90 w-full max-w-sm scale-95 transition-transform duration-300" id="modalLupaPasswordContent">
+  <div id="modalLupaPassword" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[100] flex items-center justify-center p-3 sm:p-4 hidden opacity-0 transition-opacity duration-300">
+     <div class="glass border border-slate-800/60 p-5 sm:p-6 rounded-2xl sm:rounded-3xl shadow-2xl bg-slate-900/90 w-full max-w-sm scale-95 transition-transform duration-300" id="modalLupaPasswordContent">
          <h3 class="text-lg font-black text-white mb-2 tracking-wide"><i class="fa-solid fa-shield-halved text-amber-500 mr-2"></i> Reset Sandi</h3>
          <p class="text-[11px] text-slate-400 mb-5 leading-relaxed">Masukkan Nomor WhatsApp Anda yang terdaftar pada sistem. Admin akan memverifikasi dan mengirimkan sandi ke WA Anda.</p>
          

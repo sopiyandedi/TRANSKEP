@@ -58,12 +58,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--tk-scrollbar-thumb, rgba(100, 116, 139, 0.35));
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--tk-scrollbar-thumb-hover, rgba(148, 163, 184, 0.55));
 }
 
 /* Fluid Table Typography */

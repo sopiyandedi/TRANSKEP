@@ -47,6 +47,90 @@ body {
   font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
+/* =========================================================================
+   TRANSKEP DUAL-THEME SEMANTIC DESIGN TOKENS (--tk-*)
+   Single source of truth for Dark Mode (:root) & Light Mode (body.light-mode).
+   All new UI components/phases MUST use --tk-* tokens or .tk-* primitives so
+   Light Mode and Dark Mode stay automatically synchronized.
+   ========================================================================= */
+:root {
+  --tk-bg-page: #020617;
+  --tk-surface: rgba(15, 23, 42, 0.72);
+  --tk-surface-elevated: rgba(15, 23, 42, 0.96);
+  --tk-surface-subtle: rgba(15, 23, 42, 0.45);
+  --tk-surface-bar: rgba(15, 23, 42, 0.92);
+  --tk-surface-hover: rgba(30, 41, 59, 0.75);
+  --tk-border: rgba(51, 65, 85, 0.55);
+  --tk-border-strong: rgba(71, 85, 105, 0.75);
+  --tk-text-primary: #f1f5f9;
+  --tk-text-secondary: #cbd5e1;
+  --tk-text-muted: #94a3b8;
+  --tk-text-on-accent: #ffffff;
+  --tk-accent: #4f46e5;
+  --tk-accent-hover: #6366f1;
+  --tk-accent-soft: rgba(99, 102, 241, 0.16);
+  --tk-accent-text: #818cf8;
+  --tk-emerald-bg: rgba(16, 185, 129, 0.14);
+  --tk-emerald-border: rgba(16, 185, 129, 0.32);
+  --tk-emerald-text: #34d399;
+  --tk-amber-bg: rgba(245, 158, 11, 0.14);
+  --tk-amber-border: rgba(245, 158, 11, 0.32);
+  --tk-amber-text: #fbbf24;
+  --tk-rose-bg: rgba(244, 63, 94, 0.14);
+  --tk-rose-border: rgba(244, 63, 94, 0.32);
+  --tk-rose-text: #fb7185;
+  --tk-sky-bg: rgba(14, 165, 233, 0.14);
+  --tk-sky-border: rgba(14, 165, 233, 0.32);
+  --tk-sky-text: #38bdf8;
+  --tk-purple-bg: rgba(168, 85, 247, 0.14);
+  --tk-purple-border: rgba(168, 85, 247, 0.32);
+  --tk-purple-text: #c084fc;
+  --tk-shadow-card: 0 8px 24px -8px rgba(2, 6, 23, 0.55);
+  --tk-shadow-bar: 0 6px 24px -6px rgba(2, 6, 23, 0.65);
+  --tk-shadow-sheet: 0 20px 50px -12px rgba(2, 6, 23, 0.85);
+  --tk-scrollbar-thumb: rgba(100, 116, 139, 0.35);
+  --tk-scrollbar-thumb-hover: rgba(148, 163, 184, 0.55);
+}
+
+body.light-mode {
+  --tk-bg-page: #f1f5f9;
+  --tk-surface: rgba(255, 255, 255, 0.92);
+  --tk-surface-elevated: #ffffff;
+  --tk-surface-subtle: rgba(241, 245, 249, 0.92);
+  --tk-surface-bar: rgba(255, 255, 255, 0.94);
+  --tk-surface-hover: rgba(226, 232, 240, 0.72);
+  --tk-border: rgba(203, 213, 225, 0.85);
+  --tk-border-strong: rgba(148, 163, 184, 0.85);
+  --tk-text-primary: #0f172a;
+  --tk-text-secondary: #334155;
+  --tk-text-muted: #64748b;
+  --tk-text-on-accent: #ffffff;
+  --tk-accent: #4f46e5;
+  --tk-accent-hover: #4338ca;
+  --tk-accent-soft: rgba(79, 70, 229, 0.12);
+  --tk-accent-text: #4338ca;
+  --tk-emerald-bg: rgba(5, 150, 105, 0.10);
+  --tk-emerald-border: rgba(5, 150, 105, 0.30);
+  --tk-emerald-text: #047857;
+  --tk-amber-bg: rgba(217, 119, 6, 0.10);
+  --tk-amber-border: rgba(217, 119, 6, 0.30);
+  --tk-amber-text: #b45309;
+  --tk-rose-bg: rgba(225, 29, 72, 0.10);
+  --tk-rose-border: rgba(225, 29, 72, 0.30);
+  --tk-rose-text: #be123c;
+  --tk-sky-bg: rgba(2, 132, 199, 0.10);
+  --tk-sky-border: rgba(2, 132, 199, 0.30);
+  --tk-sky-text: #0369a1;
+  --tk-purple-bg: rgba(126, 34, 206, 0.10);
+  --tk-purple-border: rgba(126, 34, 206, 0.30);
+  --tk-purple-text: #7e22ce;
+  --tk-shadow-card: 0 8px 24px -10px rgba(15, 23, 42, 0.12);
+  --tk-shadow-bar: 0 6px 24px -8px rgba(15, 23, 42, 0.14);
+  --tk-shadow-sheet: 0 20px 50px -12px rgba(15, 23, 42, 0.24);
+  --tk-scrollbar-thumb: rgba(148, 163, 184, 0.55);
+  --tk-scrollbar-thumb-hover: rgba(100, 116, 139, 0.8);
+}
+
 /* Glassmorphism Design Token */
 .glass {
   background: rgba(15, 23, 42, 0.45);
@@ -1826,4 +1910,151 @@ body.light-mode {
 .light-mode #main-sidebar button[id^="nav-"].bg-gradient-to-r i {
     color: #0891b2 !important;
     filter: drop-shadow(0 0 6px rgba(8, 145, 178, 0.35)) !important;
+}
+
+/* =========================================================================
+   TAHAP 222: DUAL-THEME COMPONENT PRIMITIVES (.tk-*)
+   Automatically adapts between Dark Mode and Light Mode via --tk-* tokens.
+   ========================================================================= */
+.tk-surface,
+.light-mode .tk-surface {
+  background-color: var(--tk-surface) !important;
+  border: 1px solid var(--tk-border) !important;
+  color: var(--tk-text-primary);
+  box-shadow: var(--tk-shadow-card);
+}
+
+.tk-card,
+.light-mode .tk-card {
+  background-color: var(--tk-surface) !important;
+  border: 1px solid var(--tk-border) !important;
+  color: var(--tk-text-primary);
+  box-shadow: var(--tk-shadow-card);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Zero-blur flat card primitive (E-Office / Jadwal Apel performance guard) */
+.tk-card-flat,
+.light-mode .tk-card-flat {
+  background-color: var(--tk-surface) !important;
+  border: 1px solid var(--tk-border) !important;
+  color: var(--tk-text-primary);
+  box-shadow: var(--tk-shadow-card);
+}
+
+.tk-card-subtle,
+.light-mode .tk-card-subtle {
+  background-color: var(--tk-surface-subtle) !important;
+  border: 1px solid var(--tk-border) !important;
+  color: var(--tk-text-secondary);
+}
+
+.tk-tab-track,
+.light-mode .tk-tab-track {
+  background-color: var(--tk-surface-subtle) !important;
+  border: 1px solid var(--tk-border) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.tk-tab-pill,
+.light-mode .tk-tab-pill {
+  color: var(--tk-text-secondary) !important;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.tk-tab-pill:hover,
+.light-mode .tk-tab-pill:hover {
+  background-color: var(--tk-surface-hover) !important;
+  color: var(--tk-text-primary) !important;
+}
+
+.tk-tab-pill.bg-indigo-600,
+.light-mode .tk-tab-pill.bg-indigo-600 {
+  background-color: var(--tk-accent) !important;
+  color: var(--tk-text-on-accent) !important;
+  box-shadow: 0 6px 16px -4px rgba(79, 70, 229, 0.45) !important;
+}
+
+.tk-tab-pill.bg-indigo-600 i,
+.light-mode .tk-tab-pill.bg-indigo-600 i,
+.tk-tab-pill.bg-indigo-600 span:not(#badge-verifikasi),
+.light-mode .tk-tab-pill.bg-indigo-600 span:not(#badge-verifikasi) {
+  color: var(--tk-text-on-accent) !important;
+}
+
+.tk-btn-secondary,
+.light-mode .tk-btn-secondary {
+  background-color: var(--tk-surface) !important;
+  border: 1px solid var(--tk-border-strong) !important;
+  color: var(--tk-text-primary) !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.tk-btn-secondary:hover,
+.light-mode .tk-btn-secondary:hover {
+  background-color: var(--tk-surface-hover) !important;
+}
+
+.tk-btn-emerald-soft,
+.light-mode .tk-btn-emerald-soft {
+  background-color: var(--tk-emerald-bg) !important;
+  border: 1px solid var(--tk-emerald-border) !important;
+  color: var(--tk-emerald-text) !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.tk-btn-emerald-soft:hover,
+.light-mode .tk-btn-emerald-soft:hover {
+  background-color: var(--tk-emerald-border) !important;
+}
+
+.tk-btn-emerald-soft i,
+.light-mode .tk-btn-emerald-soft i {
+  color: var(--tk-emerald-text) !important;
+}
+
+.tk-mobile-sheet,
+.light-mode .tk-mobile-sheet,
+.tk-mobile-popover,
+.light-mode .tk-mobile-popover {
+  background-color: var(--tk-surface-elevated) !important;
+  border: 1px solid var(--tk-border-strong) !important;
+  color: var(--tk-text-primary) !important;
+  box-shadow: var(--tk-shadow-sheet) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+}
+
+.tk-mobile-popover button:hover,
+.light-mode .tk-mobile-popover button:hover {
+  background-color: var(--tk-surface-hover) !important;
+}
+
+.tk-text-primary,
+.light-mode .tk-text-primary {
+  color: var(--tk-text-primary) !important;
+}
+
+.tk-text-secondary,
+.light-mode .tk-text-secondary {
+  color: var(--tk-text-secondary) !important;
+}
+
+.tk-text-muted,
+.light-mode .tk-text-muted {
+  color: var(--tk-text-muted) !important;
+}
+
+.tk-divider,
+.light-mode .tk-divider {
+  border-color: var(--tk-border) !important;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

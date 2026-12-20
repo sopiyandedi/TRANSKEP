@@ -6,24 +6,24 @@
   <!-- WADAH VUE.JS KHUSUS MODUL PEGAWAI -->
   <div id="vue-manajemen-pegawai" v-cloak class="h-full flex flex-col">
     
-    <div class="glass border border-slate-900 rounded-3xl p-6 flex flex-col h-[580px]">
-      <div class="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 mb-4">
+    <div class="glass border border-slate-900 rounded-2xl md:rounded-3xl p-3.5 md:p-6 flex flex-col h-auto md:h-[580px]">
+      <div class="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3 md:gap-4 mb-4">
         <div>
-          <h3 class="text-lg font-bold text-slate-200"><i class="fa-solid fa-users-gear text-indigo-400 mr-2"></i> Direktori Pegawai Aktif</h3>
-          <p class="text-slate-500 text-xs mt-1">Sistem sinkronisasi, tambah, dan manipulasi profil PNS.</p>
+          <h3 class="text-base md:text-lg font-bold tk-text-primary flex items-center gap-2"><i class="fa-solid fa-users-gear text-indigo-400"></i> <span>Direktori Pegawai Aktif</span></h3>
+          <p class="tk-text-muted text-xs mt-1">Sistem sinkronisasi, tambah, dan manipulasi profil PNS.</p>
         </div>
         
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full xl:w-auto shrink-0">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 md:gap-3 w-full xl:w-auto shrink-0">
           <div class="relative flex-1 sm:w-56">
             <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500">
               <i class="fa-solid fa-magnifying-glass text-xs"></i>
             </span>
             <!-- v-model mengikat input pencarian secara realtime -->
             <input type="text" v-model="searchPegawai" placeholder="Cari Nama, NIP, Jabatan..." 
-              class="w-full pl-9 pr-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-150">
+              class="w-full min-h-[40px] pl-9 pr-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-150">
           </div>
           
-          <div class="flex gap-2">
+          <div class="grid grid-cols-4 sm:flex gap-2">
               <button @click="openQueueModal" class="relative flex-1 sm:flex-none px-3 py-2.5 bg-rose-500/10 hover:bg-rose-600 border border-rose-500/20 hover:border-rose-500 text-rose-400 hover:text-white font-bold rounded-xl transition flex items-center justify-center shadow-lg shadow-rose-900/20" title="Antrean Permintaan Password">
                 <i class="fa-solid fa-bell"></i>
                 <span v-if="antreanResetList.length > 0" class="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] text-white font-bold shadow">{{ antreanResetList.length }}</span>
@@ -64,14 +64,14 @@
               </button>
           </div>
 
-          <button @click="openPegawaiModal('add')" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-1.5 text-xs uppercase tracking-wider">
+          <button @click="openPegawaiModal('add')" class="min-h-[42px] px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-1.5 text-xs uppercase tracking-wider">
             <i class="fa-solid fa-user-plus text-xs"></i> Tambah Baru
           </button>
         </div>
       </div>
 
-      <!-- TABEL UTAMA -->
-      <div class="flex-1 overflow-auto border border-slate-900 rounded-2xl bg-slate-950/40">
+      <!-- TABEL UTAMA (DESKTOP) -->
+      <div class="hidden md:block flex-1 overflow-auto border border-slate-900 rounded-2xl bg-slate-950/40">
         <table class="w-full text-left text-xs border-collapse">
           <thead>
             <tr class="border-b border-slate-900 bg-slate-900 text-slate-400 font-semibold sticky top-0 z-10">
@@ -172,6 +172,97 @@
             </template>
           </tbody>
         </table>
+      </div>
+
+      <!-- KARTU DIREKTORI PEGAWAI (MOBILE) -->
+      <div class="md:hidden space-y-3">
+        <div v-if="filteredUsers.length === 0" class="tk-card rounded-2xl p-6 text-center text-xs tk-text-muted italic">
+          Tidak ada data pegawai.
+        </div>
+
+        <div v-for="(u, index) in filteredUsers" :key="'mob-peg-' + u.nip" :data-id="u.nip" class="tk-card rounded-2xl p-4 space-y-3">
+          <!-- Header: Avatar, Nama, NIP & Role -->
+          <div class="flex items-start justify-between gap-2.5">
+            <div class="flex items-start gap-3 min-w-0 flex-1">
+              <div class="w-11 h-11 rounded-xl shrink-0 overflow-hidden border border-slate-700/80 bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-xs shadow-sm">
+                <img v-if="getUserAvatarUri(u.nip)" :src="getUserAvatarUri(u.nip)" :alt="u.nama" class="w-full h-full object-cover object-top">
+                <span v-else>{{ getInitials(u.nama) }}</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-sm tk-text-primary leading-snug break-words flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-mono tk-text-muted">#{{ index + 1 }}</span>
+                  <span>{{ u.nama }}</span>
+                  <span v-if="hasUserTtd(u.nip)" class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[9px] font-semibold">✓ TTD</span>
+                </div>
+                <div class="text-[11px] tk-text-muted mt-0.5 font-mono">NIP: {{ u.nip }}</div>
+              </div>
+            </div>
+            <span class="shrink-0 inline-flex px-2 py-0.5 rounded text-[10px] font-bold border" :class="getRoleStyle(u.role)">{{ u.role }}</span>
+          </div>
+
+          <!-- Meta: Jabatan, Pangkat & Sandi -->
+          <div class="tk-card-subtle rounded-xl p-2.5 space-y-1.5 text-xs">
+            <div class="font-semibold tk-text-primary leading-snug break-words">{{ u.jabatan }}</div>
+            <div class="text-[11px] tk-text-muted">{{ u.pangkat || '-' }}</div>
+            <div class="flex items-center justify-between pt-1.5 border-t tk-divider">
+              <span class="text-[10px] font-bold uppercase tk-text-muted">Kata Sandi</span>
+              <span class="flex items-center gap-2">
+                <span class="font-mono text-[11px] tk-text-secondary tracking-wider">{{ visiblePasswords.includes(u.nip) ? (u.pass && String(u.pass).startsWith('SHA256$') ? '[Terenkripsi]' : u.pass) : '••••••••' }}</span>
+                <button @click="togglePassword(u.nip)" class="p-1 focus:outline-none" title="Lihat Sandi">
+                  <i :class="visiblePasswords.includes(u.nip) ? 'fa-solid fa-eye text-indigo-400' : 'fa-solid fa-eye-slash tk-text-muted'" class="text-xs"></i>
+                </button>
+              </span>
+            </div>
+          </div>
+
+          <!-- Footer Aksi (Grid 4 Kolom) -->
+          <div class="grid grid-cols-4 gap-2 pt-1">
+            <button @click="toggleDetail(u.nip)" class="min-h-[38px] tk-btn-secondary rounded-xl text-[11px] font-bold flex items-center justify-center gap-1">
+              <i class="fa-solid fa-chevron-down text-[10px] transition-transform duration-300" :class="{'rotate-180': expandedPegawai.includes(u.nip)}"></i>
+              <span>Detail</span>
+            </button>
+            <button @click="sendCredentialViaWA(u)" class="min-h-[38px] rounded-xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-white border border-emerald-500/25 flex items-center justify-center" title="Kirim via WA"><i class="fa-brands fa-whatsapp text-sm"></i></button>
+            <button @click="openPegawaiModal('edit', u)" class="min-h-[38px] rounded-xl bg-amber-500/10 hover:bg-amber-500 text-amber-400 hover:text-white border border-amber-500/25 flex items-center justify-center" title="Edit Pegawai"><i class="fa-solid fa-user-gear text-xs"></i></button>
+            <button @click="deletePegawaiRecord(u)" class="min-h-[38px] rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/25 flex items-center justify-center" title="Hapus Pegawai"><i class="fa-regular fa-trash-can text-xs"></i></button>
+          </div>
+
+          <!-- Panel Detail Expandable Mobile -->
+          <div v-show="expandedPegawai.includes(u.nip)" class="space-y-2.5 pt-2 border-t tk-divider text-xs">
+            <div class="tk-card-subtle rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2 pb-1.5 border-b tk-divider">
+                <span class="font-bold tk-text-primary flex items-center gap-1.5"><i class="fa-solid fa-address-card text-indigo-400"></i> Kontak & Kepangkatan</span>
+                <span v-if="u.jenis_jabatan === 'Struktural'" class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-400 text-[9px] border border-indigo-500/30 uppercase font-bold">Struktural</span>
+                <span v-else-if="u.jenis_jabatan === 'Fungsional'" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[9px] border border-amber-500/30 uppercase font-bold">Fungsional</span>
+                <span v-else class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[9px] border border-emerald-500/30 uppercase font-bold">FU</span>
+              </div>
+              <div class="text-[11px]"><span class="tk-text-muted">WhatsApp:</span> <span class="tk-text-secondary font-mono font-semibold">{{ u.no_hp || '-' }}</span></div>
+              <div class="text-[11px]"><span class="tk-text-muted">Alamat:</span> <span class="tk-text-secondary italic break-words">{{ u.alamat || '-' }}</span></div>
+              <div class="grid grid-cols-3 gap-1.5 text-center pt-1.5 border-t tk-divider">
+                <div class="p-1.5 rounded-lg bg-slate-950/40"><div class="text-[9px] uppercase font-bold tk-text-muted">TMT KGB</div><div class="text-[11px] font-bold tk-text-primary mt-0.5">{{ u.tmt_kgb || '-' }}</div></div>
+                <div class="p-1.5 rounded-lg bg-slate-950/40"><div class="text-[9px] uppercase font-bold tk-text-muted">TMT KNP</div><div class="text-[11px] font-bold tk-text-primary mt-0.5">{{ u.tmt_knp || '-' }}</div></div>
+                <div class="p-1.5 rounded-lg bg-slate-950/40"><div class="text-[9px] uppercase font-bold tk-text-muted">BUP</div><div class="text-[11px] font-bold tk-text-primary mt-0.5">{{ u.bup ? u.bup + ' Thn' : '-' }}</div></div>
+              </div>
+            </div>
+
+            <div class="tk-card-subtle rounded-xl p-3 space-y-2">
+              <div class="font-bold tk-text-primary flex items-center gap-1.5 pb-1.5 border-b tk-divider"><i class="fa-solid fa-circle-info text-indigo-400"></i> Alokasi Sisa Jatah Cuti</div>
+              <div class="grid grid-cols-3 gap-1.5 text-center">
+                <div class="p-2 rounded-lg bg-indigo-500/10 border border-indigo-500/20"><div class="text-[9px] uppercase font-bold text-indigo-400">{{ cutiYears[0] }}</div><div class="text-xs font-extrabold tk-text-primary mt-0.5">{{ u.s_tahunan_2024 }} Hr</div></div>
+                <div class="p-2 rounded-lg bg-indigo-500/10 border border-indigo-500/20"><div class="text-[9px] uppercase font-bold text-indigo-400">{{ cutiYears[1] }}</div><div class="text-xs font-extrabold tk-text-primary mt-0.5">{{ u.s_tahunan_2025 }} Hr</div></div>
+                <div class="p-2 rounded-lg bg-indigo-500/10 border border-indigo-500/20"><div class="text-[9px] uppercase font-bold text-indigo-400">{{ cutiYears[2] }}</div><div class="text-xs font-extrabold tk-text-primary mt-0.5">{{ u.s_tahunan_2026 }} Hr</div></div>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 text-center">
+                <div class="p-1.5 rounded-lg bg-slate-950/40"><div class="text-[9px] uppercase font-bold tk-text-muted">Sakit</div><div class="text-xs font-extrabold text-rose-400">{{ u.s_sakit }} Hr</div></div>
+                <div class="p-1.5 rounded-lg bg-slate-950/40"><div class="text-[9px] uppercase font-bold tk-text-muted">Penting</div><div class="text-xs font-extrabold text-amber-400">{{ u.s_penting }} Hr</div></div>
+                <div class="p-1.5 rounded-lg bg-slate-950/40"><div class="text-[9px] uppercase font-bold tk-text-muted">Besar</div><div class="text-xs font-extrabold text-blue-400">{{ u.s_besar }} Hr</div></div>
+                <div class="p-1.5 rounded-lg bg-slate-950/40"><div class="text-[9px] uppercase font-bold tk-text-muted">Melahirkan</div><div class="text-xs font-extrabold text-purple-400">{{ u.s_melahirkan }} Hr</div></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] pt-1.5 border-t tk-divider">
+                <span class="tk-text-muted">CLTN:</span><span class="font-bold tk-text-primary font-mono">{{ u.s_cltn }} Hari</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 

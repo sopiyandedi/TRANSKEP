@@ -9,31 +9,31 @@
   <div id="vue-eoffice-app" class="space-y-6" v-cloak>
 
     <!-- BARIS ATAS: KONTROL FILTER & AKSI UTAMA -->
-    <div class="bg-slate-950/40 border border-slate-900 rounded-2xl p-5 relative z-30 no-print">
+    <div class="bg-slate-950/40 border border-slate-900 rounded-2xl p-3.5 md:p-5 relative z-30 no-print">
 
       <!-- HEADER JUDUL & TOMBOL AKSI ATAS -->
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-4 border-b border-slate-800/50 pb-4">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 md:gap-4 mb-4 border-b border-slate-800/50 pb-4">
         <div class="flex-1">
           <div class="flex items-center gap-2">
             <div
-              class="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+              class="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 shrink-0">
               <i class="fa-solid fa-briefcase text-sm"></i>
             </div>
-            <h3 class="text-lg font-bold text-slate-200">E-Office & Administrasi Kedinasan</h3>
+            <h3 class="text-base md:text-lg font-bold tk-text-primary">E-Office & Administrasi Kedinasan</h3>
           </div>
-          <p class="text-slate-500 text-xs mt-1">Kelola pembuatan SK Kenaikan Gaji Berkala (KGB), riwayat siklus 2
+          <p class="tk-text-muted text-xs mt-1">Kelola pembuatan SK Kenaikan Gaji Berkala (KGB), riwayat siklus 2
             tahunan, dan paket administrasi rapat terpadu.</p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full md:w-auto">
 
           <button @click="triggerOpenModalApel()"
-            class="px-4 py-2 bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-white font-bold rounded-xl border border-amber-500/30 transition flex items-center justify-center gap-2 text-xs shadow-lg shadow-amber-500/5">
-            <i class="fa-solid fa-flag"></i> Jadwal Apel
+            class="min-h-[40px] px-3 md:px-4 py-2 bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-white font-bold rounded-xl border border-amber-500/30 transition flex items-center justify-center gap-1.5 md:gap-2 text-xs shadow-lg shadow-amber-500/5">
+            <i class="fa-solid fa-flag"></i> <span>Jadwal Apel</span>
           </button>
           <button @click="triggerOpenModalRapat()"
-            class="px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-white font-bold rounded-xl border border-emerald-500/20 transition flex items-center justify-center gap-2 text-xs shadow-lg shadow-emerald-500/5">
-            <i class="fa-solid fa-calendar-plus"></i> + Buat Agenda Rapat
+            class="min-h-[40px] px-3 md:px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-white font-bold rounded-xl border border-emerald-500/20 transition flex items-center justify-center gap-1.5 md:gap-2 text-xs shadow-lg shadow-emerald-500/5">
+            <i class="fa-solid fa-calendar-plus"></i> <span>+ Buat Agenda Rapat</span>
           </button>
         </div>
       </div>
@@ -72,61 +72,66 @@
             </div>
           </div>
 
-          <!-- Filter 2: Kategori Layanan -->
-          <div class="relative lg:col-span-2">
-            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Jenis
-              Layanan</label>
-            <div class="relative">
-              <select v-model="filter.jenis"
-                class="w-full px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition appearance-none">
-                <option value="all">Semua Layanan</option>
-                <option value="KGB">KGB (Berkala)</option>
-                <option value="Rapat">Paket Rapat</option>
-              </select>
-              <i
-                class="fa-solid fa-chevron-down absolute right-3 top-[14px] text-slate-500 text-[10px] pointer-events-none"></i>
+          <div class="grid grid-cols-2 gap-2.5 lg:contents">
+            <!-- Filter 2: Kategori Layanan -->
+            <div class="relative lg:col-span-2">
+              <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Jenis
+                Layanan</label>
+              <div class="relative">
+                <select v-model="filter.jenis"
+                  class="w-full px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition appearance-none">
+                  <option value="all">Semua Layanan</option>
+                  <option value="KGB">KGB (Berkala)</option>
+                  <option value="Rapat">Paket Rapat</option>
+                </select>
+                <i
+                  class="fa-solid fa-chevron-down absolute right-3 top-[14px] text-slate-500 text-[10px] pointer-events-none"></i>
+              </div>
+            </div>
+
+            <!-- Filter 3: Status Berkas -->
+            <div class="relative lg:col-span-2">
+              <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Status
+                Berkas</label>
+              <div class="relative">
+                <select v-model="filter.status"
+                  class="w-full px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition appearance-none">
+                  <option value="all">Semua Status (Aktif & Arsip)</option>
+                  <option value="Sedang Diproses">Sedang Diproses</option>
+                  <option value="Menunggu TTE Pimpinan">Menunggu TTE Pimpinan</option>
+                  <option value="Selesai">Selesai / Arsip KGB</option>
+                </select>
+                <i
+                  class="fa-solid fa-chevron-down absolute right-3 top-[14px] text-slate-500 text-[10px] pointer-events-none"></i>
+              </div>
             </div>
           </div>
 
-          <!-- Filter 3: Status Berkas -->
-          <div class="relative lg:col-span-2">
-            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Status
-              Berkas</label>
-            <div class="relative">
-              <select v-model="filter.status"
-                class="w-full px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition appearance-none">
-                <option value="all">Semua Status (Aktif & Arsip)</option>
-                <option value="Sedang Diproses">Sedang Diproses</option>
-                <option value="Menunggu TTE Pimpinan">Menunggu TTE Pimpinan</option>
-                <option value="Selesai">Selesai / Arsip KGB</option>
-              </select>
-              <i
-                class="fa-solid fa-chevron-down absolute right-3 top-[14px] text-slate-500 text-[10px] pointer-events-none"></i>
+          <div class="grid grid-cols-2 gap-2.5 lg:contents">
+            <!-- Filter 4: Dari Tanggal -->
+            <div class="lg:col-span-2">
+              <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Dari
+                Tanggal</label>
+              <input type="date" v-model="filter.start"
+                class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
             </div>
-          </div>
 
-          <!-- Filter 4: Dari Tanggal -->
-          <div class="lg:col-span-2">
-            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Dari
-              Tanggal</label>
-            <input type="date" v-model="filter.start"
-              class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-          </div>
-
-          <!-- Filter 5: Sampai Tanggal -->
-          <div class="lg:col-span-2">
-            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Sampai
-              Tanggal</label>
-            <input type="date" v-model="filter.end"
-              class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <!-- Filter 5: Sampai Tanggal -->
+            <div class="lg:col-span-2">
+              <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Sampai
+                Tanggal</label>
+              <input type="date" v-model="filter.end"
+                class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
           </div>
 
           <!-- Filter 6: Tombol Reset Cepat -->
           <div class="lg:col-span-1 flex items-end">
             <button @click="resetAllFilters()"
-              class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-xl text-xs font-bold transition flex items-center justify-center"
+              class="w-full min-h-[38px] py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-xl text-xs font-bold transition flex items-center justify-center"
               title="Reset Semua Filter">
               <i class="fa-solid fa-rotate-left"></i>
+              <span class="ml-1.5 lg:hidden">Reset Filter</span>
             </button>
           </div>
 
@@ -156,8 +161,9 @@
         </p>
       </div>
 
-      <!-- State 3: Tabel Data Berjalan -->
-      <div v-else class="overflow-x-auto custom-scrollbar pb-28 min-h-[340px]">
+      <!-- State 3: Tabel Desktop & Kartu Mobile -->
+      <template v-else>
+        <div class="hidden md:block overflow-x-auto custom-scrollbar pb-28 min-h-[340px]">
         <table class="w-full text-left border-collapse">
           <thead>
             <tr
@@ -377,12 +383,92 @@
         </table>
       </div>
 
+        <!-- KARTU MOBILE E-OFFICE (ZERO-BLUR) -->
+        <div class="md:hidden p-3 space-y-3">
+          <div v-for="item in filteredList" :key="'mob-eo-' + item.keyId" class="tk-card-flat rounded-2xl p-4 space-y-3">
+            <!-- Header Kartu -->
+            <div class="flex items-start justify-between gap-2.5">
+              <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                <div :class="['w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border', item.itemType === 'KGB' ? 'bg-blue-500/10 border-blue-500/20 text-blue-400' : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400']">
+                  <i :class="['fa-solid', item.itemType === 'KGB' ? 'fa-money-bill-trend-up' : 'fa-users-between-lines']"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="font-bold text-sm tk-text-primary leading-snug break-words">{{ item.title }}</div>
+                  <div class="text-[11px] tk-text-muted mt-0.5 break-words">{{ item.subtitle }}</div>
+                </div>
+              </div>
+              <span :class="['shrink-0 px-2 py-1 rounded-lg text-[10px] font-bold border tracking-wider uppercase', item.itemType === 'KGB' ? 'bg-blue-500/10 border-blue-500/20 text-blue-400' : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400']">
+                {{ item.itemTypeLabel }}
+              </span>
+            </div>
+
+            <!-- Meta Jadwal & Keterangan -->
+            <div class="tk-card-subtle rounded-xl p-2.5 space-y-1 text-xs">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span class="font-bold tk-text-primary">{{ item.datePrimary }}</span>
+                <span v-if="item.dateSecondary" class="text-[10px] tk-text-muted">{{ item.dateSecondary }}</span>
+              </div>
+              <div class="text-[11px] tk-text-secondary leading-relaxed break-words">{{ item.description }}</div>
+            </div>
+
+            <!-- Status Berkas (Inline Expandable khusus KGB) -->
+            <div v-if="item.itemType === 'KGB'" @click.stop>
+              <button type="button" @click="toggleStatusDropdown(item.keyId)" :class="['w-full min-h-[38px] px-3 py-2 rounded-xl text-[11px] font-bold border inline-flex items-center justify-between gap-2 transition', item.statusBadgeClass]">
+                <span class="inline-flex items-center gap-2">
+                  <span :class="['w-2 h-2 rounded-full', item.statusDotClass]"></span>
+                  <span>{{ item.statusText }}</span>
+                </span>
+                <i class="fa-solid fa-chevron-down text-[10px] transition-transform" :class="{ 'rotate-180': activeStatusDropdownId === item.keyId }"></i>
+              </button>
+              <div v-if="activeStatusDropdownId === item.keyId" class="mt-2 tk-card-subtle rounded-xl p-2 space-y-1.5" @click.stop>
+                <button type="button" @click="selectStatus(item, 'Sedang Diproses')" :class="['w-full min-h-[38px] px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between border transition', item.rawStatus === 'Sedang Diproses' ? 'bg-blue-500/20 text-blue-300 border-blue-500/40' : 'border-transparent tk-text-secondary']">
+                  <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-blue-400"></span> Sedang Diproses</span>
+                  <i v-if="item.rawStatus === 'Sedang Diproses'" class="fa-solid fa-check text-blue-400 text-xs"></i>
+                </button>
+                <button type="button" @click="selectStatus(item, 'Menunggu TTE Pimpinan')" :class="['w-full min-h-[38px] px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between border transition', item.rawStatus === 'Menunggu TTE Pimpinan' ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'border-transparent tk-text-secondary']">
+                  <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-amber-400"></span> Menunggu TTE</span>
+                  <i v-if="item.rawStatus === 'Menunggu TTE Pimpinan'" class="fa-solid fa-check text-amber-400 text-xs"></i>
+                </button>
+                <button type="button" @click="selectStatus(item, 'Selesai')" :class="['w-full min-h-[38px] px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between border transition', item.rawStatus === 'Selesai' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'border-transparent tk-text-secondary']">
+                  <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Selesai / Terbit</span>
+                  <i v-if="item.rawStatus === 'Selesai'" class="fa-solid fa-check text-emerald-400 text-xs"></i>
+                </button>
+              </div>
+            </div>
+            <div v-else>
+              <span :class="['px-2.5 py-1 rounded-full text-[10px] font-bold border inline-flex items-center gap-1.5', item.statusBadgeClass]">
+                <span :class="['w-1.5 h-1.5 rounded-full', item.statusDotClass]"></span>
+                {{ item.statusText }}
+              </span>
+            </div>
+
+            <!-- Footer Aksi -->
+            <div class="pt-2 border-t tk-divider">
+              <div v-if="item.itemType === 'KGB'" class="flex flex-wrap gap-2">
+                <button type="button" v-if="item.fileDocUrl" @click="openSecureFile(item.fileDocUrl, item.title || 'Dokumen KGB')" class="min-h-[38px] flex-1 min-w-[44px] rounded-xl bg-blue-500/10 hover:bg-blue-500 text-blue-400 hover:text-white border border-blue-500/30 transition flex items-center justify-center" title="Buka File Dokumen KGB"><i class="fa-solid fa-file-word text-xs"></i></button>
+                <button type="button" @click="openModalKgbDetail(item)" class="min-h-[38px] flex-1 min-w-[44px] rounded-xl bg-indigo-500/10 hover:bg-indigo-500 text-indigo-400 hover:text-white border border-indigo-500/30 transition flex items-center justify-center" title="Edit KGB"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
+                <button type="button" @click="promptSendKgbTte(item)" :class="['min-h-[38px] flex-1 min-w-[44px] rounded-xl border transition flex items-center justify-center', item.rawStatus === 'Menunggu TTE Pimpinan' ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30']" title="Kirim TTE"><i class="fa-solid fa-paper-plane text-xs"></i></button>
+                <button type="button" @click="triggerPrintKgb(item)" class="min-h-[38px] flex-1 min-w-[44px] rounded-xl bg-cyan-500/10 hover:bg-cyan-500 text-cyan-400 hover:text-white border border-cyan-500/30 transition flex items-center justify-center" title="Cetak SK KGB"><i class="fa-solid fa-print text-xs"></i></button>
+                <button type="button" @click="promptDeleteKgb(item)" class="min-h-[38px] flex-1 min-w-[44px] rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/30 transition flex items-center justify-center" title="Hapus KGB"><i class="fa-solid fa-trash-can text-xs"></i></button>
+              </div>
+              <div v-else-if="item.itemType === 'Rapat'" class="flex flex-wrap gap-2">
+                <button type="button" @click="openModalRapatDetail(item)" class="min-h-[38px] flex-1 min-w-[44px] rounded-xl bg-indigo-500/10 hover:bg-indigo-500 text-indigo-400 hover:text-white border border-indigo-500/30 transition flex items-center justify-center" title="Edit Agenda Rapat"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
+                <button type="button" @click="triggerPrintUndanganRapat(item)" class="min-h-[38px] flex-1 min-w-[44px] rounded-xl bg-amber-500/10 hover:bg-amber-500 text-amber-400 hover:text-white border border-amber-500/30 transition flex items-center justify-center" title="Cetak Undangan"><i class="fa-solid fa-envelope-open-text text-xs"></i></button>
+                <button type="button" @click="triggerPrintHadirRapat(item)" class="min-h-[38px] flex-1 min-w-[44px] rounded-xl bg-cyan-500/10 hover:bg-cyan-500 text-cyan-400 hover:text-white border border-cyan-500/30 transition flex items-center justify-center" title="Cetak Daftar Hadir"><i class="fa-solid fa-clipboard-user text-xs"></i></button>
+                <button type="button" @click="triggerPrintNotulaRapat(item)" class="min-h-[38px] flex-1 min-w-[44px] rounded-xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-white border border-emerald-500/30 transition flex items-center justify-center" title="Cetak Notula"><i class="fa-solid fa-file-lines text-xs"></i></button>
+                <button type="button" @click="promptDeleteRapat(item)" class="min-h-[38px] flex-1 min-w-[44px] rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/30 transition flex items-center justify-center" title="Hapus Agenda Rapat"><i class="fa-solid fa-trash-can text-xs"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+
     </div>
 
     <!-- MODAL KONFIRMASI AKSI KGB (KIRIM TTE PIMPINAN & DELETE) -->
     <div id="modalConfirmEoffice" v-if="confirmModal.open"
-      class="fixed inset-0 z-[180] flex items-center justify-center bg-black/80 p-4 no-print">
-      <div class="border border-slate-800 bg-slate-950/95 rounded-3xl w-full max-w-md p-6 shadow-2xl space-y-5">
+      class="fixed inset-0 z-[180] flex items-center justify-center bg-black/80 p-2.5 sm:p-4 no-print">
+      <div class="border border-slate-800 bg-slate-950/95 rounded-2xl sm:rounded-3xl w-full max-w-md p-4 sm:p-6 shadow-2xl space-y-5">
         <div class="flex items-start gap-4">
           <div
             :class="['w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border text-xl', (confirmModal.mode === 'delete' || confirmModal.mode === 'delete_rapat') ? 'bg-rose-500/10 border-rose-500/20 text-rose-400' : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400']">
@@ -970,7 +1056,7 @@
     </div>
 
     <!-- BODY FORMULIR (SCROLLABLE) -->
-    <div id="modalAgendaRapatBody" class="flex-1 min-h-0 overflow-y-auto p-5 md:p-6 space-y-5 custom-scrollbar text-xs">
+    <div id="modalAgendaRapatBody" class="flex-1 min-h-0 overflow-y-auto p-3.5 md:p-6 space-y-5 custom-scrollbar text-xs">
       <form id="formRapatDokumen" onsubmit="event.preventDefault();">
         <input type="hidden" id="rapatFieldIdRapat">
         <input type="hidden" id="rapatFieldDocUndanganUrl">

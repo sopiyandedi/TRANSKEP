@@ -1,23 +1,23 @@
 <!-- VIEW COMPONENT: dashboard/referensi/view_kode.html -->
 <!-- TAHAP 5B: MODAL KAMUS KODE KLASIFIKASI SURAT -->
 <div id="modalKodeSurat" onclick="if(event.target === this) closeKodeSuratModal()" class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm transition-opacity opacity-0 hidden">
-  <div class="glass border border-slate-800 bg-slate-900/95 rounded-3xl w-full max-w-4xl flex flex-col shadow-2xl transform transition-transform duration-300 scale-95 mx-4 overflow-hidden h-[85vh] md:h-[90vh]">
+  <div class="glass border border-slate-800 bg-slate-900/95 rounded-2xl sm:rounded-3xl w-full max-w-4xl flex flex-col shadow-2xl transform transition-transform duration-300 scale-95 mx-2.5 sm:mx-4 overflow-hidden h-[90dvh] md:h-[90vh]">
      
      <!-- Modal Header -->
-     <div class="p-5 border-b border-slate-800/60 bg-slate-900/80 flex items-center justify-between shrink-0">
-        <h3 class="text-base font-bold text-white flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30">
+     <div class="p-3.5 sm:p-5 border-b border-slate-800/60 bg-slate-900/80 flex items-center justify-between shrink-0">
+        <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2.5 sm:gap-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30 shrink-0">
                 <i class="fa-solid fa-book-bookmark"></i>
             </div>
             Kamus Kode Klasifikasi Surat
         </h3>
-        <button type="button" onclick="closeKodeSuratModal()" class="text-slate-400 hover:text-emerald-400 transition w-8 h-8 flex items-center justify-center bg-slate-800/50 hover:bg-emerald-500/10 rounded-lg">
+        <button type="button" onclick="closeKodeSuratModal()" class="text-slate-400 hover:text-emerald-400 transition w-8 h-8 flex items-center justify-center bg-slate-800/50 hover:bg-emerald-500/10 rounded-lg shrink-0">
            <i class="fa-solid fa-xmark text-lg"></i>
         </button>
      </div>
      
      <!-- Search Bar Area (Sticky) -->
-     <div class="p-5 border-b border-slate-800/50 bg-slate-950/50 shrink-0">
+     <div class="p-3.5 sm:p-5 border-b border-slate-800/50 bg-slate-950/50 shrink-0">
          <div class="relative group">
             <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-emerald-400 transition-colors"></i>
             <input type="text" id="inputSearchKode" oninput="handleKodeSearch(this.value)" autocomplete="off" placeholder="Ketik kata kunci (Misal: 'Cuti', 'Gaji', 'Tugas', 'Hukum')..." class="w-full pl-11 pr-10 py-3.5 bg-slate-900 border border-slate-700/80 focus:border-emerald-500/50 focus:bg-slate-950 rounded-xl text-sm outline-none transition-all text-slate-200 placeholder:text-slate-500 shadow-inner">
@@ -26,7 +26,7 @@
      </div>
 
      <!-- Modal Body (Daftar Hasil Pencarian) -->
-     <div class="p-5 overflow-y-auto custom-scrollbar flex-1 bg-slate-950/20">
+     <div class="p-3.5 sm:p-5 overflow-y-auto custom-scrollbar flex-1 bg-slate-950/20">
         <div id="kodeResultContainer" class="space-y-2">
             <!-- Tampilan Awal Sebelum Pencarian -->
             <div class="flex flex-col items-center justify-center h-full text-center p-10 opacity-70">
@@ -50,23 +50,23 @@
 <!-- VIEW COMPONENT: dashboard/referensi/view_referensi.html -->
 <!-- TAHAP 5A: MODAL INFOGRAFIS REFERENSI ABSENSI (FULL VERSION EXCEL) -->
 <div id="modalReferensiAbsensi" onclick="if(event.target === this) closeReferensiModal()" class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm transition-opacity opacity-0 hidden">
-  <div class="glass border border-slate-800 bg-slate-900/95 rounded-3xl w-full max-w-5xl flex flex-col shadow-2xl transform transition-transform duration-300 scale-95 mx-4 overflow-hidden h-[85vh]">
+  <div class="glass border border-slate-800 bg-slate-900/95 rounded-2xl sm:rounded-3xl w-full max-w-5xl flex flex-col shadow-2xl transform transition-transform duration-300 scale-95 mx-2.5 sm:mx-4 overflow-hidden h-[90dvh] md:h-[90vh]">
      
      <!-- Modal Header -->
-     <div class="p-5 border-b border-slate-800/60 bg-slate-900/80 flex items-center justify-between shrink-0">
-        <h3 class="text-base font-bold text-white flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center border border-rose-500/30">
+     <div class="p-3.5 sm:p-5 border-b border-slate-800/60 bg-slate-900/80 flex items-center justify-between shrink-0 gap-2">
+        <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div class="w-8 h-8 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center border border-rose-500/30 shrink-0">
                 <i class="fa-solid fa-user-clock"></i>
             </div>
-            Referensi Pemotongan Tunjangan Kinerja & Uang Makan
+            <span class="truncate">Referensi Pemotongan Tunjangan Kinerja &amp; Uang Makan</span>
         </h3>
-        <button type="button" onclick="closeReferensiModal()" class="text-slate-400 hover:text-rose-400 transition w-8 h-8 flex items-center justify-center bg-slate-800/50 hover:bg-rose-500/10 rounded-lg">
+        <button type="button" onclick="closeReferensiModal()" class="text-slate-400 hover:text-rose-400 transition w-8 h-8 flex items-center justify-center bg-slate-800/50 hover:bg-rose-500/10 rounded-lg shrink-0">
            <i class="fa-solid fa-xmark text-lg"></i>
         </button>
      </div>
      
      <!-- Modal Body (Grid Infografis Kartu) -->
-     <div class="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-6">
+     <div class="p-4 sm:p-6 overflow-y-auto custom-scrollbar flex-1 space-y-4 sm:space-y-6">
         
         <div class="bg-indigo-500/10 border border-indigo-500/20 rounded-xl p-4 flex items-start gap-4">
             <i class="fa-solid fa-circle-info text-indigo-400 mt-0.5 text-lg"></i>

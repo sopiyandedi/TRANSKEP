@@ -129,14 +129,14 @@ function updateMobileNavIndicator(menuId) {
     const isTarget = btn.id === ('mob-nav-' + menuId);
     const indicator = btn.querySelector('div');
     if (isTarget) {
-      btn.classList.add('text-indigo-400');
+      btn.classList.add('is-active', 'text-indigo-400');
       btn.classList.remove('text-slate-500');
       if (indicator) {
         indicator.classList.remove('opacity-0', 'scale-x-0');
         indicator.classList.add('opacity-100', 'scale-x-100');
       }
     } else {
-      btn.classList.remove('text-indigo-400');
+      btn.classList.remove('is-active', 'text-indigo-400');
       btn.classList.add('text-slate-500');
       if (indicator) {
         indicator.classList.add('opacity-0', 'scale-x-0');

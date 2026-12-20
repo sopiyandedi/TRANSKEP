@@ -3,23 +3,23 @@
   <div id="vue-kinerja-app" v-cloak class="h-full flex flex-col space-y-6">
 
     <!-- HEADER & FILTER -->
-    <div class="glass border border-slate-900 rounded-3xl p-6 no-print relative z-10 flex flex-col gap-4">
-      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div class="glass border border-slate-900 rounded-2xl md:rounded-3xl p-4 md:p-6 no-print relative z-10 flex flex-col gap-3.5 md:gap-4">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 md:gap-4">
         <div>
-          <h3 class="text-lg font-bold text-slate-200"><i class="fa-solid fa-chart-line text-indigo-400 mr-2"></i> Sasaran Kinerja Pegawai (E-Kinerja)</h3>
-          <p class="text-slate-500 text-xs mt-1">Sistem Pengarsipan dan Tanda Tangan Elektronik SKP Pengadilan Agama Indramayu.</p>
+          <h3 class="text-base md:text-lg font-bold tk-text-primary flex items-center gap-2"><i class="fa-solid fa-chart-line text-indigo-400"></i> <span>Sasaran Kinerja Pegawai (E-Kinerja)</span></h3>
+          <p class="tk-text-muted text-xs mt-1">Sistem Pengarsipan dan Tanda Tangan Elektronik SKP Pengadilan Agama Indramayu.</p>
         </div>
         
-        <button @click="openModal" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2 text-xs tracking-wider w-full md:w-auto">
+        <button @click="openModal" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2 text-xs tracking-wider w-full md:w-auto min-h-[42px]">
           <i class="fa-solid fa-plus"></i> Tambah SKP
         </button>
       </div>
 
-      <div class="flex flex-col md:flex-row items-center justify-between gap-4 mt-2 border-t border-slate-800 pt-4">
-        <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          <div class="flex items-center gap-2">
-            <label class="text-xs text-slate-400 font-semibold">Tahun:</label>
-            <select v-model="filters.tahun" class="px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-200 focus:ring-1 focus:ring-indigo-500">
+      <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 md:gap-4 mt-1 md:mt-2 border-t tk-divider pt-3.5 md:pt-4">
+        <div class="grid grid-cols-2 md:flex items-center gap-2.5 md:gap-3 w-full md:w-auto">
+          <div class="flex flex-col md:flex-row md:items-center gap-1 md:gap-2">
+            <label class="text-[10px] md:text-xs tk-text-muted font-semibold uppercase md:normal-case">Tahun:</label>
+            <select v-model="filters.tahun" class="w-full md:w-auto px-3 py-2 md:py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-200 focus:ring-1 focus:ring-indigo-500">
               <option value="all">Semua</option>
               <option value="2026">2026</option>
               <option value="2025">2025</option>
@@ -27,9 +27,9 @@
               <option value="2023">2023</option>
             </select>
           </div>
-          <div class="flex items-center gap-2">
-            <label class="text-xs text-slate-400 font-semibold">Periode:</label>
-            <select v-model="filters.periode" class="px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-200 focus:ring-1 focus:ring-indigo-500">
+          <div class="flex flex-col md:flex-row md:items-center gap-1 md:gap-2">
+            <label class="text-[10px] md:text-xs tk-text-muted font-semibold uppercase md:normal-case">Periode:</label>
+            <select v-model="filters.periode" class="w-full md:w-auto px-3 py-2 md:py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-200 focus:ring-1 focus:ring-indigo-500">
               <option value="all">Semua Periode</option>
               <option value="Rencana Awal Tahun">Rencana Awal Tahun</option>
               <option value="Triwulan I">Triwulan I</option>
@@ -46,14 +46,15 @@
             <i class="fa-solid fa-magnifying-glass text-slate-500 text-xs"></i>
           </div>
           <input type="text" v-model="filters.search" placeholder="Cari Nama / Jabatan..." 
-            class="w-full pl-9 pr-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder-slate-500">
+            class="w-full pl-9 pr-3 py-2.5 md:py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder-slate-500">
         </div>
       </div>
     </div>
 
     <!-- AREA TABEL REAKTIF VUE -->
-    <div class="glass border border-slate-900 rounded-3xl p-6 flex flex-col min-h-[500px]">
-      <div class="flex-1 overflow-auto border border-slate-900 rounded-2xl bg-slate-950/40 custom-scrollbar">
+    <div class="glass border border-slate-900 rounded-2xl md:rounded-3xl p-3.5 md:p-6 flex flex-col min-h-0 md:min-h-[500px]">
+      <!-- TABEL DESKTOP -->
+      <div class="hidden md:block flex-1 overflow-auto border border-slate-900 rounded-2xl bg-slate-950/40 custom-scrollbar">
         <table class="w-full text-left text-xs border-collapse">
           <thead>
             <tr class="border-b border-slate-900 bg-slate-900 text-slate-400 font-semibold sticky top-0 z-10 whitespace-nowrap">
@@ -119,12 +120,80 @@
           </tbody>
         </table>
       </div>
+
+      <!-- KARTU E-KINERJA (MOBILE) -->
+      <div class="md:hidden space-y-3">
+        <div v-if="filteredKinerja.length === 0" class="tk-card rounded-2xl p-6 text-center tk-text-muted text-xs italic space-y-2">
+          <i class="fa-regular fa-folder-open text-2xl block opacity-60"></i>
+          <div>Tidak ada dokumen E-Kinerja yang ditemukan.</div>
+        </div>
+
+        <div v-for="(k, index) in filteredKinerja" :key="'mob-knj-' + k.id" class="tk-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2.5">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-mono tk-text-muted">#{{ index + 1 }}</span>
+                <span class="font-bold text-sm tk-text-primary leading-snug break-words">{{ k._pegawai.nama }}</span>
+              </div>
+              <div class="text-[11px] tk-text-muted mt-0.5 break-words">NIP: {{ k.nip }} | {{ k._pegawai.jabatan }}</div>
+            </div>
+            <div class="shrink-0 text-right">
+              <span v-if="k.status === 'Menunggu TTE'" class="inline-flex px-2 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[10px] font-bold uppercase items-center gap-1">
+                <i class="fa-solid fa-clock"></i> Menunggu
+              </span>
+              <template v-else>
+                <span class="inline-flex px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase items-center gap-1">
+                  <i class="fa-solid fa-check-double"></i> Disahkan
+                </span>
+                <div class="text-[9px] tk-text-muted mt-0.5 font-mono">{{ k.tgl_tte }}</div>
+              </template>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="tk-card-subtle rounded-xl p-2.5">
+              <div class="text-[10px] font-bold uppercase tk-text-muted">Periode & Tahun</div>
+              <div class="font-bold tk-text-primary mt-0.5 leading-snug">{{ k.periode }}</div>
+              <div class="font-mono text-indigo-400 text-[11px] font-bold">{{ k.tahun }}</div>
+            </div>
+            <div class="tk-card-subtle rounded-xl p-2.5 flex flex-col justify-between">
+              <div class="text-[10px] font-bold uppercase tk-text-muted">Predikat</div>
+              <div class="font-bold tk-text-primary text-sm mt-0.5">{{ k.predikat }}</div>
+            </div>
+          </div>
+
+          <div class="text-[11px] tk-text-muted break-words">
+            Penilai: <span class="tk-text-secondary font-semibold">{{ k._pejabat.nama }}</span>
+          </div>
+
+          <div class="pt-2 border-t tk-divider space-y-2">
+            <template v-if="k.status === 'Menunggu TTE'">
+              <button v-if="k._canApprove" @click="sahkanKinerja(k.id)" type="button" class="w-full min-h-[40px] px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition shadow-md flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-signature"></i> Sahkan & TTE
+              </button>
+              <div v-else class="text-center text-xs tk-text-muted italic py-1">Diproses...</div>
+            </template>
+            <button v-else type="button" @click="openSecureFile(k.file_pengesahan, 'Pengesahan SKP - ' + (k.nama_pegawai || k.nip || ''))" class="w-full min-h-[40px] px-4 py-2 bg-indigo-500/15 hover:bg-indigo-600 text-indigo-400 hover:text-white border border-indigo-500/30 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-file-pdf"></i> Unduh Pengesahan
+            </button>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" @click="openSecureFile(k.file_penilaian, 'Penilaian SKP - ' + (k.nama_pegawai || k.nip || ''))" class="tk-btn-secondary min-h-[38px] px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-paperclip text-[11px]"></i> Penilaian
+              </button>
+              <button type="button" @click="openSecureFile(k.file_evaluasi, 'Evaluasi SKP - ' + (k.nama_pegawai || k.nip || ''))" class="tk-btn-secondary min-h-[38px] px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-paperclip text-[11px]"></i> Evaluasi
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- MODAL VUE: TAMBAH SKP -->
     <teleport to="body">
-      <div v-if="isModalOpen" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 animate-fade-in">
-        <div class="w-full max-w-2xl glass border border-slate-800 p-6 rounded-3xl shadow-2xl h-[95vh] flex flex-col transition-all">
+      <div v-if="isModalOpen" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[9999] flex items-center justify-center p-2.5 sm:p-4 animate-fade-in">
+        <div class="w-full max-w-2xl glass border border-slate-800 p-4 sm:p-6 rounded-2xl sm:rounded-3xl shadow-2xl h-[92dvh] sm:h-[95vh] flex flex-col transition-all">
           <div class="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0">
             <h3 class="text-lg font-bold text-white"><i class="fa-solid fa-cloud-arrow-up text-indigo-400 mr-2"></i> Tambah / Upload SKP Baru</h3>
             <button @click="closeModal" class="text-slate-400 hover:text-slate-100"><i class="fa-solid fa-xmark text-lg"></i></button>
@@ -162,7 +231,7 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label class="block font-semibold text-slate-400 uppercase mb-1.5">Predikat Kinerja</label>
                 <select v-model="form.predikat" required class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500">

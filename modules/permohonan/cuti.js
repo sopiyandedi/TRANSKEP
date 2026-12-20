@@ -113,6 +113,16 @@
           }
       }
 
+      const badgePermohonanMob = document.getElementById('badge-permohonan-mob');
+      if (badgePermohonanMob) {
+          if (pendingCount > 0) {
+              badgePermohonanMob.innerText = pendingCount > 99 ? '99+' : pendingCount;
+              badgePermohonanMob.classList.remove('hidden');
+          } else {
+              badgePermohonanMob.classList.add('hidden');
+          }
+      }
+
       if (isAdmin) {
           const btnAtasan = document.getElementById('btnBypassAtasan');
           const btnPejabat = document.getElementById('btnBypassPejabat');
@@ -436,6 +446,7 @@
               return {
                   s: window.vueState || state, // Mengikat variabel global state/vueState ke dalam lokal Vue
                   activeDropdownId: null, // TAHAP 43: ID Dropdown aksi yang sedang terbuka
+                  isPengajuanLainOpen: false, // TAHAP 222: Klik-toggle dropdown Pengajuan Lain (ramah mobile)
                   isRefreshing: false
               };
           },
@@ -690,6 +701,20 @@
                   this.activeDropdownId = null;
               },
 
+              // TAHAP 222: Kontroler Klik-Toggle Dropdown Pengajuan Lain (Mobile & Desktop)
+              togglePengajuanLain() {
+                  this.isPengajuanLainOpen = !this.isPengajuanLainOpen;
+              },
+              closePengajuanLain() {
+                  this.isPengajuanLainOpen = false;
+              },
+              openPengajuanLainItem(type) {
+                  this.isPengajuanLainOpen = false;
+                  if (type === 'IP' && typeof window.openModalIP === 'function') window.openModalIP();
+                  if (type === 'IK' && typeof window.openModalIK === 'function') window.openModalIK();
+                  if (type === 'WFH' && typeof window.openModalWFH === 'function') window.openModalWFH();
+              },
+
               // TAHAP 3: Membersihkan Pemanggil Eksternal (Safe Short-Circuit Standarisasi Vue)
               executeAction(actionType, id) {
                   this.activeDropdownId = null;
@@ -909,10 +934,13 @@
               }
           },
           mounted() {
-              // TAHAP 43: Auto-close dropdown saat pengguna klik di luar container
+              // TAHAP 43 & 222: Auto-close dropdown saat pengguna klik di luar container
               document.addEventListener('click', (e) => {
                   if (!e.target.closest('.dropdown-action-container')) {
                       this.activeDropdownId = null;
+                  }
+                  if (!e.target.closest('.pengajuan-lain-container')) {
+                      this.isPengajuanLainOpen = false;
                   }
               });
           }

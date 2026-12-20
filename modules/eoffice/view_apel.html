@@ -63,7 +63,7 @@
       </div>
 
       <!-- TAB NAVIGATION -->
-      <div class="px-4 md:px-6 pt-3 bg-slate-900/50 border-b border-white/10 flex items-center gap-2 overflow-x-auto shrink-0">
+      <div class="px-3 md:px-6 pt-3 bg-slate-900/50 border-b border-white/10 flex items-center gap-1.5 md:gap-2 overflow-x-auto no-scrollbar shrink-0">
         <button @click="activeTab = 'jadwal'"
           :class="activeTab === 'jadwal' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50' : 'text-slate-400 hover:text-white border-transparent hover:bg-white/5'"
           class="px-3.5 py-2 rounded-t-xl border-b-2 text-xs font-bold whitespace-nowrap transition flex items-center gap-2">
@@ -94,7 +94,7 @@
       </div>
 
       <!-- BODY -->
-      <div class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
+      <div class="flex-1 overflow-y-auto p-3 md:p-6 space-y-4">
         <div v-show="activeTab === 'jadwal'" class="space-y-4">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 bg-white/[0.03] border border-white/10 rounded-2xl p-4">
             <div class="lg:col-span-4">
@@ -113,7 +113,7 @@
                 placeholder="Contoh: 4 Juni 2026"
                 class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-white/10 text-xs text-white focus:border-emerald-500/50 focus:outline-none">
             </div>
-            <div class="lg:col-span-5 flex flex-wrap items-end justify-end gap-2">
+            <div class="lg:col-span-5 grid grid-cols-2 sm:flex sm:flex-wrap items-end justify-end gap-2">
               <button v-if="isAdminOrOperator" @click="showGeneratorDrawer = !showGeneratorDrawer"
                 class="px-3 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500 text-indigo-300 hover:text-white border border-indigo-500/30 text-[11px] font-bold transition flex items-center gap-1.5">
                 <i class="fa-solid fa-wand-magic-sparkles"></i> Generate 1 Tahun
@@ -231,7 +231,7 @@
             <option v-for="opt in combinedOfficerNames" :key="opt" :value="opt"></option>
           </datalist>
 
-          <div v-if="filteredRows.length > 0" class="border border-white/10 rounded-2xl overflow-x-auto bg-slate-950/60">
+          <div v-if="filteredRows.length > 0" class="hidden md:block border border-white/10 rounded-2xl overflow-x-auto bg-slate-950/60">
             <table class="w-full text-left border-collapse text-[11px]">
               <thead>
                 <tr class="bg-slate-900/90 text-slate-300 border-b border-white/10 text-[10px] uppercase tracking-wider">
@@ -308,6 +308,78 @@
                 </tr>
               </tbody>
             </table>
+          </div>
+
+          <!-- MOBILE CARD EDITOR JADWAL APEL (ZERO-BLUR) -->
+          <div v-if="filteredRows.length > 0" class="md:hidden space-y-3">
+            <div v-for="entry in filteredRows" :key="'mob-apel-' + entry.index"
+              :class="entry.index === selectedWeekIdx ? 'ring-1 ring-emerald-500/50' : ''"
+              class="tk-card-flat rounded-2xl p-3.5 space-y-3">
+              <!-- Header Minggu -->
+              <div class="flex items-center justify-between gap-2 pb-2 border-b tk-divider">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="font-bold text-sm tk-text-primary">Minggu #{{ entry.row.no || (entry.index + 1) }}</span>
+                  <span v-if="entry.eval.substitutions.length > 0"
+                    class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold">
+                    Sub {{ entry.eval.substitutions.length }}
+                  </span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button @click="selectWeekForPoster(entry.index)"
+                    class="min-h-[34px] px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-white border border-sky-500/30 text-[10px] font-bold transition flex items-center gap-1">
+                    <i class="fa-solid fa-image"></i> Poster
+                  </button>
+                  <a v-if="entry.row.poster_url" :href="entry.row.poster_url" target="_blank" rel="noopener"
+                    class="min-h-[34px] px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] flex items-center justify-center" title="Lihat Poster di Drive">
+                    <i class="fa-solid fa-check"></i>
+                  </a>
+                  <button v-if="isAdminOrOperator" @click="removeWeekRow(entry.index)"
+                    class="min-h-[34px] px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/20 text-[10px] transition flex items-center justify-center" title="Hapus Baris">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Jadwal Hari & Tanggal (Grid 3 Kolom) -->
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[9px] font-bold uppercase tk-text-muted mb-1">Hari</label>
+                  <select v-model="entry.row.hari_mode" :disabled="!isAdminOrOperator"
+                    class="w-full px-1.5 py-2 rounded-lg bg-slate-900 border border-white/10 text-white text-[11px]">
+                    <option value="Sn & Jm">Sn &amp; Jm</option>
+                    <option value="Sn">Sn saja</option>
+                    <option value="Jm">Jm saja</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[9px] font-bold uppercase tk-text-muted mb-1">Senin</label>
+                  <input type="date" v-model="entry.row.tgl_senin" :readonly="!isAdminOrOperator"
+                    :disabled="entry.row.hari_mode === 'Jm'"
+                    class="w-full px-1.5 py-2 rounded-lg bg-slate-900 border border-white/10 text-white text-[10px] disabled:opacity-40">
+                </div>
+                <div>
+                  <label class="block text-[9px] font-bold uppercase tk-text-muted mb-1">Jumat</label>
+                  <input type="date" v-model="entry.row.tgl_jumat" :readonly="!isAdminOrOperator"
+                    :disabled="entry.row.hari_mode === 'Sn'"
+                    class="w-full px-1.5 py-2 rounded-lg bg-slate-900 border border-white/10 text-white text-[10px] disabled:opacity-40">
+                </div>
+              </div>
+
+              <!-- 6 Petugas (Grid 2 Kolom) -->
+              <div class="grid grid-cols-2 gap-2">
+                <div v-for="rkItem in [['pembina','Pembina'],['pemimpin','Pemimpin'],['doa','Pembaca Doa'],['nilai_ma','8 Nilai MA-RI'],['budaya_malu','10 Budaya Malu'],['mc','MC / Protokol']]"
+                  :key="'mob-rk-' + entry.index + '-' + rkItem[0]">
+                  <label class="block text-[9px] font-bold uppercase tk-text-muted mb-1 truncate">{{ rkItem[1] }}</label>
+                  <input v-model="entry.row[rkItem[0]]" :readonly="!isAdminOrOperator" list="apel-officer-options"
+                    class="w-full px-2 py-2 rounded-lg bg-slate-900/90 border text-[11px] text-white focus:outline-none"
+                    :class="entry.eval.subMap[rkItem[0]] ? 'border-amber-500/60 bg-amber-950/20' : 'border-white/10 focus:border-emerald-500/50'">
+                  <div v-if="entry.eval.subMap[rkItem[0]]" class="mt-0.5 text-[9px] text-amber-300 leading-tight break-words">
+                    <i class="fa-solid fa-right-left mr-0.5"></i>
+                    <strong>{{ entry.eval.subMap[rkItem[0]].replacement }}</strong> ({{ entry.eval.subMap[rkItem[0]].reason }})
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
