@@ -177,6 +177,7 @@
     return {
       dasar_notula: String(((document.getElementById('rapatFieldDasarNotula') || {}).value || '')),
       pengarahan_umum: String(((document.getElementById('rapatFieldPengarahanUmum') || {}).value || '')),
+      pengarahan_umum_ai_locked: Boolean((document.getElementById('rapatFieldPengarahanAiLocked') || {}).checked),
       kesimpulan: String(((document.getElementById('rapatFieldKesimpulan') || {}).value || '')),
       ai_transcript: String(((document.getElementById('rapatFieldAiTranscript') || {}).value || '')),
       pembahasanRows: JSON.parse(JSON.stringify(pembahasanRowsList || []))
@@ -186,6 +187,7 @@
   function collectExistingTab3DraftForAi_() {
     var dasar = ((document.getElementById('rapatFieldDasarNotula') || {}).value || '').trim();
     var pengarahan = ((document.getElementById('rapatFieldPengarahanUmum') || {}).value || '').trim();
+    var pengarahanLocked = Boolean((document.getElementById('rapatFieldPengarahanAiLocked') || {}).checked);
     var kesimpulan = ((document.getElementById('rapatFieldKesimpulan') || {}).value || '').trim();
     var cleanRows = (pembahasanRowsList || []).map(function (r) {
       var norm = normalizePembahasanRow_(r);
@@ -195,6 +197,15 @@
           String(sub.target || '').trim() ||
           String(sub.penanggung_jawab || '').trim() ||
           String(sub.tanggal_penyelesaian || '').trim();
+      }).map(function (sub) {
+        return {
+          uraian: String(sub.uraian || ''),
+          tindak_lanjut: String(sub.tindak_lanjut || ''),
+          target: String(sub.target || ''),
+          penanggung_jawab: String(sub.penanggung_jawab || ''),
+          tanggal_penyelesaian: String(sub.tanggal_penyelesaian || ''),
+          ai_locked: Boolean(sub.ai_locked)
+        };
       });
       return {
         pembicara_nama: String(norm.pembicara_nama || '').trim(),
@@ -210,6 +221,7 @@
       payload: {
         dasar_notula: dasar,
         pengarahan_umum: pengarahan,
+        pengarahan_umum_ai_locked: pengarahanLocked,
         kesimpulan: kesimpulan,
         pembahasan: cleanRows
       }
@@ -242,6 +254,9 @@
     var elTr = document.getElementById('rapatFieldAiTranscript');
     if (elDasar) elDasar.value = snap.dasar_notula || '';
     if (elPeng) elPeng.value = snap.pengarahan_umum || '';
+    var elPengLock = document.getElementById('rapatFieldPengarahanAiLocked');
+    if (elPengLock) elPengLock.checked = Boolean(snap.pengarahan_umum_ai_locked);
+    if (typeof window.syncPengarahanAiLockUi === 'function') window.syncPengarahanAiLockUi();
     if (elKes) elKes.value = snap.kesimpulan || '';
     if (elTr) elTr.value = snap.ai_transcript || '';
     pembahasanRowsList = Array.isArray(snap.pembahasanRows)
@@ -1200,9 +1215,62 @@
       tindak_lanjut: String(b.tindak_lanjut || ''),
       target: String(b.target || ''),
       penanggung_jawab: String(b.penanggung_jawab || ''),
-      tanggal_penyelesaian: String(b.tanggal_penyelesaian || '')
+      tanggal_penyelesaian: String(b.tanggal_penyelesaian || ''),
+      ai_locked: Boolean(b.ai_locked)
     };
   }
+
+  window.syncPengarahanAiLockUi = function () {
+    var chk = document.getElementById('rapatFieldPengarahanAiLocked');
+    var card = document.getElementById('rapatPengarahanCard');
+    var lbl = document.getElementById('rapatPengarahanAiLockLabel');
+    var ico = document.getElementById('rapatPengarahanAiLockIcon');
+    var txt = document.getElementById('rapatPengarahanAiLockText');
+    var locked = Boolean(chk && chk.checked);
+    if (card) {
+      card.className = locked
+        ? 'bg-amber-950/15 border border-amber-500/45 rounded-2xl p-4 space-y-2.5 transition-all'
+        : 'bg-slate-950/50 border border-slate-800/80 rounded-2xl p-4 space-y-2.5 transition-all';
+    }
+    if (lbl) {
+      lbl.className = locked
+        ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/45 text-amber-300 text-[10px] font-bold cursor-pointer select-none transition-all'
+        : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700/80 hover:border-amber-500/40 text-slate-400 text-[10px] font-bold cursor-pointer select-none transition-all';
+    }
+    if (ico) {
+      ico.className = locked
+        ? 'fa-solid fa-lock text-amber-400 text-[10px]'
+        : 'fa-solid fa-lock-open text-slate-500 text-[10px]';
+    }
+    if (txt) {
+      txt.innerText = locked ? 'Terkunci dari AI' : 'Kunci dari edit AI';
+    }
+  };
+
+  window.togglePembahasanSubAiLock = function (idx, subIdx, checked) {
+    if (!pembahasanRowsList[idx]) return;
+    if (!Array.isArray(pembahasanRowsList[idx].items)) {
+      pembahasanRowsList[idx] = normalizePembahasanRow_(pembahasanRowsList[idx]);
+    }
+    if (pembahasanRowsList[idx].items[subIdx]) {
+      pembahasanRowsList[idx].items[subIdx].ai_locked = Boolean(checked);
+      renderPembahasanRows_();
+    }
+  };
+
+  window.togglePembahasanSpeakerAiLock = function (idx) {
+    if (!pembahasanRowsList[idx]) return;
+    if (!Array.isArray(pembahasanRowsList[idx].items) || pembahasanRowsList[idx].items.length === 0) {
+      pembahasanRowsList[idx] = normalizePembahasanRow_(pembahasanRowsList[idx]);
+    }
+    var items = pembahasanRowsList[idx].items;
+    var allLocked = items.length > 0 && items.every(function (sub) { return Boolean(sub && sub.ai_locked); });
+    var nextState = !allLocked;
+    items.forEach(function (sub) {
+      if (sub) sub.ai_locked = nextState;
+    });
+    renderPembahasanRows_();
+  };
 
   function syncPembahasanFlatFields_(row) {
     if (!row) return;
@@ -1326,21 +1394,39 @@
       }
       var items = row.items;
       var speakerVal = String(row.pembicara_nama || '');
+      var lockedCount = items.filter(function (s) { return Boolean(s && s.ai_locked); }).length;
+      var allLocked = items.length > 0 && lockedCount === items.length;
 
       var subRowsHtml = '';
       items.forEach(function (sub, subIdx) {
         var isoTarget = toIsoDateInput_(sub.target);
         var isoTanggal = toIsoDateInput_(sub.tanggal_penyelesaian);
         var isLastSub = (subIdx === items.length - 1);
+        var isSubLocked = Boolean(sub.ai_locked);
         var legacyTargetHint = (sub.target && !isoTarget)
           ? '<div class="text-[9px] text-amber-400/80 mt-1 truncate" title="' + escRapat_(sub.target) + '">Teks lama: ' + escRapat_(sub.target) + '</div>'
           : '';
         var legacyTglHint = (sub.tanggal_penyelesaian && !isoTanggal)
           ? '<div class="text-[9px] text-amber-400/80 mt-1 truncate" title="' + escRapat_(sub.tanggal_penyelesaian) + '">Teks lama: ' + escRapat_(sub.tanggal_penyelesaian) + '</div>'
           : '';
+        var subRowWrapCls = 'grid grid-cols-1 xl:grid-cols-[32px_2.4fr_2fr_148px_1.2fr_148px_36px] gap-2.5 items-start transition-all' +
+          (subIdx > 0 ? ' pt-2 border-t border-slate-800/60' : '') +
+          (isSubLocked ? ' bg-amber-500/[0.06] border-l-2 border-l-amber-400/80 pl-2 pr-1.5 py-2 rounded-xl' : '');
 
         subRowsHtml +=
-          '<div class="grid grid-cols-1 xl:grid-cols-[2.4fr_2fr_148px_1.2fr_148px_36px] gap-2.5 items-start' + (subIdx > 0 ? ' pt-2 border-t border-slate-800/60' : '') + '">' +
+          '<div class="' + subRowWrapCls + '">' +
+            '<div class="flex xl:hidden items-center justify-between gap-2 pb-1">' +
+              '<label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-bold cursor-pointer select-none transition-all ' + (isSubLocked ? 'bg-amber-500/15 border-amber-500/45 text-amber-300' : 'bg-slate-950 border-slate-800 text-slate-400') + '">' +
+                '<input type="checkbox" ' + (isSubLocked ? 'checked ' : '') + 'onchange="togglePembahasanSubAiLock(' + idx + ', ' + subIdx + ', this.checked)" class="w-3.5 h-3.5 rounded accent-amber-500 cursor-pointer">' +
+                '<i class="fa-solid ' + (isSubLocked ? 'fa-lock text-amber-400' : 'fa-lock-open text-slate-500') + ' text-[9px]"></i>' +
+                '<span>' + (isSubLocked ? 'Terkunci dari edit AI' : 'Kunci baris ini dari edit AI') + '</span>' +
+              '</label>' +
+              '<span class="text-[9px] text-slate-500 font-semibold">Baris #' + (subIdx + 1) + '</span>' +
+            '</div>' +
+            '<div class="hidden xl:flex flex-col items-center justify-start pt-2 gap-1">' +
+              '<input type="checkbox" id="rapatPembahasanLock_' + idx + '_' + subIdx + '" ' + (isSubLocked ? 'checked ' : '') + 'onchange="togglePembahasanSubAiLock(' + idx + ', ' + subIdx + ', this.checked)" title="Centang = Kunci baris ini agar tidak diubah AI Notulis" class="w-4 h-4 rounded accent-amber-500 cursor-pointer">' +
+              (isSubLocked ? '<i class="fa-solid fa-lock text-amber-400 text-[9px]" title="Terkunci dari AI"></i>' : '') +
+            '</div>' +
             '<div>' +
               '<label class="xl:hidden block text-[9px] font-bold text-slate-400 uppercase mb-1">a. Uraian Pembahasan / Laporan</label>' +
               '<textarea id="rapatPembahasanUraian_' + idx + '_' + subIdx + '" rows="3" oninput="updatePembahasanSubField(' + idx + ', ' + subIdx + ', \'uraian\', this.value)" placeholder="Uraian pembahasan / laporan..." class="w-full px-2.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-slate-200 text-[11px] focus:ring-1 focus:ring-emerald-500 outline-none custom-scrollbar leading-relaxed">' + escRapat_(sub.uraian || '') + '</textarea>' +
@@ -1372,6 +1458,10 @@
           '</div>';
       });
 
+      var lockAllBtnCls = allLocked
+        ? 'px-2 h-7 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/45 text-[10px] font-bold flex items-center gap-1 transition-all'
+        : 'px-2 h-7 rounded-lg bg-slate-800 hover:bg-amber-500/15 text-slate-300 hover:text-amber-300 border border-slate-700 hover:border-amber-500/35 text-[10px] font-bold flex items-center gap-1 transition-all';
+
       html +=
         '<div class="relative p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2.5 shadow-sm">' +
           '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2">' +
@@ -1396,6 +1486,10 @@
               '</div>' +
             '</div>' +
             '<div class="flex items-center gap-1 shrink-0">' +
+              '<button type="button" tabindex="-1" onclick="togglePembahasanSpeakerAiLock(' + idx + ')" title="' + (allLocked ? 'Buka kunci AI untuk semua baris pembicara ini' : 'Kunci semua baris pembicara ini agar tidak diubah AI') + '" class="' + lockAllBtnCls + '">' +
+                '<i class="fa-solid ' + (allLocked ? 'fa-lock' : 'fa-lock-open') + ' text-[9px]"></i>' +
+                '<span class="hidden sm:inline">' + (allLocked ? 'Semua Terkunci' : 'Kunci Semua') + '</span>' +
+              '</button>' +
               '<button type="button" tabindex="-1" onclick="movePembahasanRow(' + idx + ', -1)" ' + (idx === 0 ? 'disabled' : '') + ' title="Geser naik" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300 flex items-center justify-center"><i class="fa-solid fa-arrow-up text-[10px]"></i></button>' +
               '<button type="button" tabindex="-1" onclick="movePembahasanRow(' + idx + ', 1)" ' + (idx === pembahasanRowsList.length - 1 ? 'disabled' : '') + ' title="Geser turun" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300 flex items-center justify-center"><i class="fa-solid fa-arrow-down text-[10px]"></i></button>' +
               '<button type="button" tabindex="-1" onclick="removePembahasanRow(' + idx + ')" title="Hapus seluruh blok pembicara ini" class="w-7 h-7 rounded-lg bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/20 flex items-center justify-center"><i class="fa-solid fa-trash text-[10px]"></i></button>' +
@@ -2489,7 +2583,9 @@
       return unique.length < segments.length ? unique.join(' ') : raw;
     };
 
-    if (elPengarahan && String(data.pengarahan_umum || '').trim()) {
+    var elPengarahanLock = document.getElementById('rapatFieldPengarahanAiLocked');
+    var isPengarahanLocked = Boolean(elPengarahanLock && elPengarahanLock.checked);
+    if (elPengarahan && !isPengarahanLocked && String(data.pengarahan_umum || '').trim()) {
       elPengarahan.value = cleanParagraphDuplicates_(data.pengarahan_umum);
     }
     if (elKesimpulan && String(data.kesimpulan || '').trim()) {
@@ -2506,11 +2602,77 @@
       }
     }
 
+    var makeSpeakerGroupKey_ = function (speakerName, speakerNip, fallbackId) {
+      if (speakerNip) return 'nip:' + speakerNip;
+      var isAnon = /^pembicara\s*#?\d+/i.test(speakerName) || /belum\s+teridentifikasi/i.test(speakerName);
+      var baseName = isAnon ? speakerName : (speakerName.replace(/\([^)]*\)/g, ' ').trim() || speakerName);
+      return 'name:' + (baseName.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() || fallbackId);
+    };
+
+    var makeSubDedupeKey_ = function (subItem) {
+      var normU = String((subItem && subItem.uraian) || '').toLowerCase().replace(/^[0-9]+[.)]\s*/, '').replace(/\s+/g, ' ').trim();
+      var normT = String((subItem && subItem.tindak_lanjut) || '').toLowerCase().replace(/^[0-9]+[.)]\s*/, '').replace(/\s+/g, ' ').trim();
+      return normU ? ('u:' + normU) : (normT ? ('t:' + normT) : '');
+    };
+
+    var groupOrder = [];
+    var groupMap = {};
+    var totalLockedSubRows = 0;
+
+    // Hard Lock: Kumpulkan seluruh baris pembahasan yang dikunci operator terlebih dahulu
+    (pembahasanRowsList || []).forEach(function (exRow, exIdx) {
+      if (!exRow || typeof exRow !== 'object') return;
+      var lockedSubs = (Array.isArray(exRow.items) ? exRow.items : []).filter(function (s) {
+        return Boolean(s && s.ai_locked) && (
+          String(s.uraian || '').trim() ||
+          String(s.tindak_lanjut || '').trim() ||
+          String(s.target || '').trim() ||
+          String(s.penanggung_jawab || '').trim() ||
+          String(s.tanggal_penyelesaian || '').trim()
+        );
+      });
+      if (lockedSubs.length === 0) return;
+
+      var exRawName = String(exRow.pembicara_nama || '').trim();
+      var exRawNip = String(exRow.pembicara_nip || '').trim();
+      var exRawJab = String(exRow.pembicara_jabatan || '').trim();
+      var exMatched = matchPegawaiForAiSpeaker_(exRawName, exRawNip, exRawJab);
+      var exName = exRawName || (exMatched ? exMatched.namaDisplay : ('Pembicara #' + (exIdx + 1)));
+      var exNip = exMatched ? exMatched.nip : exRawNip;
+      var exJab = exRawJab || (exMatched ? exMatched.jabatan : '');
+      var exKey = makeSpeakerGroupKey_(exName, exNip, 'locked_' + exIdx);
+
+      if (!groupMap[exKey]) {
+        groupMap[exKey] = {
+          pembicara_nama: exName,
+          pembicara_nip: exNip,
+          pembicara_jabatan: exJab,
+          items: [],
+          seenUraian: {}
+        };
+        groupOrder.push(exKey);
+      }
+      var exGrp = groupMap[exKey];
+      lockedSubs.forEach(function (ls) {
+        var clonedLocked = {
+          uraian: String(ls.uraian || ''),
+          tindak_lanjut: String(ls.tindak_lanjut || ''),
+          target: String(ls.target || ''),
+          penanggung_jawab: String(ls.penanggung_jawab || ''),
+          tanggal_penyelesaian: String(ls.tanggal_penyelesaian || ''),
+          ai_locked: true
+        };
+        var lk = makeSubDedupeKey_(clonedLocked);
+        if (lk && exGrp.seenUraian[lk] === undefined) {
+          exGrp.seenUraian[lk] = exGrp.items.length;
+        }
+        exGrp.items.push(clonedLocked);
+        totalLockedSubRows += 1;
+      });
+    });
+
     var rows = Array.isArray(data.pembahasan) ? data.pembahasan : [];
     if (rows.length > 0) {
-      var groupOrder = [];
-      var groupMap = {};
-
       rows.slice(0, 60).forEach(function (r, idx) {
         var row = (r && typeof r === 'object') ? r : {};
         var rawSpeaker = String(row.pembicara_nama || row.pembicara || ('Pembicara #' + (idx + 1))).trim();
@@ -2521,15 +2683,7 @@
         var speakerName = (matched && rawSpeaker.indexOf('(') === -1) ? matched.namaDisplay : rawSpeaker;
         var speakerNip = matched ? matched.nip : rawNip;
         var speakerJab = matched ? matched.jabatan : rawJab;
-
-        var groupKey = '';
-        if (speakerNip) {
-          groupKey = 'nip:' + speakerNip;
-        } else {
-          var isAnon = /^pembicara\s*#?\d+/i.test(speakerName) || /belum\s+teridentifikasi/i.test(speakerName);
-          var baseName = isAnon ? speakerName : (speakerName.replace(/\([^)]*\)/g, ' ').trim() || speakerName);
-          groupKey = 'name:' + (baseName.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() || ('idx_' + idx));
-        }
+        var groupKey = makeSpeakerGroupKey_(speakerName, speakerNip, 'idx_' + idx);
 
         var incomingSubItems = [];
         if (Array.isArray(row.items) && row.items.length > 0) {
@@ -2540,7 +2694,8 @@
               tindak_lanjut: joinAiLines_(s.tindak_lanjut_text || s.tindak_lanjut),
               target: String(s.target || '').trim(),
               penanggung_jawab: String(s.penanggung_jawab || row.penanggung_jawab || '').trim(),
-              tanggal_penyelesaian: String(s.tanggal_penyelesaian || '').trim()
+              tanggal_penyelesaian: String(s.tanggal_penyelesaian || '').trim(),
+              ai_locked: false
             });
           });
         } else {
@@ -2549,7 +2704,8 @@
             tindak_lanjut: joinAiLines_(row.tindak_lanjut_text || row.tindak_lanjut),
             target: String(row.target || '').trim(),
             penanggung_jawab: String(row.penanggung_jawab || '').trim(),
-            tanggal_penyelesaian: String(row.tanggal_penyelesaian || '').trim()
+            tanggal_penyelesaian: String(row.tanggal_penyelesaian || '').trim(),
+            ai_locked: false
           });
         }
 
@@ -2573,12 +2729,13 @@
 
         var grp = groupMap[groupKey];
         incomingSubItems.forEach(function (subItem) {
-          var normU = String(subItem.uraian || '').toLowerCase().replace(/^[0-9]+[.)]\s*/, '').replace(/\s+/g, ' ').trim();
-          var normT = String(subItem.tindak_lanjut || '').toLowerCase().replace(/^[0-9]+[.)]\s*/, '').replace(/\s+/g, ' ').trim();
-          var dedupeKey = normU ? ('u:' + normU) : (normT ? ('t:' + normT) : '');
+          var dedupeKey = makeSubDedupeKey_(subItem);
           if (dedupeKey && grp.seenUraian[dedupeKey] !== undefined) {
             var existingIdx = grp.seenUraian[dedupeKey];
             var existingItem = grp.items[existingIdx];
+            if (existingItem && existingItem.ai_locked) {
+              return;
+            }
             if (existingItem && !existingItem.tindak_lanjut && subItem.tindak_lanjut) {
               existingItem.tindak_lanjut = subItem.tindak_lanjut;
             }
@@ -2602,13 +2759,26 @@
         });
       });
       renderPembahasanRows_();
+    } else if (totalLockedSubRows > 0) {
+      pembahasanRowsList = groupOrder.slice(0, 30).map(function (key) {
+        var grp = groupMap[key];
+        return normalizePembahasanRow_({
+          pembicara_nama: grp.pembicara_nama,
+          pembicara_nip: grp.pembicara_nip,
+          pembicara_jabatan: grp.pembicara_jabatan,
+          items: grp.items.slice(0, 25)
+        });
+      });
+      renderPembahasanRows_();
     }
 
     return {
       pembahasanCount: pembahasanRowsList.length,
       hasPengarahan: Boolean(elPengarahan && String(elPengarahan.value || '').trim()),
       hasKesimpulan: Boolean(elKesimpulan && String(elKesimpulan.value || '').trim()),
-      hasUndoSnapshot: Boolean(rapatAiUndoSnapshot)
+      hasUndoSnapshot: Boolean(rapatAiUndoSnapshot),
+      lockedPengarahanPreserved: isPengarahanLocked,
+      lockedRowsPreserved: totalLockedSubRows
     };
   };
 
@@ -2982,9 +3152,15 @@
         switchRapatTab('notula');
         if (badge) badge.innerText = useNotebookTextMode ? 'Notula Notebook Terisi (Siap Tinjau)' : 'Draf AI Terisi (Siap Tinjau)';
         if (typeof showNotify === 'function') {
+          var lockedNotes = [];
+          if (applied.lockedPengarahanPreserved) lockedNotes.push('Pengarahan Umum');
+          if (applied.lockedRowsPreserved > 0) lockedNotes.push(applied.lockedRowsPreserved + ' baris pembahasan');
+          var lockedSuffix = lockedNotes.length > 0
+            ? ' (' + lockedNotes.join(' & ') + ' terkunci tetap dipertahankan utuh).'
+            : '.';
           showNotify(
             'AI Notulis Selesai — Harap Tinjau',
-            'Berhasil mengisi Pengarahan Umum & ' + applied.pembahasanCount + ' pembicara 5 kolom. Periksa ejaan nama atau klik Batalkan jika ingin kembali ke draf sebelumnya.',
+            'Berhasil memperbarui Notula (' + applied.pembahasanCount + ' pembicara 5 kolom)' + lockedSuffix + ' Periksa ejaan nama atau klik Batalkan jika ingin kembali ke draf sebelumnya.',
             'success'
           );
         }
@@ -3198,6 +3374,9 @@
 
     // Tab 3: Notula & Pembahasan 5 Kolom
     document.getElementById('rapatFieldPengarahanUmum').value = rapatData.pengarahan_umum || '';
+    var elPengLockInit = document.getElementById('rapatFieldPengarahanAiLocked');
+    if (elPengLockInit) elPengLockInit.checked = Boolean(rapatData.pengarahan_umum_ai_locked);
+    if (typeof window.syncPengarahanAiLockUi === 'function') window.syncPengarahanAiLockUi();
     document.getElementById('rapatFieldKesimpulan').value = rapatData.kesimpulan || '';
 
     pembahasanRowsList = [];
@@ -3424,6 +3603,7 @@
       notulis_jabatan: (document.getElementById('rapatFieldNotulisJabatan') || {}).value || '',
       peserta_json: JSON.stringify(pesertaSimple),
       pengarahan_umum: (document.getElementById('rapatFieldPengarahanUmum') || {}).value || '',
+      pengarahan_umum_ai_locked: Boolean((document.getElementById('rapatFieldPengarahanAiLocked') || {}).checked),
       pembahasan: flatPembahasanSummary,
       pembahasan_json: JSON.stringify(cleanPembahasanRows),
       kesimpulan: (document.getElementById('rapatFieldKesimpulan') || {}).value || '',

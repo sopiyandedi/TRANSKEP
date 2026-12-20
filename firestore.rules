@@ -175,7 +175,8 @@ rules_version = '2';
 //   - id: string (required, 1..120, == docId, immutable)
 //   - id_rapat: string (required, 1..120, == docId, immutable)
 //   - status: string (required, 1..50)
-//   - tampilkan_gelar_undangan (optional bool), jumlah_baris_hadir (optional int, 1..100)
+//   - tampilkan_gelar_undangan (optional bool), pengarahan_umum_ai_locked (optional bool),
+//     jumlah_baris_hadir (optional int, 1..100)
 //   - agenda (optional string, 0..1000), tujuan_undangan_json (0..50000),
 //     pembahasan_json (0..100000), foto_rapat_json (0..50000), ai_transcript (0..100000)
 //   - doc_undangan_url, doc_absen_url, doc_notulen_url, folder_url, audio_rapat_url
@@ -714,7 +715,7 @@ service cloud.firestore {
         'jumlah_baris_hadir', 'agenda', 'agenda_poin', 'hari_tanggal', 'waktu_mulai', 'waktu_selesai',
         'tempat', 'pemimpin', 'pemimpin_nip', 'pemimpin_jabatan',
         'notulis', 'notulis_nip', 'notulis_jabatan', 'peserta_json',
-        'pengarahan_umum', 'pembahasan', 'pembahasan_json', 'kesimpulan',
+        'pengarahan_umum', 'pengarahan_umum_ai_locked', 'pembahasan', 'pembahasan_json', 'kesimpulan',
         'foto_rapat_json', 'audio_rapat_url', 'ai_transcript',
         'status', 'doc_undangan_url', 'doc_absen_url', 'doc_notulen_url',
         'folder_url', 'mysims_requested', 'mysims_status', 'mysims_idp',
@@ -727,6 +728,7 @@ service cloud.firestore {
              data.id_rapat is string && data.id_rapat == docId && data.id_rapat.size() >= 1 && data.id_rapat.size() <= 120 &&
              data.status is string && data.status.size() >= 1 && data.status.size() <= 50 &&
              isValidOptionalBool(data, 'tampilkan_gelar_undangan') &&
+             isValidOptionalBool(data, 'pengarahan_umum_ai_locked') &&
              (!('jumlah_baris_hadir' in data) || (data.jumlah_baris_hadir is int && data.jumlah_baris_hadir >= 1 && data.jumlah_baris_hadir <= 100)) &&
              isValidOptionalString(data, 'tembusan_undangan', 0, 2000) &&
              isValidOptionalString(data, 'agenda', 0, 1000) &&

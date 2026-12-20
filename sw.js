@@ -1,10 +1,10 @@
 // =========================================================================
 // FILE: sw.js (TRANSKEP Progressive Web App Service Worker)
 // DESKRIPSI: Offline Asset Caching, Fast Load & Network Pass-Through
-// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.70 - Tahap 220B: Koreksi Menu Aktif Sidebar Light Mode)
+// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.71 - Tahap 221: AI Lock Notula Rapat (Pengarahan Umum & Per Baris Pembahasan))
 // =========================================================================
 
-const CACHE_NAME = 'transkep-v3.9.70';
+const CACHE_NAME = 'transkep-v3.9.71';
 
 // Daftar aset inti yang di-cache saat Service Worker dipasang (Install)
 const PRECACHE_ASSETS = [
