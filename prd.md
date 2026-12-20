@@ -26,9 +26,9 @@ ZONA ATAS: SPESIFIKASI KEBUTUHAN PRODUK (BLUEPRINT SISTEM)
 ZONA BAWAH: MASTER CONTEXT & ARSITEKTUR TERKINI (LIVING CONTEXT)
 --------------------------------------------------------------------------------
 
-### 1. Arsitektur & Lingkungan Aktif (v3.9.71)
+### 1. Arsitektur & Lingkungan Aktif (v3.9.72)
 - **Frontend Web App (PWA):** Modular Vanilla JS + Vue.js 3 (CDN) + TailwindCSS + FontAwesome 6, *Zero-Bundler* (tanpa Node build tool).
-  - Entry point: `index.html` + `sw.js` (PWA Service Worker aktif di versi **`v3.9.71`**) + `manifest.json`.
+  - Entry point: `index.html` + `sw.js` (PWA Service Worker aktif di versi **`v3.9.72`**) + `manifest.json`.
   - Core shell & utilitas: `core/` (`api.js`, `core.js`, `firebase.js`, `login.js`, `sidebar.js`, `particles.js`, `app.js`, serta template shell `view_*.html`).
   - Domain modul: `modules/<fitur>/` (`dashboard`, `permohonan`, `pkp`, `jobdes`, `sk`, `sop`, `kinerja`, `eoffice`, `pegawai`, `referensi`, `pdf_viewer`). Setiap modul dipisahkan menjadi `view_<modul>.html` (UI), `<modul>.js` (Controller), dan `<modul>_data.js` (Data Service).
 - **Backend Dual-Mode (GAS):** Google Apps Script (`code.js`, `setup.js`, `api_router.js`, serta folder modul backend `dashboard/`, `permohonan/`, `pkp/`, `sk/`, `sop/`, `kinerja/`, `eoffice/`, `pegawai/`). Mendukung mode HTML (`doGet`) dan JSON API (`?api=true` / `doPost`), di-deploy via `@google/clasp`.
