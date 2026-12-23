@@ -149,6 +149,24 @@ html.app-authenticated .fixed.-z-10 {
   -webkit-backdrop-filter: none;
 }
 
+/* Tahap 235: Zero-blur total pada seluruh modal overlay & kartu modal */
+.fixed.inset-0[class*="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.fixed.inset-0 .glass,
+[id*="modal"] .glass,
+[id*="Modal"] .glass {
+  background: rgba(15, 23, 42, 0.96);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.menu-section {
+  contain: layout style;
+}
+
 /* Hide Scrollbar for Chrome, Safari and Opera */
 ::-webkit-scrollbar {
   width: 6px;
@@ -502,6 +520,7 @@ body.light-mode {
 .light-mode #jdAtasanContainer [v-show="showDropdownAtasan"],
 .light-mode #knjPejabatContainer [v-show="showDropdownPejabat"],
 .light-mode [v-show="isBypassDropdownOpen"],
+.light-mode .tk-picker-dropdown,
 .light-mode [v-show="isDropdownOpen"] {
     background: rgba(255, 255, 255, 0.98) !important;
     background-color: rgba(255, 255, 255, 0.98) !important;
@@ -515,6 +534,7 @@ body.light-mode {
 .light-mode #jdAtasanContainer [v-show="showDropdownAtasan"] > div > div,
 .light-mode #knjPejabatContainer [v-show="showDropdownPejabat"] > div > div,
 .light-mode [v-show="isBypassDropdownOpen"] > div,
+.light-mode .tk-picker-dropdown > div,
 .light-mode [v-show="isDropdownOpen"] > div,
 .light-mode [v-show="isDropdownOpen"] > div > div {
     background-color: rgba(255, 255, 255, 0.85) !important;
@@ -577,8 +597,8 @@ body.light-mode {
 .light-mode .fixed.inset-0[class*="bg-black"],
 .light-mode .fixed.inset-0[class*="bg-slate-950"] {
     background-color: rgba(15, 23, 42, 0.5) !important; 
-    backdrop-filter: blur(8px) !important; 
-    -webkit-backdrop-filter: blur(8px) !important;
+    backdrop-filter: none !important; 
+    -webkit-backdrop-filter: none !important;
 }
 
 /* 2. Menargetkan semua Panel/Card Container yang menggunakan warna slate gelap (Filter Area, dll) */
@@ -628,6 +648,7 @@ body.light-mode {
 .light-mode .fixed.inset-0 > div[class*="bg-slate-900"],
 .light-mode .fixed.inset-0 > div[class*="bg-slate-950"],
 .light-mode .fixed.inset-0 > div[class*="bg-[#0"],
+.light-mode #modalFormCuti > div,
 .light-mode #modalJadwalApel > div,
 .light-mode #vue-apel-app .fixed.inset-0 > div,
 .light-mode #modalAgendaRapatBox,
@@ -636,8 +657,8 @@ body.light-mode {
 .light-mode #modalAktivitasOverlay > div {
     background: #ffffff !important;
     background-color: #ffffff !important;
-    backdrop-filter: blur(25px) !important;
-    -webkit-backdrop-filter: blur(25px) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     border: 1px solid rgba(203, 213, 225, 0.8) !important;
     box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05) !important;
     color: #1e293b !important;

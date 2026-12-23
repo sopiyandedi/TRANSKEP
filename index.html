@@ -29,9 +29,6 @@
   <link rel="apple-touch-icon" href="img/logo.png">
   <link rel="manifest" href="manifest.json">
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
   <!-- Vue.js 3 Global CDN (Pinned + SRI) -->
   <script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"
     integrity="sha384-W/1Fp/LgAYO/oTn9Gs+PbeWuMuq1eQCnUMPCeg8POmMYchhzxctjEqtbiCIxDOON"
@@ -81,7 +78,7 @@
         if (inflight[key]) return inflight[key];
         inflight[key] = new Promise(function (resolve, reject) {
           var s = document.createElement('script');
-          var ver = window.APP_BUILD_VER || '3.9.85';
+          var ver = window.APP_BUILD_VER || '3.9.86';
           s.src = spec.src + '?v=' + ver;
           s.async = true;
           s.onload = function () { resolve(); };
@@ -109,12 +106,15 @@
     integrity="sha384-t1nt8BQoYMLFN5p42tRAtuAAFQaCQODekUVeKKZrEnEyp4H2R0RHFz0KWpmj7i8g"
     crossorigin="anonymous">
 
+  <!-- Pre-Compiled Tailwind CSS v3 (Static Zero-Runtime — Tahap 235) -->
+  <link rel="stylesheet" href="css/tailwind.min.css?v=3.9.86">
+
   <!-- Modular Stylesheets (100% Identik dengan TRANSKEP Asli) -->
-  <link rel="stylesheet" href="css/stylesheet.css?v=3.9.85">
-  <link rel="stylesheet" href="css/mobile.css?v=3.9.85">
-  <link rel="stylesheet" href="css/animations.css?v=3.9.85">
-  <link rel="stylesheet" href="css/custom.css?v=3.9.85">
-  <link rel="stylesheet" href="css/sk_builder.css?v=3.9.85">
+  <link rel="stylesheet" href="css/stylesheet.css?v=3.9.86">
+  <link rel="stylesheet" href="css/mobile.css?v=3.9.86">
+  <link rel="stylesheet" href="css/animations.css?v=3.9.86">
+  <link rel="stylesheet" href="css/custom.css?v=3.9.86">
+  <link rel="stylesheet" href="css/sk_builder.css?v=3.9.86">
 
   <!-- TRANSKEP: Instant Anti-FOUC Session Guard & Pre-Load Form Submit Protection -->
   <script>
@@ -199,7 +199,7 @@
 
   <!-- TRANSKEP: Auto-Bust PWA Cache & Stale Service Worker Guard -->
   <script>
-    window.APP_BUILD_VER = '3.9.85';
+    window.APP_BUILD_VER = '3.9.86';
     (async function () {
       const CURRENT_APP_BUILD = 'transkep-v' + window.APP_BUILD_VER;
       if (localStorage.getItem('transkep_active_build') !== CURRENT_APP_BUILD) {
@@ -461,7 +461,7 @@
         <div id="slot-modals-izin"></div>
         <div id="slot-pdf-viewer"></div>
         <div id="slot-referensi"></div>
-        <div id="slot-templates-cetak"></div>
+        <div id="cetak-templates-host" class="hidden no-print" style="display:none;content-visibility:hidden;contain:strict;"></div>
       </div>
     </main>
     <!-- SLOT MOBILE APP BAR & BOTTOM NAVIGATION -->
@@ -600,7 +600,7 @@
       ];
 
       try {
-        const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.85';
+        const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.86';
         console.log('🔄 [TRANSKEP Loader] Memuat komponen tampilan views/ secara paralel...');
         const fetchedViews = await Promise.all(VIEW_SLOTS.map(async item => {
           const res = await fetch(item.file + '?v=' + APP_BUILD_VER);
@@ -613,17 +613,27 @@
           else console.warn(`⚠️ [TRANSKEP Loader] Slot #${item.slot} (${item.file}) tidak ditemukan di DOM.`);
         }
 
-        console.log('🔄 [TRANSKEP Loader] Memuat 12 template cetak views/cetak/ secara paralel...');
-        const cetakSlot = document.getElementById('slot-templates-cetak');
-        if (cetakSlot) {
-          const cetakHtmls = await Promise.all(CETAK_TEMPLATES.map(async file => {
-            const res = await fetch(file + '?v=' + APP_BUILD_VER);
-            if (!res.ok) throw new Error(`HTTP ${res.status} saat memuat ${file}`);
-            return await res.text();
-          }));
-          cetakSlot.outerHTML = cetakHtmls.join('\n');
-        }
-        console.log('✅ [TRANSKEP Loader] Seluruh 16 komponen views/ & 12 template cetak sukses dimuat ke DOM.');
+        let cetakPromise = null;
+        window.ensureCetakTemplatesLoaded = function () {
+          if (cetakPromise) return cetakPromise;
+          cetakPromise = (async () => {
+            const host = document.getElementById('cetak-templates-host');
+            if (!host || host.dataset.loaded === '1') return;
+            console.log('🔄 [TRANSKEP Loader] Memuat 16 template cetak (deferred) secara paralel...');
+            const cetakHtmls = await Promise.all(CETAK_TEMPLATES.map(async file => {
+              const res = await fetch(file + '?v=' + APP_BUILD_VER);
+              if (!res.ok) throw new Error(`HTTP ${res.status} saat memuat ${file}`);
+              return await res.text();
+            }));
+            host.innerHTML = cetakHtmls.join('\n');
+            host.dataset.loaded = '1';
+          })().catch((err) => {
+            cetakPromise = null;
+            console.warn('⚠️ [TRANSKEP Loader] Gagal memuat template cetak deferred:', err);
+          });
+          return cetakPromise;
+        };
+        console.log('✅ [TRANSKEP Loader] Komponen views/ sukses dimuat ke DOM (template cetak dimuat deferred).');
 
         const loadScript = (src) => new Promise((resolve) => {
           const s = document.createElement('script');
@@ -652,6 +662,13 @@
         console.log('🚀 [TRANSKEP] Menginisialisasi event DOMContentLoaded aplikasi...');
         document.dispatchEvent(new Event('DOMContentLoaded'));
         window.dispatchEvent(new Event('load'));
+
+        // Tahap 235: Muat 16 template cetak secara non-blocking saat browser idle
+        if (typeof window.requestIdleCallback === 'function') {
+          window.requestIdleCallback(() => { window.ensureCetakTemplatesLoaded(); }, { timeout: 1500 });
+        } else {
+          setTimeout(() => { window.ensureCetakTemplatesLoaded(); }, 800);
+        }
 
         // PWA Service Worker Registration
         if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {

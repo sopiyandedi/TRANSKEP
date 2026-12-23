@@ -33,4 +33,5 @@ vendor/**
 sw.js
 manifest.json
 package.json
+package-lock.json
 index.html

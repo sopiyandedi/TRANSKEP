@@ -4,8 +4,12 @@
   "description": "TRANSKEP - Transparansi Kepegawaian Pengadilan Agama Indramayu (Modular SPA & PWA)",
   "main": "index.html",
   "scripts": {
+    "build:css": "tailwindcss -c css/tailwind.config.cjs -i css/tailwind.input.css -o css/tailwind.min.css --minify",
     "test": "node tests/run_all.js",
     "deploy:rules": "npx -y firebase-tools@latest deploy --only firestore:rules"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
   },
   "keywords": [
     "transkep",

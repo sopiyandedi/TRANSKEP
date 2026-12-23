@@ -246,8 +246,8 @@
 <div id="vue-form-cuti-wrapper" v-cloak>
   
   <!-- MODAL PENGAJUAN CUTI BARU (DAN BYPASS) -->
-  <div id="modalFormCuti" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[70] flex items-center justify-center p-2.5 sm:p-4 hidden">
-    <div class="w-full max-w-2xl glass border border-slate-800 p-4 sm:p-6 rounded-2xl sm:rounded-3xl shadow-2xl h-[92dvh] sm:h-[90vh] flex flex-col scale-95 transition-all">
+  <div id="modalFormCuti" class="fixed inset-0 bg-slate-950/80 z-[70] flex items-center justify-center p-2.5 sm:p-4 hidden">
+    <div class="w-full max-w-2xl bg-slate-900 border border-slate-800 p-4 sm:p-6 rounded-2xl sm:rounded-3xl shadow-2xl h-[92dvh] sm:h-[90vh] flex flex-col scale-95 transition-transform duration-150">
       <div class="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0">
         <h3 class="text-lg font-bold text-white">
           <i v-if="isBypassMode" class="fa-solid fa-user-shield text-indigo-400 mr-2"></i>
@@ -286,7 +286,7 @@
                  </button>
 
                  <!-- DROPDOWN PANEL -->
-                 <div v-show="isBypassDropdownOpen" class="absolute top-[100%] left-0 w-full mt-1.5 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl flex-col overflow-hidden max-h-52 overflow-y-auto custom-scrollbar z-[100]">
+                 <div v-if="isBypassDropdownOpen" class="tk-picker-dropdown absolute top-[100%] left-0 w-full mt-1.5 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl flex-col overflow-hidden max-h-52 overflow-y-auto custom-scrollbar z-[100]">
                     <div v-if="filteredBypassUsers.length === 0" class="px-4 py-3 text-xs text-slate-400 text-center italic">
                         Pegawai tidak ditemukan.
                     </div>
@@ -401,7 +401,7 @@
                <button type="button" v-show="plhSearchQuery !== '' || form.plh !== ''" @mousedown.prevent="clearPersonPicker('plh')" class="absolute right-3 text-slate-500 hover:text-rose-400 transition z-10 w-6 h-6 flex items-center justify-center">
                   <i class="fa-solid fa-xmark"></i>
                </button>
-               <div v-show="isPlhDropdownOpen" class="absolute bottom-[100%] left-0 w-full mb-1.5 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl flex-col overflow-hidden max-h-48 overflow-y-auto custom-scrollbar z-[100]">
+               <div v-if="isPlhDropdownOpen" class="tk-picker-dropdown absolute bottom-[100%] left-0 w-full mb-1.5 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl flex-col overflow-hidden max-h-48 overflow-y-auto custom-scrollbar z-[100]">
                   <div v-if="filteredPlhOpts.length === 0" class="px-4 py-3 text-xs text-slate-400 text-center italic">Pejabat Plh tidak ditemukan.</div>
                   <div v-for="(o, idx) in filteredPlhOpts" :key="o.nip" @mousedown.prevent="selectPersonPicker('plh', o)" @mouseenter="plhHighlightIdx = idx" :class="idx === plhHighlightIdx ? 'bg-purple-600 text-white' : 'text-slate-300 hover:bg-purple-600 hover:text-white'" class="px-4 py-2.5 text-xs cursor-pointer transition border-b border-slate-700/50 last:border-0 group">
                      <div class="font-bold" :class="idx === plhHighlightIdx ? 'text-white' : 'text-slate-200 group-hover:text-white'">{{ o.nama }}</div>
@@ -433,7 +433,7 @@
               <button type="button" v-show="atasanSearchQuery !== '' || form.atasan !== ''" @mousedown.prevent="clearPersonPicker('atasan')" class="absolute right-2.5 text-slate-500 hover:text-rose-400 transition z-10 w-5 h-5 flex items-center justify-center">
                 <i class="fa-solid fa-xmark"></i>
               </button>
-              <div v-show="isAtasanDropdownOpen" class="absolute bottom-[100%] left-0 w-full mb-1.5 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl flex-col overflow-hidden max-h-52 overflow-y-auto custom-scrollbar z-[100]">
+              <div v-if="isAtasanDropdownOpen" class="tk-picker-dropdown absolute bottom-[100%] left-0 w-full mb-1.5 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl flex-col overflow-hidden max-h-52 overflow-y-auto custom-scrollbar z-[100]">
                 <div v-if="filteredAtasanOpts.length === 0" class="px-4 py-3 text-xs text-slate-400 text-center italic">Atasan tidak ditemukan.</div>
                 <div v-for="(o, idx) in filteredAtasanOpts" :key="o.nip" @mousedown.prevent="selectPersonPicker('atasan', o)" @mouseenter="atasanHighlightIdx = idx" :class="idx === atasanHighlightIdx ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-indigo-600 hover:text-white'" class="px-4 py-2.5 text-xs cursor-pointer transition border-b border-slate-700/50 last:border-0 group">
                   <div class="font-bold" :class="idx === atasanHighlightIdx ? 'text-white' : 'text-slate-200 group-hover:text-white'">{{ o.nama }}</div>
@@ -463,7 +463,7 @@
               <button type="button" v-show="pejabatSearchQuery !== '' || form.pejabat !== ''" @mousedown.prevent="clearPersonPicker('pejabat')" class="absolute right-2.5 text-slate-500 hover:text-rose-400 transition z-10 w-5 h-5 flex items-center justify-center">
                 <i class="fa-solid fa-xmark"></i>
               </button>
-              <div v-show="isPejabatDropdownOpen" class="absolute bottom-[100%] left-0 w-full mb-1.5 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl flex-col overflow-hidden max-h-52 overflow-y-auto custom-scrollbar z-[100]">
+              <div v-if="isPejabatDropdownOpen" class="tk-picker-dropdown absolute bottom-[100%] left-0 w-full mb-1.5 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl flex-col overflow-hidden max-h-52 overflow-y-auto custom-scrollbar z-[100]">
                 <div v-if="filteredPejabatOpts.length === 0" class="px-4 py-3 text-xs text-slate-400 text-center italic">Pejabat tidak ditemukan.</div>
                 <div v-for="(o, idx) in filteredPejabatOpts" :key="o.nip" @mousedown.prevent="selectPersonPicker('pejabat', o)" @mouseenter="pejabatHighlightIdx = idx" :class="idx === pejabatHighlightIdx ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-indigo-600 hover:text-white'" class="px-4 py-2.5 text-xs cursor-pointer transition border-b border-slate-700/50 last:border-0 group">
                   <div class="font-bold" :class="idx === pejabatHighlightIdx ? 'text-white' : 'text-slate-200 group-hover:text-white'">{{ o.nama }}</div>
