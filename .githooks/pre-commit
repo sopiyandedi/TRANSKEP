@@ -1,0 +1,8 @@
+#!/bin/sh
+# TRANSKEP Auto-Build Frontend Pre-Commit Hook (Tahap 239B)
+STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
+if echo "$STAGED" | grep -qE '^(core/|modules/|scripts/build_frontend\.js|index\.html)'; then
+  echo "[TRANSKEP Hook] Perubahan frontend terdeteksi -> menjalankan npm run build:js..."
+  npm run build:js || exit 1
+  git add dist/
+fi

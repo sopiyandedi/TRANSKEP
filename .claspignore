@@ -5,6 +5,7 @@
 # ikut terunggah ke Google Apps Script saat 'clasp push'
 
 .git/**
+.githooks/**
 .github/**
 .firebase/**
 .gitignore
@@ -28,6 +29,7 @@ modules/**
 scripts/**
 node_modules/**
 css/**
+dist/**
 img/**
 vendor/**
 sw.js

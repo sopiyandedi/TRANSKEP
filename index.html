@@ -102,7 +102,7 @@
         if (inflight[key]) return inflight[key];
         inflight[key] = new Promise(function (resolve, reject) {
           var s = document.createElement('script');
-          var ver = window.APP_BUILD_VER || '3.9.89';
+          var ver = window.APP_BUILD_VER || '3.9.90';
           s.src = spec.src + '?v=' + ver;
           s.async = true;
           s.onload = function () { resolve(); };
@@ -131,14 +131,14 @@
     crossorigin="anonymous">
 
   <!-- Pre-Compiled Tailwind CSS v3 (Static Zero-Runtime — Tahap 235) -->
-  <link rel="stylesheet" href="css/tailwind.min.css?v=3.9.89">
+  <link rel="stylesheet" href="css/tailwind.min.css?v=3.9.90">
 
   <!-- Modular Stylesheets (100% Identik dengan TRANSKEP Asli) -->
-  <link rel="stylesheet" href="css/stylesheet.css?v=3.9.89">
-  <link rel="stylesheet" href="css/mobile.css?v=3.9.89">
-  <link rel="stylesheet" href="css/animations.css?v=3.9.89">
-  <link rel="stylesheet" href="css/custom.css?v=3.9.89">
-  <link rel="stylesheet" href="css/sk_builder.css?v=3.9.89">
+  <link rel="stylesheet" href="css/stylesheet.css?v=3.9.90">
+  <link rel="stylesheet" href="css/mobile.css?v=3.9.90">
+  <link rel="stylesheet" href="css/animations.css?v=3.9.90">
+  <link rel="stylesheet" href="css/custom.css?v=3.9.90">
+  <link rel="stylesheet" href="css/sk_builder.css?v=3.9.90">
 
   <!-- TRANSKEP: Instant Anti-FOUC Session Guard & Pre-Load Form Submit Protection -->
   <script>
@@ -223,7 +223,7 @@
 
   <!-- TRANSKEP: Auto-Bust PWA Cache & Stale Service Worker Guard -->
   <script>
-    window.APP_BUILD_VER = '3.9.89';
+    window.APP_BUILD_VER = '3.9.90';
     (async function () {
       const CURRENT_APP_BUILD = 'transkep-v' + window.APP_BUILD_VER;
       if (localStorage.getItem('transkep_active_build') !== CURRENT_APP_BUILD) {
@@ -262,7 +262,7 @@
   <!-- KANVAS BACKGROUND ANIMASI PARTIKEL JARINGAN (INSTANT RENDER 0ms) -->
   <canvas id="loginParticleCanvas" style="z-index: -10 !important;"
     class="fixed inset-0 w-full h-full pointer-events-none opacity-40"></canvas>
-  <script src="core/particles.js?v=3.9.89"></script>
+  <script src="dist/particles.min.js?v=3.9.90"></script>
 
   <!-- ========================================================= -->
   <!-- 1. SLOT LOGIN SECTION & RESET PASSWORD                   -->
@@ -501,223 +501,10 @@
   <div id="slot-magic-approval"></div>
 
   <!-- ========================================================= -->
-  <!-- 4. TRANSKEP MODULAR COMPONENT & SCRIPT LOADER             -->
+  <!-- 4. TRANSKEP BUNDLED FRONTEND LOADER (Tahap 239)           -->
   <!-- ========================================================= -->
-  <script>
-    (async function initModularTranskep() {
-      const VIEW_SLOTS = [
-        { slot: 'slot-login', file: 'core/view_login.html' },
-        { slot: 'slot-sidebar', file: 'core/view_sidebar.html' },
-        { slot: 'slot-dashboard', file: 'modules/dashboard/view_dashboard.html' },
-        { slot: 'slot-permohonan', file: 'modules/permohonan/view_permohonan.html' },
-        { slot: 'slot-pkp', file: 'modules/pkp/view_pkp.html' },
-        { slot: 'slot-jobdes', file: 'modules/jobdes/view_jobdes.html' },
-        { slot: 'slot-sk', file: 'modules/sk/view_sk.html' },
-        { slot: 'slot-sk-builder', file: 'modules/sk/view_sk_builder.html' },
-        { slot: 'slot-sk-revisi', file: 'modules/sk/view_sk_revisi.html' },
-        { slot: 'slot-sop', file: 'modules/sop/view_sop.html' },
-        { slot: 'slot-kinerja', file: 'modules/kinerja/view_kinerja.html' },
-        { slot: 'slot-eoffice', file: 'modules/eoffice/view_eoffice.html' },
-        { slot: 'slot-eoffice-apel', file: 'modules/eoffice/view_apel.html' },
-        { slot: 'slot-pegawai', file: 'modules/pegawai/view_pegawai.html' },
-        { slot: 'slot-modals-izin', file: 'modules/permohonan/view_modals_izin.html' },
-        { slot: 'slot-pdf-viewer', file: 'modules/pdf_viewer/view_pdf_viewer.html' },
-        { slot: 'slot-referensi', file: 'modules/referensi/view_referensi.html' },
-        { slot: 'slot-mobile-nav', file: 'core/view_mobile_nav.html' },
-        { slot: 'slot-global-modals', file: 'core/view_global_modals.html' },
-        { slot: 'slot-aktivitas', file: 'modules/aktivitas/view_aktivitas.html' },
-        { slot: 'slot-magic-approval', file: 'modules/permohonan/view_magic_approval.html' }
-      ];
-
-      const CETAK_TEMPLATES = [
-        'modules/permohonan/cetak/cetak_cuti.html',
-        'modules/permohonan/cetak/cetak_st.html',
-        'modules/permohonan/cetak/cetak_spd.html',
-        'modules/permohonan/cetak/cetak_plh.html',
-        'modules/jobdes/cetak/cetak_jobdes.html',
-        'modules/pkp/cetak/cetak_pk.html',
-        'modules/pkp/cetak/cetak_pck.html',
-        'modules/pkp/cetak/cetak_rekap_pkp.html',
-        'modules/permohonan/cetak/cetak_ip.html',
-        'modules/permohonan/cetak/cetak_ik.html',
-        'modules/permohonan/cetak/cetak_wfh_rencana.html',
-        'modules/permohonan/cetak/cetak_wfh_laporan.html',
-        'modules/eoffice/cetak/cetak_kgb.html',
-        'modules/eoffice/cetak/cetak_undangan.html',
-        'modules/eoffice/cetak/cetak_hadir.html',
-        'modules/eoffice/cetak/cetak_notula.html'
-      ];
-
-      const CORE_SCRIPTS = [
-        'core/firebase.js',
-        'core/qr_engine.js',
-        'core/pdf_signer.js',
-        'core/api.js',
-        'core/sidebar.js',
-        'core/login.js',
-        'core/core.js'
-      ];
-
-      const DATA_SCRIPTS = [
-        'modules/dashboard/dashboard_data.js',
-        'modules/permohonan/cuti_data.js',
-        'modules/permohonan/st_data.js',
-        'modules/permohonan/persetujuan_data.js',
-        'modules/permohonan/rekapitulasi_data.js',
-        'modules/permohonan/izin_data.js',
-        'modules/pkp/pkp_data.js',
-        'modules/jobdes/jobdes_data.js',
-        'modules/sk/sk_data.js',
-        'modules/sk/sk_doc_parser.js',
-        'modules/sk/sk_docx_exporter.js',
-        'modules/sop/sop_data.js',
-        'modules/kinerja/kinerja_data.js',
-        'modules/eoffice/tabel_gaji_pp5_2024.js',
-        'modules/eoffice/eoffice_data.js',
-        'modules/pegawai/pegawai_data.js'
-      ];
-
-      const CONTROLLER_SCRIPTS = [
-        'modules/dashboard/dashboard.js',
-        'modules/dashboard/dashboard_grafik.js',
-        'modules/permohonan/cuti.js',
-        'modules/permohonan/st.js',
-        'modules/permohonan/persetujuan.js',
-        'modules/permohonan/magic_approval.js',
-        'modules/permohonan/rekapitulasi.js',
-        'modules/permohonan/ip.js',
-        'modules/permohonan/ik.js',
-        'modules/permohonan/wfh.js',
-        'modules/pkp/pkp.js',
-        'modules/jobdes/jobdes.js',
-        'modules/sk/sk_builder.js',
-        'modules/sk/sk.js',
-        'modules/sop/sop.js',
-        'modules/pdf_viewer/pdf_viewer.js',
-        'modules/kinerja/kinerja.js',
-        'modules/eoffice/eoffice.js',
-        'modules/eoffice/kgb.js',
-        'modules/eoffice/rapat.js',
-        'modules/eoffice/apel.js',
-        'modules/pegawai/pegawai.js',
-        'modules/aktivitas/aktivitas.js',
-        'modules/referensi/referensi.js'
-      ];
-
-      const CETAK_SCRIPTS = [
-        'modules/permohonan/cetak/cetak_cuti.js',
-        'modules/permohonan/cetak/cetak_st.js',
-        'modules/permohonan/cetak/cetak_spd.js',
-        'modules/permohonan/cetak/cetak_plh.js',
-        'modules/jobdes/cetak/cetak_jobdes.js',
-        'modules/pkp/cetak/cetak_pk.js',
-        'modules/pkp/cetak/cetak_pck.js',
-        'modules/pkp/cetak/cetak_rekap_pkp.js',
-        'modules/permohonan/cetak/cetak_ip.js',
-        'modules/permohonan/cetak/cetak_ik.js',
-        'modules/permohonan/cetak/cetak_wfh_rencana.js',
-        'modules/permohonan/cetak/cetak_wfh_laporan.js',
-        'modules/eoffice/cetak/js_cetak_kgb.js',
-        'modules/eoffice/cetak/js_cetak_undangan.js',
-        'modules/eoffice/cetak/js_cetak_hadir.js',
-        'modules/eoffice/cetak/js_cetak_notula.js'
-      ];
-
-      try {
-        const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.89';
-        console.log('🔄 [TRANSKEP Loader] Memuat komponen tampilan views/ secara paralel...');
-        const fetchedViews = await Promise.all(VIEW_SLOTS.map(async item => {
-          const res = await fetch(item.file + '?v=' + APP_BUILD_VER);
-          if (!res.ok) throw new Error(`HTTP ${res.status} saat memuat ${item.file}`);
-          return { slot: item.slot, file: item.file, html: await res.text() };
-        }));
-        for (const item of fetchedViews) {
-          const el = document.getElementById(item.slot);
-          if (el) el.outerHTML = item.html;
-          else console.warn(`⚠️ [TRANSKEP Loader] Slot #${item.slot} (${item.file}) tidak ditemukan di DOM.`);
-        }
-
-        let cetakPromise = null;
-        window.ensureCetakTemplatesLoaded = function () {
-          if (cetakPromise) return cetakPromise;
-          cetakPromise = (async () => {
-            const host = document.getElementById('cetak-templates-host');
-            if (!host || host.dataset.loaded === '1') return;
-            console.log('🔄 [TRANSKEP Loader] Memuat 16 template cetak (deferred) secara paralel...');
-            const cetakHtmls = await Promise.all(CETAK_TEMPLATES.map(async file => {
-              const res = await fetch(file + '?v=' + APP_BUILD_VER);
-              if (!res.ok) throw new Error(`HTTP ${res.status} saat memuat ${file}`);
-              return await res.text();
-            }));
-            host.innerHTML = cetakHtmls.join('\n');
-            host.dataset.loaded = '1';
-          })().catch((err) => {
-            cetakPromise = null;
-            console.warn('⚠️ [TRANSKEP Loader] Gagal memuat template cetak deferred:', err);
-          });
-          return cetakPromise;
-        };
-        console.log('✅ [TRANSKEP Loader] Komponen views/ sukses dimuat ke DOM (template cetak dimuat deferred).');
-
-        const loadScript = (src) => new Promise((resolve) => {
-          const s = document.createElement('script');
-          s.src = src + '?v=' + APP_BUILD_VER;
-          s.onload = resolve;
-          s.onerror = (e) => {
-            console.error(`Gagal memuat script: ${src}`, e);
-            resolve();
-          };
-          document.body.appendChild(s);
-        });
-
-        console.log('🔄 [TRANSKEP Loader] Memuat Core JavaScript secara berurutan...');
-        for (const src of CORE_SCRIPTS) {
-          await loadScript(src);
-        }
-
-        console.log('🔄 [TRANSKEP Loader] Memuat Data Services secara paralel...');
-        await Promise.all(DATA_SCRIPTS.map(loadScript));
-
-        console.log('🔄 [TRANSKEP Loader] Memuat Controller & Cetak Handlers secara paralel...');
-        await Promise.all([...CONTROLLER_SCRIPTS, ...CETAK_SCRIPTS].map(loadScript));
-        console.log('✅ [TRANSKEP Loader] Seluruh script controller & print handlers aktif.');
-
-        // Picu event DOMContentLoaded dan load buatan agar seluruh modul menginisialisasi Vue
-        console.log('🚀 [TRANSKEP] Menginisialisasi event DOMContentLoaded aplikasi...');
-        document.dispatchEvent(new Event('DOMContentLoaded'));
-        window.dispatchEvent(new Event('load'));
-
-        // Tahap 235: Muat 16 template cetak secara non-blocking saat browser idle
-        if (typeof window.requestIdleCallback === 'function') {
-          window.requestIdleCallback(() => { window.ensureCetakTemplatesLoaded(); }, { timeout: 1500 });
-        } else {
-          setTimeout(() => { window.ensureCetakTemplatesLoaded(); }, 800);
-        }
-
-        // PWA Service Worker Registration
-        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
-          // Bersihkan registrasi service worker lama yang tersangkut di scope /transkep-web/
-          navigator.serviceWorker.getRegistrations().then(registrations => {
-            for (let reg of registrations) {
-              if (reg.scope && reg.scope.includes('/transkep-web')) {
-                reg.unregister().then(() => console.log('🧹 [PWA] Service Worker scope /transkep-web/ berhasil dibersihkan'));
-              }
-            }
-          }).catch(() => {});
-
-          navigator.serviceWorker.register('./sw.js?v=' + APP_BUILD_VER)
-            .then(reg => {
-              console.log('📱 TRANSKEP PWA: Service Worker terdaftar (Scope:', reg.scope, ')');
-              if (reg.update) reg.update();
-            })
-            .catch(err => console.warn('⚠️ TRANSKEP PWA: Registrasi Service Worker gagal:', err));
-        }
-
-      } catch (err) {
-        console.error('❌ [TRANSKEP Loader] Terjadi kesalahan inisialisasi:', err);
-      }
-    })();
-  </script>
+  <script>const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.90';</script>
+  <script defer src="dist/boot.min.js?v=3.9.90"></script>
 
 </body>
 

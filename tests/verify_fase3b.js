@@ -149,7 +149,7 @@ const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', {
   privateKeyEncoding: { type: 'pkcs8', format: 'pem' }
 });
 
-const SKIP_DIRS = new Set(['.git', '.github', '.firebase', 'tests', 'n8n', 'docker', 'core', 'modules', 'scripts', 'node_modules', 'css', 'img', 'vendor']);
+const SKIP_DIRS = new Set(['.git', '.github', '.firebase', 'tests', 'n8n', 'docker', 'core', 'modules', 'scripts', 'dist', 'node_modules', 'css', 'img', 'vendor']);
 function walkGasFiles(dir) {
   let out = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -3255,15 +3255,17 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const mobileNavSrc156 = fs.readFileSync('core/view_mobile_nav.html', 'utf8');
     const indexSrc156 = fs.readFileSync('index.html', 'utf8');
     const swSrc156 = fs.readFileSync('sw.js', 'utf8');
+    const buildManifest156 = fs.readFileSync('scripts/build_frontend.js', 'utf8');
     assert(
       coreSrc156.includes('id="btn-audit-log-desktop" v-if="isStrictAdmin"') &&
       coreSrc156.includes('openAktivitasModal()') &&
       mobileNavSrc156.includes('id="btn-audit-log-mobile" v-if="isStrictAdmin"') &&
       indexSrc156.includes('slot-aktivitas') &&
-      indexSrc156.includes('modules/aktivitas/view_aktivitas.html') &&
-      indexSrc156.includes('modules/aktivitas/aktivitas.js') &&
-      swSrc156.includes('./modules/aktivitas/view_aktivitas.html') &&
-      swSrc156.includes('./modules/aktivitas/aktivitas.js'),
+      indexSrc156.includes('dist/boot.min.js') &&
+      buildManifest156.includes('modules/aktivitas/view_aktivitas.html') &&
+      buildManifest156.includes('modules/aktivitas/aktivitas.js') &&
+      swSrc156.includes('./dist/views.min.json') &&
+      swSrc156.includes('./dist/app.min.js'),
       'Header buttons, loader slots, and precache assets must register Tahap 156 aktivitas modal'
     );
 
@@ -4058,12 +4060,13 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     // 5. Cek PWA Cache & Index Script + UI View Markup SK
     const idxHtml158 = fs.readFileSync(path.join(repoRoot158, 'index.html'), 'utf8');
     const swJs158 = fs.readFileSync(path.join(repoRoot158, 'sw.js'), 'utf8');
+    const buildManifest158 = fs.readFileSync(path.join(repoRoot158, 'scripts/build_frontend.js'), 'utf8');
     const viewSk158 = fs.readFileSync(path.join(repoRoot158, 'modules/sk/view_sk.html'), 'utf8');
     assert.ok(idxHtml158.includes('vendor/pdf.min.js'));
-    assert.ok(idxHtml158.includes('modules/sk/sk_doc_parser.js'));
+    assert.ok(buildManifest158.includes('modules/sk/sk_doc_parser.js'));
     assert.ok(swJs158.includes('./vendor/pdf.min.js'));
     assert.ok(swJs158.includes('./vendor/pdf.worker.min.js'));
-    assert.ok(swJs158.includes('./modules/sk/sk_doc_parser.js'));
+    assert.ok(swJs158.includes('./dist/app.min.js'));
     assert.ok(viewSk158.includes('skProtectAntiEdit'));
     assert.ok(viewSk158.includes('skUnmatchedMembers'));
     assert.ok(viewSk158.includes('skPendingEditMembers'));
@@ -4271,13 +4274,13 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       `Versi build (${mVer160Idx[1]}) tidak boleh mundur di bawah 3.9.65`
     );
     assert.ok(
-      idxHtml158.includes('const fetchedViews = await Promise.all(') &&
-      idxHtml158.includes('for (const item of fetchedViews)'),
-      'index.html VIEW_SLOTS loader wajib menyuntikkan HTML secara berurutan setelah fetch paralel agar nested slot (slot-sk-builder/slot-sk-revisi) tidak pernah hilang'
+      buildManifest158.includes('for (const item of fetchedViews)') &&
+      buildManifest158.includes("dist/views.min.json"),
+      'dist/boot.min.js loader wajib menyuntikkan HTML secara berurutan dari views.min.json agar nested slot (slot-sk-builder/slot-sk-revisi) tidak pernah hilang'
     );
-    const idxSlotSk182 = idxHtml158.indexOf("slot: 'slot-sk'");
-    const idxSlotBuilder182 = idxHtml158.indexOf("slot: 'slot-sk-builder'");
-    const idxSlotRevisi182 = idxHtml158.indexOf("slot: 'slot-sk-revisi'");
+    const idxSlotSk182 = buildManifest158.indexOf("slot: 'slot-sk'");
+    const idxSlotBuilder182 = buildManifest158.indexOf("slot: 'slot-sk-builder'");
+    const idxSlotRevisi182 = buildManifest158.indexOf("slot: 'slot-sk-revisi'");
     assert.ok(idxSlotSk182 > -1 && idxSlotBuilder182 > idxSlotSk182 && idxSlotRevisi182 > idxSlotSk182,
       'slot-sk wajib dimuat lebih dulu daripada nested slot slot-sk-builder dan slot-sk-revisi');
     // Tahap 174: Uji Searchable + Arrow/Enter pada Mode Bypass Cuti (view_permohonan.html & cuti.js)
@@ -4847,7 +4850,13 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.ok(viewApel163.includes('toggleFullscreen()') && viewApel163.includes('isFullscreen'), 'Modal apel wajib punya fitur maximize fullscreen');
     assert.ok(idxHtml158.includes('window.handleLogin = function') && idxHtml158.includes('history.replaceState'), 'index.html wajib menjaga submit login sebelum core.js siap & membersihkan query kredensial');
     assert.ok(viewApel163.includes('apel-poster-canvas') && viewApel163.includes('width="1080" height="1350"'), 'view_apel.html wajib punya canvas poster 1080x1350');
-    assert.ok(swJs158.includes('./modules/eoffice/view_apel.html') && swJs158.includes('./modules/eoffice/apel.js'), 'sw.js wajib precache modul apel');
+    assert.ok(
+      buildManifest158.includes('modules/eoffice/view_apel.html') &&
+      buildManifest158.includes('modules/eoffice/apel.js') &&
+      swJs158.includes('./dist/views.min.json') &&
+      swJs158.includes('./dist/app.min.js'),
+      'scripts/build_frontend.js & sw.js wajib mem-bundle dan precache modul apel'
+    );
 
     // Uji mesin backend getApelMingguanDispatch_ & auto-substitusi Cuti/ST di VM terisolasi
     const apelGasSrc = fs.readFileSync(path.join(repoRoot158, 'eoffice/apel.js'), 'utf8');
@@ -5523,10 +5532,10 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     // TAHAP 199: GENERATOR NATIVE OPENXML MS WORD (.docx) LEGAL + LOGO EMBEDDED
     // =========================================================================
     assert.ok(
-      idxHtml158.includes('modules/sk/sk_docx_exporter.js') &&
-      swJs158.includes('./modules/sk/sk_docx_exporter.js') &&
+      buildManifest158.includes('modules/sk/sk_docx_exporter.js') &&
+      swJs158.includes('./dist/app.min.js') &&
       skBuilderHtml180.includes('Unduh MS Word (.docx)'),
-      'index.html, sw.js & view_sk_builder.html wajib memuat dan menampilkan tombol Unduh MS Word (.docx)'
+      'scripts/build_frontend.js, sw.js & view_sk_builder.html wajib memuat dan menampilkan tombol Unduh MS Word (.docx)'
     );
 
     const SkDocxExporter = require(path.join(repoRoot158, 'modules/sk/sk_docx_exporter.js'));
@@ -7374,6 +7383,49 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       'Grafik dashboard Tahap 232 wajib memakai flex-1 min-h-0 overflow-hidden di 4 kartu dan radius donat proporsional'
     );
     console.log('[PASS] Tahap 232 Anti-Overflow Flex min-h-0 & Proporsi Donat Grafik Gender verified.');
+
+    // =========================================================================
+    // TAHAP 239: FRONTEND BUNDLING & MINIFIKASI PRODUKSI (ESBUILD) + ANTI-503
+    // =========================================================================
+    const distFiles239 = [
+      'dist/particles.min.js',
+      'dist/boot.min.js',
+      'dist/app.min.js',
+      'dist/cetak.min.js',
+      'dist/views.min.json',
+      'dist/cetak_views.min.json'
+    ];
+    for (const f of distFiles239) {
+      const full = path.join(repoRoot158, f);
+      assert.ok(fs.existsSync(full), `Bundle ${f} wajib ada`);
+      const content = fs.readFileSync(full, 'utf8');
+      assert.ok(content.length > 0, `Bundle ${f} tidak boleh kosong`);
+      if (f.endsWith('.min.js')) {
+        new vm.Script(content, { filename: f });
+      }
+      assert.ok(swJs158.includes(`./${f}`), `sw.js wajib mem-precache ./${f}`);
+    }
+    assert.ok(
+      idxHtml158.includes(`dist/particles.min.js?v=${mTopVer[1]}`) &&
+      idxHtml158.includes(`dist/boot.min.js?v=${mTopVer[1]}`) &&
+      !idxHtml158.includes("'modules/") &&
+      !idxHtml158.includes('src="modules/'),
+      'index.html wajib memuat dist/particles.min.js & dist/boot.min.js ber-versi dan bebas daftar script modules/ mentah'
+    );
+    for (const jsBundle of ['dist/app.min.js', 'dist/cetak.min.js', 'dist/boot.min.js']) {
+      const src = fs.readFileSync(path.join(repoRoot158, jsBundle), 'utf8');
+      assert.ok(!src.includes('console.log('), `${jsBundle} mode produksi tidak boleh menyisakan console.log(`);
+    }
+    const viewsJson239 = JSON.parse(fs.readFileSync(path.join(repoRoot158, 'dist/views.min.json'), 'utf8'));
+    const cetakViewsJson239 = JSON.parse(fs.readFileSync(path.join(repoRoot158, 'dist/cetak_views.min.json'), 'utf8'));
+    assert.strictEqual(viewsJson239.length, 21, 'dist/views.min.json wajib berisi tepat 21 VIEW_SLOTS');
+    assert.strictEqual(cetakViewsJson239.length, 16, 'dist/cetak_views.min.json wajib berisi tepat 16 CETAK_TEMPLATES');
+    const vSk239 = viewsJson239.findIndex(v => v.slot === 'slot-sk');
+    const vBld239 = viewsJson239.findIndex(v => v.slot === 'slot-sk-builder');
+    const vRev239 = viewsJson239.findIndex(v => v.slot === 'slot-sk-revisi');
+    assert.ok(vSk239 > -1 && vBld239 > vSk239 && vRev239 > vSk239, 'dist/views.min.json wajib menjaga urutan slot-sk sebelum nested slot');
+    assert.ok(!swJs158.includes('cache.addAll(PRECACHE_ASSETS)'), 'sw.js wajib memakai batched precaching, bukan cache.addAll sekaligus');
+    console.log('[PASS] Tahap 239 Frontend Bundling (esbuild dist/*), Zero console.log & Batched SW Precache verified.');
   } finally {
     browserSandbox.TranskepAPI.call = origApiCall;
     browserSandbox.TranskepFirebase.getDb = origGetDb;
