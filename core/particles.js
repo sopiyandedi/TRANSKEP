@@ -12,19 +12,6 @@ function initLoginParticles() {
 
   const ctx = canvas.getContext("2d");
 
-  function isAppAuthenticated() {
-    try {
-      return Boolean(
-        document &&
-        document.documentElement &&
-        document.documentElement.classList &&
-        document.documentElement.classList.contains('app-authenticated')
-      );
-    } catch (e) {
-      return false;
-    }
-  }
-
   function syncParticleLayerVisibility(active) {
     if (canvas && canvas.style) {
       canvas.style.display = active ? '' : 'none';
@@ -49,7 +36,6 @@ function initLoginParticles() {
   let lastModalCheck = 0;
   let modalOpenCached = false;
   let manuallyPaused = false;
-  let canvasClearedWhileAuth = false;
 
   const IGNORED_OVERLAY_IDS = {
     'global-loader': true,
@@ -99,9 +85,8 @@ function initLoginParticles() {
     manuallyPaused = !!paused;
     lastFrameTime = 0;
     lastModalCheck = 0;
-    if (manuallyPaused || isAppAuthenticated()) {
+    if (manuallyPaused) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      canvasClearedWhileAuth = true;
       syncParticleLayerVisibility(false);
       if (animationFrameId && typeof cancelAnimationFrame === 'function') {
         cancelAnimationFrame(animationFrameId);
@@ -109,7 +94,6 @@ function initLoginParticles() {
       animationFrameId = null;
       return;
     }
-    canvasClearedWhileAuth = false;
     syncParticleLayerVisibility(true);
     if (!document.hidden && !animationFrameId) {
       animationFrameId = requestAnimationFrame(animate);
@@ -117,10 +101,9 @@ function initLoginParticles() {
   };
 
   document.addEventListener("visibilitychange", function() {
-    if (!document.hidden && !animationFrameId && !manuallyPaused && !isAppAuthenticated()) {
+    if (!document.hidden && !animationFrameId && !manuallyPaused) {
       lastFrameTime = 0;
       lastModalCheck = 0;
-      canvasClearedWhileAuth = false;
       syncParticleLayerVisibility(true);
       animationFrameId = requestAnimationFrame(animate);
     }
@@ -181,17 +164,17 @@ function initLoginParticles() {
         this.directionY = -this.directionY;
       }
 
-      let dx = mouse.x - this.x;
-      let dy = mouse.y - this.y;
-      let distance = Math.sqrt(dx * dx + dy * dy);
-
-      // Efek Interaksi: Menghindar saat didekati kursor mouse
-      if (distance < mouse.radius + this.size) {
-        const push = 1.5 * step;
-        if (mouse.x < this.x && this.x < canvas.width - this.size * 10) { this.x += push; }
-        if (mouse.x > this.x && this.x > this.size * 10) { this.x -= push; }
-        if (mouse.y < this.y && this.y < canvas.height - this.size * 10) { this.y += push; }
-        if (mouse.y > this.y && this.y > this.size * 10) { this.y -= push; }
+      if (mouse.x !== null && mouse.x !== undefined && mouse.y !== null && mouse.y !== undefined) {
+        let dx = mouse.x - this.x;
+        let dy = mouse.y - this.y;
+        const pushRadius = mouse.radius + this.size;
+        if ((dx * dx + dy * dy) < (pushRadius * pushRadius)) {
+          const push = 1.5 * step;
+          if (mouse.x < this.x && this.x < canvas.width - this.size * 10) { this.x += push; }
+          if (mouse.x > this.x && this.x > this.size * 10) { this.x -= push; }
+          if (mouse.y < this.y && this.y < canvas.height - this.size * 10) { this.y += push; }
+          if (mouse.y > this.y && this.y > this.size * 10) { this.y -= push; }
+        }
       }
 
       this.x += this.directionX * step;
@@ -216,12 +199,7 @@ function initLoginParticles() {
   }
 
   function animate(now) {
-    if (document.hidden || manuallyPaused || isAppAuthenticated()) {
-      if ((manuallyPaused || isAppAuthenticated()) && !canvasClearedWhileAuth) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        canvasClearedWhileAuth = true;
-        syncParticleLayerVisibility(false);
-      }
+    if (document.hidden || manuallyPaused) {
       animationFrameId = null;
       lastFrameTime = 0;
       return;
@@ -233,7 +211,6 @@ function initLoginParticles() {
       lastFrameTime = 0;
       lastModalCheck = 0;
     }
-    canvasClearedWhileAuth = false;
 
     if (lastModalCheck === 0 || (ts - lastModalCheck) >= 200) {
       lastModalCheck = ts;
@@ -282,14 +259,13 @@ function initLoginParticles() {
   }
 
   init();
-  if (isAppAuthenticated()) {
-    canvasClearedWhileAuth = true;
-    syncParticleLayerVisibility(false);
-  } else {
-    canvasClearedWhileAuth = false;
-    syncParticleLayerVisibility(true);
-    animationFrameId = requestAnimationFrame(animate);
+  syncParticleLayerVisibility(true);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function() {
+      syncParticleLayerVisibility(!manuallyPaused);
+    });
   }
+  animationFrameId = requestAnimationFrame(animate);
 }
 
 // TRANSKEP: Eksekusi Instan (0ms delay) tanpa menunggu event async

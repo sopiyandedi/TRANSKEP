@@ -661,7 +661,7 @@ function toggleAppVisibility(isLoggedIn, animate) {
   if (isLoggedIn) {
     rootEl.classList.add('app-authenticated');
     rootEl.classList.remove('app-unauthenticated');
-    if (typeof window.setParticlesPaused === 'function') window.setParticlesPaused(true);
+    if (typeof window.setParticlesPaused === 'function') window.setParticlesPaused(false);
 
     if (typeof IdleTimeoutGuard !== 'undefined') {
       IdleTimeoutGuard.start();

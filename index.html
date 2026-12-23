@@ -78,7 +78,7 @@
         if (inflight[key]) return inflight[key];
         inflight[key] = new Promise(function (resolve, reject) {
           var s = document.createElement('script');
-          var ver = window.APP_BUILD_VER || '3.9.87';
+          var ver = window.APP_BUILD_VER || '3.9.88';
           s.src = spec.src + '?v=' + ver;
           s.async = true;
           s.onload = function () { resolve(); };
@@ -107,14 +107,14 @@
     crossorigin="anonymous">
 
   <!-- Pre-Compiled Tailwind CSS v3 (Static Zero-Runtime — Tahap 235) -->
-  <link rel="stylesheet" href="css/tailwind.min.css?v=3.9.87">
+  <link rel="stylesheet" href="css/tailwind.min.css?v=3.9.88">
 
   <!-- Modular Stylesheets (100% Identik dengan TRANSKEP Asli) -->
-  <link rel="stylesheet" href="css/stylesheet.css?v=3.9.87">
-  <link rel="stylesheet" href="css/mobile.css?v=3.9.87">
-  <link rel="stylesheet" href="css/animations.css?v=3.9.87">
-  <link rel="stylesheet" href="css/custom.css?v=3.9.87">
-  <link rel="stylesheet" href="css/sk_builder.css?v=3.9.87">
+  <link rel="stylesheet" href="css/stylesheet.css?v=3.9.88">
+  <link rel="stylesheet" href="css/mobile.css?v=3.9.88">
+  <link rel="stylesheet" href="css/animations.css?v=3.9.88">
+  <link rel="stylesheet" href="css/custom.css?v=3.9.88">
+  <link rel="stylesheet" href="css/sk_builder.css?v=3.9.88">
 
   <!-- TRANSKEP: Instant Anti-FOUC Session Guard & Pre-Load Form Submit Protection -->
   <script>
@@ -160,8 +160,7 @@
 
     /* Anti-FOUC Auth Guard: 0ms Eliminasi Kedip Layar Login Saat Refresh */
     html.app-authenticated #login-section,
-    html.app-authenticated #slot-login,
-    html.app-authenticated #loginParticleCanvas {
+    html.app-authenticated #slot-login {
       display: none !important;
     }
 
@@ -200,7 +199,7 @@
 
   <!-- TRANSKEP: Auto-Bust PWA Cache & Stale Service Worker Guard -->
   <script>
-    window.APP_BUILD_VER = '3.9.87';
+    window.APP_BUILD_VER = '3.9.88';
     (async function () {
       const CURRENT_APP_BUILD = 'transkep-v' + window.APP_BUILD_VER;
       if (localStorage.getItem('transkep_active_build') !== CURRENT_APP_BUILD) {
@@ -239,7 +238,7 @@
   <!-- KANVAS BACKGROUND ANIMASI PARTIKEL JARINGAN (INSTANT RENDER 0ms) -->
   <canvas id="loginParticleCanvas" style="z-index: -10 !important;"
     class="fixed inset-0 w-full h-full pointer-events-none opacity-40"></canvas>
-  <script src="core/particles.js?v=3.9.87"></script>
+  <script src="core/particles.js?v=3.9.88"></script>
 
   <!-- ========================================================= -->
   <!-- 1. SLOT LOGIN SECTION & RESET PASSWORD                   -->
@@ -601,7 +600,7 @@
       ];
 
       try {
-        const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.87';
+        const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.88';
         console.log('🔄 [TRANSKEP Loader] Memuat komponen tampilan views/ secara paralel...');
         const fetchedViews = await Promise.all(VIEW_SLOTS.map(async item => {
           const res = await fetch(item.file + '?v=' + APP_BUILD_VER);
