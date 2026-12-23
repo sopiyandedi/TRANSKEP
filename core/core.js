@@ -136,6 +136,7 @@ if (typeof window.google === 'undefined' || !window.google.script) {
 // SECURITY CONSOLE GUARD: Peringatan Keamanan Siber Resmi Pengadilan Agama Indramayu
 // =========================================================================
 (function renderCyberWatchBanner() {
+  if (typeof window === 'undefined' || window.__TRANSKEP_DEBUG__ !== true) return;
   const headerStyle = "color: #ffffff; background: #dc2626; font-size: 14px; font-weight: 800; padding: 8px 16px; border-radius: 4px; text-shadow: 0 1px 2px rgba(0,0,0,0.5);";
   const bodyStyle = "color: #fca5a5; background: #0f172a; font-size: 11px; font-weight: 600; line-height: 1.6; padding: 10px 14px; border-left: 4px solid #ef4444; border-radius: 0 4px 4px 0; margin-top: 4px; font-family: monospace;";
 

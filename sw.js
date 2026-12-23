@@ -1,10 +1,27 @@
 // =========================================================================
 // FILE: sw.js (TRANSKEP Progressive Web App Service Worker)
 // DESKRIPSI: Offline Asset Caching, Fast Load & Network Pass-Through
-// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.88 - Tahap 237: Aktifkan Kembali Animasi Partikel Pasca Login Mode Ringan Zero-Blur)
+// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.89 - Tahap 238: Production Console Guard Bersih Total di Produksi)
 // =========================================================================
 
-const CACHE_NAME = 'transkep-v3.9.88';
+const CACHE_NAME = 'transkep-v3.9.89';
+
+// Production Console Guard untuk Service Worker Thread (Tahap 238)
+(function () {
+  try {
+    var host = (self.location && self.location.hostname) ? String(self.location.hostname).toLowerCase() : '';
+    var isLocal = (host === '' || host === 'localhost' || host === '127.0.0.1' || host === '::1');
+    if (!isLocal && typeof console === 'object' && console !== null) {
+      var noop = function () {};
+      var methods = ['log', 'info', 'debug', 'warn', 'error'];
+      for (var i = 0; i < methods.length; i++) {
+        try {
+          console[methods[i]] = noop;
+        } catch (e) { }
+      }
+    }
+  } catch (e) { }
+})();
 
 // Daftar aset inti yang di-cache saat Service Worker dipasang (Install)
 const PRECACHE_ASSETS = [

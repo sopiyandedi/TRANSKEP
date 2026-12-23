@@ -8,6 +8,30 @@
   <title>TRANSKEP</title>
   <script>document.title = 'TRANSKEP';</script>
 
+  <!-- Production Console Guard (Tahap 238): Console Bersih Total di Produksi, Aktif di Localhost / ?debug=1 -->
+  <script>
+    (function () {
+      try {
+        var host = (window.location && window.location.hostname) ? String(window.location.hostname).toLowerCase() : '';
+        var proto = (window.location && window.location.protocol) ? String(window.location.protocol).toLowerCase() : '';
+        var search = (window.location && window.location.search) ? String(window.location.search) : '';
+        var isLocal = (host === '' || host === 'localhost' || host === '127.0.0.1' || host === '::1' || proto === 'file:');
+        var isDebugQuery = /[?&]debug=1(?:&|$)/i.test(search);
+        var isDebug = isLocal || isDebugQuery;
+        window.__TRANSKEP_DEBUG__ = isDebug;
+        if (!isDebug && typeof window.console === 'object' && window.console !== null) {
+          var noop = function () {};
+          var methods = ['log', 'info', 'debug', 'warn', 'error', 'table', 'dir', 'trace', 'group', 'groupCollapsed', 'groupEnd', 'time', 'timeEnd', 'count'];
+          for (var i = 0; i < methods.length; i++) {
+            try {
+              window.console[methods[i]] = noop;
+            } catch (e) { }
+          }
+        }
+      } catch (e) { }
+    })();
+  </script>
+
   <!-- Security Hardening: Content Security Policy & Anti-MIME Sniffing (Enterprise Grade) -->
   <meta http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://www.gstatic.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://recaptcha.net/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.googleusercontent.com https://*.google.com https://*.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://content-firebaseappcheck.googleapis.com https://recaptcha.net https://*.recaptcha.net https://cdn.jsdelivr.net https://www.gstatic.com https://cdnjs.cloudflare.com https://unpkg.com; frame-src 'self' blob: data: https://drive.google.com https://docs.google.com https://*.google.com https://www.google.com/recaptcha/ https://recaptcha.net/; object-src 'self' blob:; base-uri 'self';">
@@ -78,7 +102,7 @@
         if (inflight[key]) return inflight[key];
         inflight[key] = new Promise(function (resolve, reject) {
           var s = document.createElement('script');
-          var ver = window.APP_BUILD_VER || '3.9.88';
+          var ver = window.APP_BUILD_VER || '3.9.89';
           s.src = spec.src + '?v=' + ver;
           s.async = true;
           s.onload = function () { resolve(); };
@@ -107,14 +131,14 @@
     crossorigin="anonymous">
 
   <!-- Pre-Compiled Tailwind CSS v3 (Static Zero-Runtime — Tahap 235) -->
-  <link rel="stylesheet" href="css/tailwind.min.css?v=3.9.88">
+  <link rel="stylesheet" href="css/tailwind.min.css?v=3.9.89">
 
   <!-- Modular Stylesheets (100% Identik dengan TRANSKEP Asli) -->
-  <link rel="stylesheet" href="css/stylesheet.css?v=3.9.88">
-  <link rel="stylesheet" href="css/mobile.css?v=3.9.88">
-  <link rel="stylesheet" href="css/animations.css?v=3.9.88">
-  <link rel="stylesheet" href="css/custom.css?v=3.9.88">
-  <link rel="stylesheet" href="css/sk_builder.css?v=3.9.88">
+  <link rel="stylesheet" href="css/stylesheet.css?v=3.9.89">
+  <link rel="stylesheet" href="css/mobile.css?v=3.9.89">
+  <link rel="stylesheet" href="css/animations.css?v=3.9.89">
+  <link rel="stylesheet" href="css/custom.css?v=3.9.89">
+  <link rel="stylesheet" href="css/sk_builder.css?v=3.9.89">
 
   <!-- TRANSKEP: Instant Anti-FOUC Session Guard & Pre-Load Form Submit Protection -->
   <script>
@@ -199,7 +223,7 @@
 
   <!-- TRANSKEP: Auto-Bust PWA Cache & Stale Service Worker Guard -->
   <script>
-    window.APP_BUILD_VER = '3.9.88';
+    window.APP_BUILD_VER = '3.9.89';
     (async function () {
       const CURRENT_APP_BUILD = 'transkep-v' + window.APP_BUILD_VER;
       if (localStorage.getItem('transkep_active_build') !== CURRENT_APP_BUILD) {
@@ -238,7 +262,7 @@
   <!-- KANVAS BACKGROUND ANIMASI PARTIKEL JARINGAN (INSTANT RENDER 0ms) -->
   <canvas id="loginParticleCanvas" style="z-index: -10 !important;"
     class="fixed inset-0 w-full h-full pointer-events-none opacity-40"></canvas>
-  <script src="core/particles.js?v=3.9.88"></script>
+  <script src="core/particles.js?v=3.9.89"></script>
 
   <!-- ========================================================= -->
   <!-- 1. SLOT LOGIN SECTION & RESET PASSWORD                   -->
@@ -600,7 +624,7 @@
       ];
 
       try {
-        const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.88';
+        const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.89';
         console.log('🔄 [TRANSKEP Loader] Memuat komponen tampilan views/ secara paralel...');
         const fetchedViews = await Promise.all(VIEW_SLOTS.map(async item => {
           const res = await fetch(item.file + '?v=' + APP_BUILD_VER);
