@@ -1,10 +1,10 @@
 // =========================================================================
 // FILE: sw.js (TRANSKEP Progressive Web App Service Worker)
 // DESKRIPSI: Offline Asset Caching, Fast Load & Network Pass-Through
-// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.86 - Tahap 235: Optimasi Performa Tahap C Full — Static Tailwind, Zero-Blur Modal & Defer Cetak)
+// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.87 - Tahap 236: Hotfix Scroll-Blocker Global & Cache particles.js)
 // =========================================================================
 
-const CACHE_NAME = 'transkep-v3.9.86';
+const CACHE_NAME = 'transkep-v3.9.87';
 
 // Daftar aset inti yang di-cache saat Service Worker dipasang (Install)
 const PRECACHE_ASSETS = [
@@ -208,7 +208,7 @@ self.addEventListener('fetch', (event) => {
     reqUrl.pathname.endsWith('.css')
   ) {
     event.respondWith(
-      fetch(event.request, (event.request.mode === 'navigate' || reqUrl.pathname.endsWith('/') || reqUrl.pathname.endsWith('.html') || reqUrl.pathname.endsWith('.css')) ? { cache: 'no-cache' } : undefined)
+      fetch(event.request, (event.request.mode === 'navigate' || reqUrl.pathname.endsWith('/') || reqUrl.pathname.endsWith('.html') || reqUrl.pathname.endsWith('.css') || reqUrl.pathname.endsWith('.js')) ? { cache: 'no-cache' } : undefined)
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200 && networkResponse.type !== 'opaque') {
             const clone = networkResponse.clone();

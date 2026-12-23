@@ -2209,6 +2209,9 @@ function switchMenu(menuId) {
     if (typeof updateMobileNavIndicator === 'function') {
       updateMobileNavIndicator(menuId);
     }
+    if (menuId === 'sop' && typeof window.bindTkHorizontalScrollTracks === 'function') {
+      setTimeout(window.bindTkHorizontalScrollTracks, 50);
+    }
 
   } catch (e) {
     console.error("Routing Error: ", e);
@@ -3288,21 +3291,55 @@ window.openMagicDriveFile = function (magicToken, title) {
   return renderBlobTabOrDownload_(promise, title || 'Lampiran Cuti');
 };
 
+window.bindTkHorizontalScrollTracks = function bindTkHorizontalScrollTracks() {
+  if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+  const tracks = document.querySelectorAll('.tk-tab-scroll');
+  tracks.forEach((track) => {
+    if (!track || (track.dataset && track.dataset.tkWheelBound === '1')) return;
+    if (track.dataset) track.dataset.tkWheelBound = '1';
+    track.addEventListener('wheel', (e) => {
+      if (track.scrollWidth <= track.clientWidth + 1) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        track.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+  });
+};
+
 window.initTkHorizontalScroll = function initTkHorizontalScroll() {
   if (typeof window === 'undefined' || typeof document === 'undefined' || typeof document.addEventListener !== 'function' || window._tkHorizontalScrollBound) return;
   window._tkHorizontalScrollBound = true;
 
+  window.bindTkHorizontalScrollTracks();
+  document.addEventListener('DOMContentLoaded', () => {
+    window.bindTkHorizontalScrollTracks();
+  });
+
   let drag = null;
   let suppressClickUntil = 0;
 
-  document.addEventListener('wheel', (e) => {
-    const track = e.target && e.target.closest ? e.target.closest('.tk-tab-scroll') : null;
-    if (!track || track.scrollWidth <= track.clientWidth + 1) return;
-    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-      e.preventDefault();
-      track.scrollLeft += e.deltaY;
+  function onDragMove(e) {
+    if (!drag) return;
+    const dx = e.clientX - drag.startX;
+    if (!drag.moved && Math.abs(dx) > 6) {
+      drag.moved = true;
+      drag.track.classList.add('is-dragging');
     }
-  }, { passive: false });
+    if (drag.moved) {
+      drag.track.scrollLeft = drag.startScrollLeft - dx;
+    }
+  }
+
+  function endDrag() {
+    if (!drag) return;
+    document.removeEventListener('mousemove', onDragMove);
+    drag.track.classList.remove('is-dragging');
+    if (drag.moved) {
+      suppressClickUntil = Date.now() + 120;
+    }
+    drag = null;
+  }
 
   document.addEventListener('mousedown', (e) => {
     if (e.button !== 0) return;
@@ -3314,28 +3351,8 @@ window.initTkHorizontalScroll = function initTkHorizontalScroll() {
       startScrollLeft: track.scrollLeft,
       moved: false
     };
+    document.addEventListener('mousemove', onDragMove);
   });
-
-  document.addEventListener('mousemove', (e) => {
-    if (!drag) return;
-    const dx = e.clientX - drag.startX;
-    if (!drag.moved && Math.abs(dx) > 6) {
-      drag.moved = true;
-      drag.track.classList.add('is-dragging');
-    }
-    if (drag.moved) {
-      drag.track.scrollLeft = drag.startScrollLeft - dx;
-    }
-  });
-
-  function endDrag() {
-    if (!drag) return;
-    drag.track.classList.remove('is-dragging');
-    if (drag.moved) {
-      suppressClickUntil = Date.now() + 120;
-    }
-    drag = null;
-  }
 
   if (typeof window.addEventListener === 'function') {
     window.addEventListener('mouseup', endDrag);

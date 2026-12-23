@@ -10,7 +10,6 @@ function initLoginParticles() {
   if (!canvas) return;
   window.loginParticlesInitialized = true;
 
-  const mainContent = document.getElementById("main-content");
   const ctx = canvas.getContext("2d");
 
   function isAppAuthenticated() {
@@ -30,6 +29,9 @@ function initLoginParticles() {
     if (canvas && canvas.style) {
       canvas.style.display = active ? '' : 'none';
     }
+    const mainContent = (document && typeof document.getElementById === 'function')
+      ? document.getElementById("main-content")
+      : null;
     if (mainContent && mainContent.classList) {
       if (active) {
         if (typeof mainContent.classList.remove === 'function') {
