@@ -437,10 +437,10 @@ const SessionIntegrityGuard = {
       };
     } catch(e) {}
 
-    // 3. Ultra-Fast Verification Watchdog (250ms) - Mendeteksi & Revert edit DevTools Application tab seketika
+    // 3. Fallback Verification Watchdog (2000ms) - interceptor Storage.prototype & event tetap real-time 0ms
     setInterval(() => {
       this.verify();
-    }, 250);
+    }, 2000);
 
     // 4. Verifikasi instan saat jendela aktif atau diklik
     window.addEventListener('focus', () => this.verify());
@@ -661,6 +661,7 @@ function toggleAppVisibility(isLoggedIn, animate) {
   if (isLoggedIn) {
     rootEl.classList.add('app-authenticated');
     rootEl.classList.remove('app-unauthenticated');
+    if (typeof window.setParticlesPaused === 'function') window.setParticlesPaused(true);
 
     if (typeof IdleTimeoutGuard !== 'undefined') {
       IdleTimeoutGuard.start();
@@ -703,6 +704,7 @@ function toggleAppVisibility(isLoggedIn, animate) {
   } else {
     rootEl.classList.remove('app-authenticated');
     rootEl.classList.add('app-unauthenticated');
+    if (typeof window.setParticlesPaused === 'function') window.setParticlesPaused(false);
 
     if (typeof IdleTimeoutGuard !== 'undefined') {
       IdleTimeoutGuard.stop();
@@ -2057,6 +2059,7 @@ function syncBackgroundData(forceRefresh) {
 
       updateSidebarBadges();
       if (typeof updateBadgePermohonan === 'function') updateBadgePermohonan();
+      if (typeof fetchNonAdminBadgeOneShot_ === 'function') fetchNonAdminBadgeOneShot_();
 
       // SMART RAF BATCH RENDERING (TAHAP 3)
       window.requestAnimationFrame(() => {
@@ -2183,6 +2186,7 @@ function switchMenu(menuId) {
       else if (menuId === 'eoffice' && typeof renderEofficeView === 'function') renderEofficeView();
       else if (menuId === 'manajemen' && window.vmPegawai) {
         if (typeof window.vmPegawai.fetchResetQueue === 'function') window.vmPegawai.fetchResetQueue();
+        if (typeof window.vmPegawai.loadAvatarsFromFirestore === 'function') window.vmPegawai.loadAvatarsFromFirestore();
         if (typeof window.vmPegawai.loadTtdStatusFromServer === 'function') window.vmPegawai.loadTtdStatusFromServer();
       }
       window.vueState.rendered[menuId] = true;
@@ -2193,6 +2197,7 @@ function switchMenu(menuId) {
         window.refreshEofficeData();
       } else if (menuId === 'manajemen' && window.vmPegawai) {
         if (typeof window.vmPegawai.fetchResetQueue === 'function') window.vmPegawai.fetchResetQueue();
+        if (typeof window.vmPegawai.loadAvatarsFromFirestore === 'function') window.vmPegawai.loadAvatarsFromFirestore();
         if (typeof window.vmPegawai.loadTtdStatusFromServer === 'function') window.vmPegawai.loadTtdStatusFromServer();
       }
     }
@@ -2208,6 +2213,80 @@ function switchMenu(menuId) {
   } catch (e) {
     console.error("Routing Error: ", e);
   }
+}
+
+function fetchNonAdminBadgeOneShot_() {
+  try {
+    if (!state || !state.user || state.user.role === 'Admin') return;
+    if (typeof window === 'undefined' || !window.TranskepFirebase || typeof window.TranskepFirebase.isReady !== 'function' || !window.TranskepFirebase.isReady()) return;
+    const curEpoch = (typeof window.TranskepFirebase._authEpoch === 'number') ? window.TranskepFirebase._authEpoch : 0;
+    if (window._nonAdminBadgeOneShotEpoch === curEpoch) return;
+    window._nonAdminBadgeOneShotEpoch = curEpoch;
+
+    const tasks = [];
+    const normSkBase = (rawId) => {
+      const s = String(rawId || '').replace(/'/g, '').trim();
+      return /^(SK-\d{10,})-\d{1,3}$/.test(s) ? s.replace(/-\d{1,3}$/, '') : s;
+    };
+
+    if ((!Array.isArray(state.skList) || !state.skList.some(x => x && x.is_firebase)) && typeof window.TranskepFirebase.getFirestoreSks === 'function') {
+      tasks.push(
+        window.TranskepFirebase.getFirestoreSks().then((list) => {
+          if (!Array.isArray(list) || list.length === 0) return;
+          const fList = list.map(f => ({ ...f, is_firebase: true }));
+          const fIds = new Set(fList.map(x => normSkBase(x && x.id)).filter(Boolean));
+          const legacy = (state.skList || []).filter(item => item && item.id && !item.is_firebase && !fIds.has(normSkBase(item.id)));
+          const merged = [...fList, ...legacy];
+          state.skList = merged;
+          if (window.vueState) window.vueState.skList = merged;
+          const acks = [...(state.skAckList || [])];
+          fList.forEach(sk => {
+            if (Array.isArray(sk.acknowledgments)) {
+              sk.acknowledgments.forEach(ack => {
+                if (!acks.some(a => normSkBase(a.sk_id) === normSkBase(sk.id) && String(a.nip).replace(/['"\s]/g, '').trim() === String(ack.nip).replace(/['"\s]/g, '').trim())) {
+                  acks.push({ id: 'ACK-' + sk.id + '-' + ack.nip, sk_id: sk.id, nip: ack.nip, tanggal_baca: ack.tanggal_baca || '' });
+                }
+              });
+            }
+          });
+          state.skAckList = acks;
+          if (window.vueState) window.vueState.skAckList = acks;
+        }).catch(() => {})
+      );
+    }
+
+    if ((!Array.isArray(state.sopList) || !state.sopList.some(x => x && x.is_firebase)) && typeof window.TranskepFirebase.getFirestoreSops === 'function') {
+      tasks.push(
+        window.TranskepFirebase.getFirestoreSops().then((list) => {
+          if (!Array.isArray(list) || list.length === 0) return;
+          const fList = list.map(f => ({ ...f, is_firebase: true }));
+          const fIds = new Set(fList.map(x => String(x && x.id || '').trim()).filter(Boolean));
+          const legacy = (state.sopList || []).filter(item => item && item.id && !item.is_firebase && !fIds.has(String(item.id).trim()));
+          const merged = [...fList, ...legacy];
+          state.sopList = merged;
+          if (window.vueState) window.vueState.sopList = merged;
+          const acks = [...(state.sopAckList || [])];
+          fList.forEach(sop => {
+            if (Array.isArray(sop.acknowledgments)) {
+              sop.acknowledgments.forEach(ack => {
+                if (!acks.some(a => String(a.sop_id).replace(/['"\s]/g, '').trim() === String(sop.id).replace(/['"\s]/g, '').trim() && String(a.nip).replace(/['"\s]/g, '').trim() === String(ack.nip).replace(/['"\s]/g, '').trim())) {
+                  acks.push({ id: 'ACK-' + sop.id + '-' + ack.nip, sop_id: sop.id, nip: ack.nip, tanggal_baca: ack.tanggal_baca || '' });
+                }
+              });
+            }
+          });
+          state.sopAckList = acks;
+          if (window.vueState) window.vueState.sopAckList = acks;
+        }).catch(() => {})
+      );
+    }
+
+    if (tasks.length > 0) {
+      Promise.all(tasks).then(() => {
+        if (typeof updateSidebarBadges === 'function') updateSidebarBadges();
+      });
+    }
+  } catch (e) {}
 }
 
 function updateSidebarBadges() {

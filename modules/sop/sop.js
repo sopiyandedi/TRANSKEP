@@ -1002,7 +1002,10 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         },
         mounted() {
-            this.initFirebaseSopListener();
+            const activeMenu = (window.vueState && window.vueState.currentMenu) || (typeof localStorage !== 'undefined' ? localStorage.getItem('transkep_last_menu') : null);
+            if (!activeMenu || activeMenu === 'sop') {
+                this.initFirebaseSopListener();
+            }
         }
     }).mount('#vue-sop-app');
 });

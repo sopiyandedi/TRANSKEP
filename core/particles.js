@@ -11,17 +11,43 @@ function initLoginParticles() {
   window.loginParticlesInitialized = true;
 
   const mainContent = document.getElementById("main-content");
-  if (mainContent) {
-    mainContent.classList.remove("bg-slate-950");
-  }
   const ctx = canvas.getContext("2d");
-  
+
+  function isAppAuthenticated() {
+    try {
+      return Boolean(
+        document &&
+        document.documentElement &&
+        document.documentElement.classList &&
+        document.documentElement.classList.contains('app-authenticated')
+      );
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function syncParticleLayerVisibility(active) {
+    if (canvas && canvas.style) {
+      canvas.style.display = active ? '' : 'none';
+    }
+    if (mainContent && mainContent.classList) {
+      if (active) {
+        if (typeof mainContent.classList.remove === 'function') {
+          mainContent.classList.remove("bg-slate-950");
+        }
+      } else if (typeof mainContent.classList.add === 'function') {
+        mainContent.classList.add("bg-slate-950");
+      }
+    }
+  }
+
   let particlesArray = [];
   let animationFrameId = null;
   let lastFrameTime = 0;
   let lastModalCheck = 0;
   let modalOpenCached = false;
   let manuallyPaused = false;
+  let canvasClearedWhileAuth = false;
 
   const IGNORED_OVERLAY_IDS = {
     'global-loader': true,
@@ -71,15 +97,29 @@ function initLoginParticles() {
     manuallyPaused = !!paused;
     lastFrameTime = 0;
     lastModalCheck = 0;
-    if (!manuallyPaused && !document.hidden && !animationFrameId) {
+    if (manuallyPaused || isAppAuthenticated()) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvasClearedWhileAuth = true;
+      syncParticleLayerVisibility(false);
+      if (animationFrameId && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(animationFrameId);
+      }
+      animationFrameId = null;
+      return;
+    }
+    canvasClearedWhileAuth = false;
+    syncParticleLayerVisibility(true);
+    if (!document.hidden && !animationFrameId) {
       animationFrameId = requestAnimationFrame(animate);
     }
   };
 
   document.addEventListener("visibilitychange", function() {
-    if (!document.hidden && !animationFrameId) {
+    if (!document.hidden && !animationFrameId && !manuallyPaused && !isAppAuthenticated()) {
       lastFrameTime = 0;
       lastModalCheck = 0;
+      canvasClearedWhileAuth = false;
+      syncParticleLayerVisibility(true);
       animationFrameId = requestAnimationFrame(animate);
     }
   });
@@ -174,8 +214,14 @@ function initLoginParticles() {
   }
 
   function animate(now) {
-    if (document.hidden) {
+    if (document.hidden || manuallyPaused || isAppAuthenticated()) {
+      if ((manuallyPaused || isAppAuthenticated()) && !canvasClearedWhileAuth) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        canvasClearedWhileAuth = true;
+        syncParticleLayerVisibility(false);
+      }
       animationFrameId = null;
+      lastFrameTime = 0;
       return;
     }
     animationFrameId = requestAnimationFrame(animate);
@@ -185,10 +231,7 @@ function initLoginParticles() {
       lastFrameTime = 0;
       lastModalCheck = 0;
     }
-    if (manuallyPaused) {
-      lastFrameTime = 0;
-      return;
-    }
+    canvasClearedWhileAuth = false;
 
     if (lastModalCheck === 0 || (ts - lastModalCheck) >= 200) {
       lastModalCheck = ts;
@@ -237,7 +280,14 @@ function initLoginParticles() {
   }
 
   init();
-  animationFrameId = requestAnimationFrame(animate);
+  if (isAppAuthenticated()) {
+    canvasClearedWhileAuth = true;
+    syncParticleLayerVisibility(false);
+  } else {
+    canvasClearedWhileAuth = false;
+    syncParticleLayerVisibility(true);
+    animationFrameId = requestAnimationFrame(animate);
+  }
 }
 
 // TRANSKEP: Eksekusi Instan (0ms delay) tanpa menunggu event async

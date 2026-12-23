@@ -1,10 +1,10 @@
 // =========================================================================
 // FILE: sw.js (TRANSKEP Progressive Web App Service Worker)
 // DESKRIPSI: Offline Asset Caching, Fast Load & Network Pass-Through
-// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.83 - Tahap 232: Fix Overflow Flex min-h-0 & Proporsi Donat Grafik Jenis Kelamin)
+// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.85 - Tahap 234: Optimasi Performa Tahap B — Lazy Vendor, Deduplikasi Firestore & Zero-Blur Scroll)
 // =========================================================================
 
-const CACHE_NAME = 'transkep-v3.9.83';
+const CACHE_NAME = 'transkep-v3.9.85';
 
 // Daftar aset inti yang di-cache saat Service Worker dipasang (Install)
 const PRECACHE_ASSETS = [
@@ -177,7 +177,26 @@ self.addEventListener('fetch', (event) => {
     return; // Serahkan sepenuhnya ke jaringan langsung (Network Only)
   }
 
-  // B. NETWORK-FIRST untuk Navigasi Root ('/'), Berkas Skrip (.js), Stylesheet (.css), dan Tampilan (.html)
+  // B1. CACHE-FIRST untuk aset ber-versi immutable (?v=X.Y.Z) non-navigasi
+  // Setiap rilis baru otomatis mem-bump ?v= & CACHE_NAME sehingga aman dilayani instan dari cache PWA
+  if (reqUrl.search.includes('v=') && event.request.mode !== 'navigate') {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) => {
+        return cache.match(event.request).then((cachedResponse) => {
+          if (cachedResponse) return cachedResponse;
+          return fetch(event.request).then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200 && networkResponse.type !== 'opaque') {
+              cache.put(event.request, networkResponse.clone());
+            }
+            return networkResponse;
+          });
+        });
+      })
+    );
+    return;
+  }
+
+  // B2. NETWORK-FIRST untuk Navigasi Root ('/'), Berkas Skrip (.js), Stylesheet (.css), dan Tampilan (.html) tanpa ?v=
   // Menjamin halaman utama index.html serta perubahan kode JavaScript/CSS/HTML selalu diambil segar dari server saat online
   if (
     event.request.mode === 'navigate' ||
@@ -185,8 +204,7 @@ self.addEventListener('fetch', (event) => {
     reqUrl.pathname.endsWith('/') ||
     reqUrl.pathname.endsWith('.js') ||
     reqUrl.pathname.endsWith('.html') ||
-    reqUrl.pathname.endsWith('.css') ||
-    reqUrl.search.includes('v=')
+    reqUrl.pathname.endsWith('.css')
   ) {
     event.respondWith(
       fetch(event.request, (event.request.mode === 'navigate' || reqUrl.pathname.endsWith('/') || reqUrl.pathname.endsWith('.html') || reqUrl.pathname.endsWith('.css')) ? { cache: 'no-cache' } : undefined)

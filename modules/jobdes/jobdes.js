@@ -395,6 +395,16 @@ function escapeHtml(str) {
            }
         },
 
+        loadUsulanMenungguIfAdmin() {
+          if (!this.hasAdminAccess || this._usulanFetchedOnce) return;
+          const token = localStorage.getItem('transkep_session_token');
+          if (this.globalState.user && this.globalState.user.nip && window.JobdesDataService && typeof window.JobdesDataService.getUsulanMenunggu === 'function') {
+            this._usulanFetchedOnce = true;
+            window.JobdesDataService.getUsulanMenunggu(this.globalState.user.nip, token)
+              .then(res => { if (res && res.length) this.notifUsulan = res; })
+              .catch(() => { this._usulanFetchedOnce = false; });
+          }
+        },
         // ==========================================
         // CLOUD FIRESTORE REALTIME SYNC & MIGRATION
         // ==========================================
@@ -999,14 +1009,10 @@ function escapeHtml(str) {
         }
       },
       mounted() {
-        this.initFirebaseJobdesListener();
-        if (this.hasAdminAccess) {
-          const token = localStorage.getItem('transkep_session_token');
-          if (this.globalState.user && this.globalState.user.nip) {
-            window.JobdesDataService.getUsulanMenunggu(this.globalState.user.nip, token)
-              .then(res => { if(res && res.length) this.notifUsulan = res; })
-              .catch(() => {});
-          }
+        const activeMenu = (window.vueState && window.vueState.currentMenu) || localStorage.getItem('transkep_last_menu');
+        if (activeMenu === 'jobdes') {
+          this.initFirebaseJobdesListener();
+          this.loadUsulanMenungguIfAdmin();
         }
       }
     }).mount('#vue-jobdes-app');
@@ -1016,6 +1022,9 @@ function escapeHtml(str) {
       if(window.vmJobdes) {
           if (typeof window.vmJobdes.initFirebaseJobdesListener === 'function') {
               window.vmJobdes.initFirebaseJobdesListener();
+          }
+          if (typeof window.vmJobdes.loadUsulanMenungguIfAdmin === 'function') {
+              window.vmJobdes.loadUsulanMenungguIfAdmin();
           }
           if (typeof window.vmJobdes.initView === 'function') {
               window.vmJobdes.initView();

@@ -352,6 +352,9 @@ ${absXrefOffset}
      * @returns {Promise<Uint8Array>}
      */
     async buildSignedCutiPdf(log, pns, atasan, pejabat, qrDataUrls, options = {}) {
+      if (!this.isReady() && typeof global.ensureVendorLibs === 'function') {
+        await global.ensureVendorLibs(['pdf-lib', 'forge']);
+      }
       if (!this.isReady()) throw new Error('Pustaka pdf-lib atau forge belum siap.');
       const PDFLib = global.PDFLib;
       const { PDFDocument, StandardFonts, rgb, PDFName, PDFNumber, PDFHexString, PDFString } = PDFLib;
@@ -1281,6 +1284,9 @@ ${absXrefOffset}
      */
     async downloadSignedCutiPdf(id) {
       try {
+        if (!this.isReady() && typeof global.ensureVendorLibs === 'function') {
+          await global.ensureVendorLibs(['pdf-lib', 'forge']);
+        }
         if (!this.isReady()) {
           throw new Error('Pustaka kriptografi belum siap. Silakan muat ulang halaman.');
         }
@@ -1419,6 +1425,9 @@ ${absXrefOffset}
      * @returns {Promise<{bytes: Uint8Array, flattened: boolean, signed: boolean, skippedExistingSig: boolean, numPages: number}>}
      */
     async protectAndSealPdf(pdfBytes, options = {}) {
+      if (!this.isReady() && typeof global.ensureVendorLibs === 'function') {
+        await global.ensureVendorLibs(['pdf-lib', 'forge']);
+      }
       if (!this.isReady()) {
         throw new Error('Pustaka pdf-lib atau forge belum siap.');
       }
@@ -1449,6 +1458,9 @@ ${absXrefOffset}
       let numPages = 0;
 
       if (wantFlatten) {
+        if (typeof global.pdfjsLib === 'undefined' && typeof global.ensureVendorLibs === 'function') {
+          await global.ensureVendorLibs(['pdfjs']);
+        }
         if (typeof global.pdfjsLib === 'undefined' || typeof document === 'undefined') {
           throw new Error('Pembaca PDF (pdf.js) atau Canvas browser belum tersedia untuk proses Flatten.');
         }

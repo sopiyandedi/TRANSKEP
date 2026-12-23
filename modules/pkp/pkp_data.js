@@ -1038,13 +1038,14 @@ const PkpDataService = {
   },
 
   // ==========================================
-  // TAHAP 83: INTI REALTIME SYNC OTOMATIS (ZERO UI)
+  // TAHAP 83: INTI REALTIME SYNC OTOMATIS (ZERO UI) — Auth-Epoch Aware (Tahap 234)
   // ==========================================
-  _hasSubscribed: false,
+  _subscribedEpoch: -1,
   initRealtimeSync() {
-    if (this._hasSubscribed) return;
     if (typeof TranskepFirebase !== 'undefined' && TranskepFirebase.isReady && TranskepFirebase.isReady()) {
-      this._hasSubscribed = true;
+      const curEpoch = (typeof TranskepFirebase._authEpoch === 'number') ? TranskepFirebase._authEpoch : 0;
+      if (this._subscribedEpoch === curEpoch) return;
+      this._subscribedEpoch = curEpoch;
       console.log("🔥 [TRANSKEP PKP] Menghubungkan listener realtime Firestore PKP & PCK...");
 
       // 1. Sinkronisasi Dokumen PK Tahunan
@@ -1132,12 +1133,7 @@ const PkpDataService = {
   }
 };
 
-// Ekspos ke global window & Auto-init Realtime Sync
+// Ekspos ke global window (Tahap 234: Lazy init saat menu PKP dibuka)
 if (typeof window !== 'undefined') {
   window.PkpDataService = PkpDataService;
-  setTimeout(() => {
-    if (typeof PkpDataService.initRealtimeSync === 'function') {
-      PkpDataService.initRealtimeSync();
-    }
-  }, 1000);
 }

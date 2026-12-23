@@ -47,8 +47,8 @@
       return 0;
   }
 
-  // --- TRANSKEP: GLOBAL SCRUBBER & SORTING ENGINE (JABATAN) ---
-  setInterval(function() {
+  // --- TRANSKEP: EVENT-DRIVEN SCRUBBER & SORTING ENGINE (JABATAN) ---
+  function scrubAndSortUsersList(skipChartRender) {
       if (typeof state !== 'undefined' && state.usersList && state.usersList.length > 0) {
           var isChanged = false;
           var initialLength = state.usersList.length;
@@ -61,12 +61,12 @@
               return role !== 'ADMIN' && role !== 'OPERATOR' && jab !== 'ADMIN' && nama.indexOf('SUPER ADMIN') === -1;
           });
 
-          // 3. SORTING ENGINE
+          // 2. SORTING ENGINE
           filteredList.sort(function(a, b) {
               return getJabatanWeight(b.jabatan) - getJabatanWeight(a.jabatan);
           });
 
-          // 4. CEK PERUBAHAN
+          // 3. CEK PERUBAHAN
           if (filteredList.length !== initialLength) {
               isChanged = true;
           } else {
@@ -78,18 +78,28 @@
               }
           }
 
-          // 5. UPDATE MEMORI
-          state.usersList = filteredList;
-
+          // 4. UPDATE MEMORI HANYA JIKA BENAR-BENAR BERUBAH (Anti Vue Reactive Thrashing)
           if (isChanged) {
-              renderAllCharts();
-              var searchInput = document.getElementById('globalEmployeeSearch');
-              if (searchInput && searchInput.value.trim() !== '') {
-                  window.handleEmployeeSearch(searchInput.value);
+              state.usersList = filteredList;
+              if (window.vueState && window.vueState !== state) {
+                  window.vueState.usersList = filteredList;
+              }
+              if (!skipChartRender) {
+                  renderAllCharts();
+                  var searchInput = document.getElementById('globalEmployeeSearch');
+                  if (searchInput && searchInput.value.trim() !== '') {
+                      window.handleEmployeeSearch(searchInput.value);
+                  }
               }
           }
       }
-  }, 1000);
+  }
+  window.scrubAndSortUsersList = scrubAndSortUsersList;
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('transkep:sync-complete', function() {
+          scrubAndSortUsersList(false);
+      });
+  }
 
    // --- CAROUSEL DRAG CONTROLLER ---
   function initChartCarouselDrag() {
@@ -122,6 +132,7 @@
   // --- ENGINE RENDER GRAFIK ---
   function renderAllCharts() {
       try {
+          scrubAndSortUsersList(true);
           var isMobChart = (typeof window !== 'undefined' && window.innerWidth < 768);
           var male = 0, female = 0, total = 0;
           var pCounts = {}, jCounts = {}, uCounts = {};
@@ -577,8 +588,9 @@
       }
   }
 
-  // Hook applyStoredChartMode ke DOM
+  // Hook applyStoredChartMode & scrub awal ke DOM
   document.addEventListener('DOMContentLoaded', function() {
+      scrubAndSortUsersList(true);
       setTimeout(applyStoredChartMode, 300);
   });
 

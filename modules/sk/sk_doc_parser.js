@@ -1695,6 +1695,9 @@
    * Ekstraksi penuh file PDF (Save As PDF dari MS Word) via PDF.js.
    */
   async function parsePdfFile(arrayBuffer, fileName, usersList) {
+    if (typeof global.pdfjsLib === 'undefined' && typeof global.ensureVendorLibs === 'function') {
+      await global.ensureVendorLibs(['pdfjs']);
+    }
     if (typeof global.pdfjsLib === 'undefined') {
       throw new Error('Pustaka pembaca PDF (pdf.js) belum dimuat.');
     }
@@ -2179,6 +2182,9 @@
    * Ekstraksi penuh file PDF SOP (Save As PDF dari MS Word) via PDF.js.
    */
   async function parseSopPdfFile(arrayBuffer, fileName, usersList) {
+    if (typeof global.pdfjsLib === 'undefined' && typeof global.ensureVendorLibs === 'function') {
+      await global.ensureVendorLibs(['pdfjs']);
+    }
     if (typeof global.pdfjsLib === 'undefined') {
       throw new Error('Pustaka pembaca PDF (pdf.js) belum dimuat.');
     }

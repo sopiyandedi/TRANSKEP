@@ -223,14 +223,9 @@ const SopDataService = {
   }
 };
 
-// Ekspos ke global window & Auto-init Realtime Sync
+// Ekspos ke global window (Tahap 234: Lazy init saat menu SOP dibuka)
 if (typeof window !== 'undefined') {
   window.SopDataService = SopDataService;
-  setTimeout(() => {
-    if (typeof SopDataService.initRealtimeSync === 'function') {
-      SopDataService.initRealtimeSync();
-    }
-  }, 1000);
 }
 
 if (typeof module !== 'undefined' && module.exports) {

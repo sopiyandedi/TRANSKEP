@@ -43,11 +43,11 @@
     crossorigin="anonymous"></script>
 
   <!-- SheetJS (Excel Importer/Exporter) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"
     integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw"
     crossorigin="anonymous"></script>
   <!-- Mammoth.js (.docx Word Parser) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"
     integrity="sha384-nFoSjZIoH3CCp8W639jJyQkuPHinJ2NHe7on1xvlUA7SuGfJAfvMldrsoAVm6ECz"
     crossorigin="anonymous"></script>
 
@@ -65,10 +65,40 @@
     integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3"
     crossorigin="anonymous"></script>
 
-  <!-- PDF-Lib, Node-Forge & PDF.js (Digital Signature & Local PDF Reader) -->
-  <script src="vendor/pdf-lib.min.js"></script>
-  <script src="vendor/forge.min.js"></script>
-  <script src="vendor/pdf.min.js"></script>
+  <!-- PDF-Lib, Node-Forge & PDF.js (On-Demand Lazy Loader — Tahap 234) -->
+  <script>
+    (function () {
+      var VENDOR_REGISTRY = {
+        'pdf-lib': { src: 'vendor/pdf-lib.min.js', ready: function () { return typeof window.PDFLib !== 'undefined'; } },
+        'forge':   { src: 'vendor/forge.min.js',   ready: function () { return typeof window.forge !== 'undefined'; } },
+        'pdfjs':   { src: 'vendor/pdf.min.js',     ready: function () { return typeof window.pdfjsLib !== 'undefined'; } }
+      };
+      var inflight = {};
+      function loadOne(key) {
+        var spec = VENDOR_REGISTRY[key];
+        if (!spec) return Promise.resolve();
+        if (spec.ready()) return Promise.resolve();
+        if (inflight[key]) return inflight[key];
+        inflight[key] = new Promise(function (resolve, reject) {
+          var s = document.createElement('script');
+          var ver = window.APP_BUILD_VER || '3.9.85';
+          s.src = spec.src + '?v=' + ver;
+          s.async = true;
+          s.onload = function () { resolve(); };
+          s.onerror = function () {
+            delete inflight[key];
+            reject(new Error('Gagal memuat pustaka lokal: ' + spec.src));
+          };
+          document.head.appendChild(s);
+        });
+        return inflight[key];
+      }
+      window.ensureVendorLibs = function (keys) {
+        var list = Array.isArray(keys) ? keys : [keys];
+        return Promise.all(list.map(loadOne));
+      };
+    })();
+  </script>
 
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap"
@@ -80,11 +110,11 @@
     crossorigin="anonymous">
 
   <!-- Modular Stylesheets (100% Identik dengan TRANSKEP Asli) -->
-  <link rel="stylesheet" href="css/stylesheet.css?v=3.9.83">
-  <link rel="stylesheet" href="css/mobile.css?v=3.9.83">
-  <link rel="stylesheet" href="css/animations.css?v=3.9.83">
-  <link rel="stylesheet" href="css/custom.css?v=3.9.83">
-  <link rel="stylesheet" href="css/sk_builder.css?v=3.9.83">
+  <link rel="stylesheet" href="css/stylesheet.css?v=3.9.85">
+  <link rel="stylesheet" href="css/mobile.css?v=3.9.85">
+  <link rel="stylesheet" href="css/animations.css?v=3.9.85">
+  <link rel="stylesheet" href="css/custom.css?v=3.9.85">
+  <link rel="stylesheet" href="css/sk_builder.css?v=3.9.85">
 
   <!-- TRANSKEP: Instant Anti-FOUC Session Guard & Pre-Load Form Submit Protection -->
   <script>
@@ -169,7 +199,7 @@
 
   <!-- TRANSKEP: Auto-Bust PWA Cache & Stale Service Worker Guard -->
   <script>
-    window.APP_BUILD_VER = '3.9.83';
+    window.APP_BUILD_VER = '3.9.85';
     (async function () {
       const CURRENT_APP_BUILD = 'transkep-v' + window.APP_BUILD_VER;
       if (localStorage.getItem('transkep_active_build') !== CURRENT_APP_BUILD) {
@@ -570,10 +600,10 @@
       ];
 
       try {
-        const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.83';
+        const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.85';
         console.log('🔄 [TRANSKEP Loader] Memuat komponen tampilan views/ secara paralel...');
         const fetchedViews = await Promise.all(VIEW_SLOTS.map(async item => {
-          const res = await fetch(item.file + '?v=' + APP_BUILD_VER, { cache: 'no-cache' });
+          const res = await fetch(item.file + '?v=' + APP_BUILD_VER);
           if (!res.ok) throw new Error(`HTTP ${res.status} saat memuat ${item.file}`);
           return { slot: item.slot, file: item.file, html: await res.text() };
         }));
@@ -587,7 +617,7 @@
         const cetakSlot = document.getElementById('slot-templates-cetak');
         if (cetakSlot) {
           const cetakHtmls = await Promise.all(CETAK_TEMPLATES.map(async file => {
-            const res = await fetch(file + '?v=' + APP_BUILD_VER, { cache: 'no-cache' });
+            const res = await fetch(file + '?v=' + APP_BUILD_VER);
             if (!res.ok) throw new Error(`HTTP ${res.status} saat memuat ${file}`);
             return await res.text();
           }));

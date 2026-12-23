@@ -15,6 +15,9 @@ function initPkpModule() {
     try {
         console.log("🚀 TRANSKEP: Menjalankan initPkpModule()...");
         if (typeof mountPkpApp === 'function') mountPkpApp();
+        if (window.vmPkpApp && typeof window.vmPkpApp.ensurePkpDataLoaded === 'function') {
+            window.vmPkpApp.ensurePkpDataLoaded();
+        }
         
         var role = state.user ? state.user.role : '';
         var cleanUserNip = state.user ? String(state.user.nip).replace(/'/g, "").trim() : "";
@@ -1757,44 +1760,30 @@ function mountPkpApp() {
                 } finally {
                     this.isMigratingFirestore = false;
                 }
+            },
+            ensurePkpDataLoaded() {
+                if (typeof PkpDataService === 'undefined') return;
+                const curEpoch = (typeof TranskepFirebase !== 'undefined' && typeof TranskepFirebase._authEpoch === 'number') ? TranskepFirebase._authEpoch : 0;
+                if (this._pkpDataLoadedEpoch === curEpoch) return;
+                this._pkpDataLoadedEpoch = curEpoch;
+                if (typeof PkpDataService.initRealtimeSync === 'function') {
+                    PkpDataService.initRealtimeSync();
+                }
+                if (typeof PkpDataService.getMasterKinerjaTemplates === 'function') {
+                    PkpDataService.getMasterKinerjaTemplates().catch(err => {
+                        console.warn("[PKP] Prefetch template gagal:", err);
+                    });
+                }
             }
         },
         mounted() {
-            // Sinkronisasi data awal jika sudah tersedia di global state
+            // Sinkronisasi data awal jika sudah tersedia di global state (0 network)
             if (typeof state !== 'undefined') {
                 this.syncData(state.pkpDokumen, state.pckDokumen);
             }
-            // 1. Ambil dokumen PK & PCK dari Cloud Firestore & pasang Realtime Listener
-            if (typeof PkpDataService !== 'undefined') {
-                if (typeof PkpDataService.loadFirestorePkpDocuments === 'function') {
-                    PkpDataService.loadFirestorePkpDocuments().catch(e => console.warn(e));
-                }
-                if (typeof PkpDataService.loadFirestorePckDocuments === 'function') {
-                    PkpDataService.loadFirestorePckDocuments().catch(e => console.warn(e));
-                }
-                if (typeof PkpDataService.subscribePkpRealtime === 'function') {
-                    PkpDataService.subscribePkpRealtime();
-                }
-                if (typeof PkpDataService.subscribePckRealtime === 'function') {
-                    PkpDataService.subscribePckRealtime();
-                }
-                // 2. Prefetch master template kinerja di latar belakang
-                if (typeof PkpDataService.getMasterKinerjaTemplates === 'function') {
-                    PkpDataService.getMasterKinerjaTemplates().catch(err => {
-                        console.warn("[PKP] Background prefetch template gagal:", err);
-                    });
-                }
-                // 3. Ambil snapshot rekapitulasi dari Cloud Firestore & pasang Realtime Listener (Opsi B)
-                if (typeof PkpDataService.loadFirestoreRekapitulasi === 'function') {
-                    PkpDataService.loadFirestoreRekapitulasi(this.selectedYear).then(res => {
-                        if (Array.isArray(res)) this.rekapSnapshots = res;
-                    }).catch(e => console.warn(e));
-                }
-                if (typeof PkpDataService.subscribeRekapRealtime === 'function') {
-                    PkpDataService.subscribeRekapRealtime(list => {
-                        if (Array.isArray(list)) this.rekapSnapshots = list;
-                    });
-                }
+            const activeMenu = (window.vueState && window.vueState.currentMenu) || (typeof localStorage !== 'undefined' ? localStorage.getItem('transkep_last_menu') : null);
+            if (activeMenu === 'pkp') {
+                this.ensurePkpDataLoaded();
             }
         }
     }).mount('#vue-pkp-app');

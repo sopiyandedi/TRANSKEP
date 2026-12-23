@@ -272,14 +272,9 @@ const SkDataService = {
   }
 };
 
-// Ekspos ke global window & Auto-init Realtime Sync
+// Ekspos ke global window (Tahap 234: Lazy init saat menu SK dibuka)
 if (typeof window !== 'undefined') {
   window.SkDataService = SkDataService;
-  setTimeout(() => {
-    if (typeof SkDataService.initRealtimeSync === 'function') {
-      SkDataService.initRealtimeSync();
-    }
-  }, 1000);
 }
 
 if (typeof module !== 'undefined' && module.exports) {

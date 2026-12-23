@@ -1125,7 +1125,10 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         },
         mounted() {
-            this.initFirebaseSkListener();
+            const activeMenu = (window.vueState && window.vueState.currentMenu) || (typeof localStorage !== 'undefined' ? localStorage.getItem('transkep_last_menu') : null);
+            if (!activeMenu || activeMenu === 'sk') {
+                this.initFirebaseSkListener();
+            }
         }
     }).mount('#vue-sk-app');
 });

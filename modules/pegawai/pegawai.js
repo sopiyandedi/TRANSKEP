@@ -130,7 +130,8 @@
           immediate: true,
           deep: false,
           handler(newUser) {
-            if (newUser && newUser.nip && this.isAdminOrOperator()) {
+            const activeMenu = (window.vueState && window.vueState.currentMenu) || localStorage.getItem('transkep_last_menu');
+            if (activeMenu === 'manajemen' && newUser && newUser.nip && this.isAdminOrOperator()) {
               this.loadTtdStatusFromServer();
             }
           }
@@ -594,14 +595,15 @@
         async loadAvatarsFromFirestore() {
           if (typeof window.TranskepFirebase === 'undefined') return;
           try {
-            if (typeof window.TranskepFirebase.getFirestoreUserAvatars === 'function') {
+            if (typeof window.TranskepFirebase.subscribeFirestoreUserAvatars === 'function') {
+              if (!this._unsubAvatars) {
+                this._unsubAvatars = window.TranskepFirebase.subscribeFirestoreUserAvatars((map) => {
+                  if (map && typeof map === 'object') this.avatarsMap = map;
+                });
+              }
+            } else if (typeof window.TranskepFirebase.getFirestoreUserAvatars === 'function') {
               const map = await window.TranskepFirebase.getFirestoreUserAvatars();
               if (map && typeof map === 'object') this.avatarsMap = map;
-            }
-            if (typeof window.TranskepFirebase.subscribeFirestoreUserAvatars === 'function' && !this._unsubAvatars) {
-              this._unsubAvatars = window.TranskepFirebase.subscribeFirestoreUserAvatars((map) => {
-                if (map && typeof map === 'object') this.avatarsMap = map;
-              });
             }
           } catch (err) {
             console.warn('[Pegawai] Gagal memuat peta foto profil:', err);
@@ -1381,11 +1383,14 @@
         }
       },
       mounted() {
-        setTimeout(() => {
-          this.fetchResetQueue();
-          this.loadAvatarsFromFirestore();
-          this.loadTtdStatusFromServer();
-        }, 1500);
+        const activeMenu = (window.vueState && window.vueState.currentMenu) || localStorage.getItem('transkep_last_menu');
+        if (activeMenu === 'manajemen') {
+          setTimeout(() => {
+            this.fetchResetQueue();
+            this.loadAvatarsFromFirestore();
+            this.loadTtdStatusFromServer();
+          }, 1500);
+        }
       }
     }).mount('#vue-manajemen-pegawai');
   });
