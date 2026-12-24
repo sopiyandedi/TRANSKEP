@@ -139,7 +139,7 @@ const CETAK_SCRIPTS = [
 function readBuildVersion() {
   const indexSrc = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const m = indexSrc.match(/window\.APP_BUILD_VER\s*=\s*'(\d+\.\d+\.\d+)'/);
-  return m ? m[1] : '3.9.90';
+  return m ? m[1] : '3.9.91';
 }
 
 function minifyJs(source, filename) {

@@ -2051,6 +2051,17 @@ function getBackgroundData(nip, clientToken, clientVersion) {
        const cData = readCutiSheetDecrypted_(sheetCuti);
        for(let i=1; i<cData.length; i++) {
           if (!cData[i][0]) continue;
+          let parsedPlhNip = '';
+          if (cData[i][16]) {
+            try {
+              const hObj = JSON.parse(String(cData[i][16]));
+              if (hObj && hObj.plh_nip) parsedPlhNip = normalizeNipKey_(hObj.plh_nip);
+            } catch (ePlh) {}
+          }
+          const rawCol13 = String(cData[i][12] || '').trim();
+          const isLegacyPlhCol13 = (!parsedPlhNip && String(cData[i][14] || '').trim() === 'Menunggu' && /^'?\d{10,20}$/.test(rawCol13));
+          if (isLegacyPlhCol13) parsedPlhNip = normalizeNipKey_(rawCol13);
+
           data.cutiLogs.push({
             id: cData[i][0],
             tgl_pengajuan: cData[i][1],
@@ -2064,7 +2075,8 @@ function getBackgroundData(nip, clientToken, clientVersion) {
             atasan_nip: String(cData[i][9] || '').trim().replace(/'/g, ''),
             pejabat_nip: String(cData[i][10] || '').trim().replace(/'/g, ''),
             sisa_cuti: cData[i][11],
-            catatan_pejabat: cData[i][12],
+            catatan_pejabat: isLegacyPlhCol13 ? '' : cData[i][12],
+            plh_nip: parsedPlhNip,
             status_atasan: cData[i][13],
             status_pejabat: cData[i][14],
             alamat: cData[i][15],

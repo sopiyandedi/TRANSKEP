@@ -1472,6 +1472,39 @@ function handleLogout() {
 // =========================================================
 // OPTIMISTIC UI MUTATION RUNNER (TAHAP 4)
 // =========================================================
+window._transkepPendingMutations = window._transkepPendingMutations || 0;
+window._transkepMutationEpoch = window._transkepMutationEpoch || 0;
+
+window.beginOptimisticMutation = function() {
+  window._transkepPendingMutations = (window._transkepPendingMutations || 0) + 1;
+  window._transkepMutationEpoch = (window._transkepMutationEpoch || 0) + 1;
+  return window._transkepMutationEpoch;
+};
+
+window.endOptimisticMutation = function(didMutate) {
+  window._transkepPendingMutations = Math.max(0, (window._transkepPendingMutations || 1) - 1);
+  if (didMutate !== false) {
+    window._transkepMutationEpoch = (window._transkepMutationEpoch || 0) + 1;
+  }
+};
+
+window.persistPermohonanLocalCache = function() {
+  try {
+    const s = window.vueState || window.state;
+    if (!s) return;
+    localStorage.setItem('transkep_dashboard_cache', JSON.stringify({
+      cutiLogs: s.cutiLogs || [],
+      stList: s.stList || [],
+      ikLogs: s.ikLogs || [],
+      ipLogs: s.ipLogs || [],
+      wfhLogs: s.wfhLogs || [],
+      timestamp: Date.now()
+    }));
+    if (s.usersList) localStorage.setItem('transkep_users_cache', JSON.stringify(s.usersList));
+    if (s.user) localStorage.setItem('transkep_user_profile', JSON.stringify(s.user));
+  } catch (e) {}
+};
+
 window.runOptimisticMutation = function(options) {
   const {
     applyLocal,
@@ -1832,6 +1865,12 @@ function syncAllServerData(silent, forceRefresh, retryAttempt) {
 }
 
 function syncBackgroundData(forceRefresh) {
+  if ((window._transkepPendingMutations || 0) > 0) {
+    console.log("⏭️ [Sync] Melewati getBackgroundData karena masih ada mutasi lokal berjalan.");
+    hideLoading();
+    return;
+  }
+  const syncStartEpoch = window._transkepMutationEpoch || 0;
   const loginNip = localStorage.getItem('transkep_active_nip');
   const sessionToken = localStorage.getItem('transkep_session_token');
   let clientVersion = localStorage.getItem('TRANSKEP_DATA_VERSION') || '';
@@ -1888,20 +1927,27 @@ function syncBackgroundData(forceRefresh) {
       return;
     }
     if (res && (res.status === 'success' || res.status === 'UPDATED') && res.data) {
-      if (res.version) {
-        localStorage.setItem('TRANSKEP_DATA_VERSION', res.version);
-      }
+      const isStaleAgainstMutation =
+        ((window._transkepPendingMutations || 0) > 0) ||
+        ((window._transkepMutationEpoch || 0) !== syncStartEpoch);
       const d = res.data;
-      state.cutiLogs = d.cutiLogs || [];
+      if (!isStaleAgainstMutation) {
+        if (res.version) {
+          localStorage.setItem('TRANSKEP_DATA_VERSION', res.version);
+        }
+        state.cutiLogs = d.cutiLogs || [];
+        state.ikLogs = d.ikLogs || [];
+        state.ipLogs = d.ipLogs || [];
+        state.wfhLogs = d.wfhLogs || [];
+      } else {
+        console.log("⏭️ [Sync] Melewati overwrite log permohonan karena ada mutasi lokal yang lebih baru.");
+      }
       // TAHAP 79: Proteksi anti-overwrite state.stList dari Sheets jika data Firestore sudah aktif
       if (!state.stList || state.stList.length === 0 || !state.stList.some(x => x && x.is_firebase)) {
         state.stList = d.stList || [];
       } else {
         console.log("🔥 [Sync] state.stList dipertahankan dari Cloud Firestore.");
       }
-      state.ikLogs = d.ikLogs || [];
-      state.ipLogs = d.ipLogs || [];
-      state.wfhLogs = d.wfhLogs || [];
       const normLegacySkBaseId = (rawId) => {
         const s = String(rawId || '').replace(/'/g, '').trim();
         return /^(SK-\d{10,})-\d{1,3}$/.test(s) ? s.replace(/-\d{1,3}$/, '') : s;
@@ -2038,16 +2084,18 @@ function syncBackgroundData(forceRefresh) {
       }
 
       // Simpan snapshot offline-first ke local storage
-      try {
-        localStorage.setItem('transkep_dashboard_cache', JSON.stringify({
-          cutiLogs: state.cutiLogs,
-          stList: state.stList,
-          ikLogs: state.ikLogs,
-          ipLogs: state.ipLogs,
-          wfhLogs: state.wfhLogs,
-          timestamp: Date.now()
-        }));
-      } catch(e) {}
+      if (!isStaleAgainstMutation) {
+        try {
+          localStorage.setItem('transkep_dashboard_cache', JSON.stringify({
+            cutiLogs: state.cutiLogs,
+            stList: state.stList,
+            ikLogs: state.ikLogs,
+            ipLogs: state.ipLogs,
+            wfhLogs: state.wfhLogs,
+            timestamp: Date.now()
+          }));
+        } catch(e) {}
+      }
 
       // Sinkronisasi data ke instance vmDashboard sebelum loader ditutup
       if (window.vmDashboard && typeof window.vmDashboard.syncFromGlobal === 'function') {

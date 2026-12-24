@@ -559,12 +559,14 @@
                               }
                           }
                           
-                          if (sNorm === 'menunggu' || sNorm === 'perubahan') {
-                              actions.push({ actionType: 'editCuti', icon: 'fa-pen-to-square', text: '', css: 'px-2 py-1.5 bg-indigo-500/10 hover:bg-indigo-500 border border-indigo-500/20 hover:border-indigo-500 text-indigo-400 hover:text-white rounded-lg transition', tooltip: 'Ubah Pengajuan' });
-                              actions.push({ actionType: 'batalCuti', icon: 'fa-trash-can', text: '', css: 'px-2 py-1.5 bg-rose-500/10 hover:bg-rose-500 border border-rose-500/20 hover:border-rose-500 text-rose-400 hover:text-white rounded-lg transition', tooltip: 'Tarik Pengajuan' });
-                          } else if (sNorm !== 'disetujui' && sNorm !== 'dibatalkan') {
-                              // Pengajuan belum di-acc lainnya (misal: 'ditolak') hanya tombol hapus tong sampah
-                              actions.push({ actionType: 'batalCuti', icon: 'fa-trash-can', text: '', css: 'px-2 py-1.5 bg-rose-500/10 hover:bg-rose-500 border border-rose-500/20 hover:border-rose-500 text-rose-400 hover:text-white rounded-lg transition', tooltip: 'Hapus Pengajuan' });
+                          const sAtasanNorm = String(log.status_atasan || '').trim().toLowerCase();
+                          if (sNorm === 'menunggu') {
+                              if (sAtasanNorm === 'menunggu') {
+                                  actions.push({ actionType: 'editCuti', icon: 'fa-pen-to-square', text: '', css: 'px-2 py-1.5 bg-indigo-500/10 hover:bg-indigo-500 border border-indigo-500/20 hover:border-indigo-500 text-indigo-400 hover:text-white rounded-lg transition', tooltip: 'Ubah Pengajuan' });
+                                  actions.push({ actionType: 'batalCuti', icon: 'fa-trash-can', text: '', css: 'px-2 py-1.5 bg-rose-500/10 hover:bg-rose-500 border border-rose-500/20 hover:border-rose-500 text-rose-400 hover:text-white rounded-lg transition', tooltip: 'Tarik Pengajuan' });
+                              }
+                          } else if (sNorm === 'perubahan' || sNorm === 'ditolak') {
+                              actions.push({ actionType: 'batalCuti', icon: 'fa-trash-can', text: '', css: 'px-2 py-1.5 bg-rose-500/10 hover:bg-rose-500 border border-rose-500/20 hover:border-rose-500 text-rose-400 hover:text-white rounded-lg transition', tooltip: sNorm === 'perubahan' ? 'Tarik Pengajuan' : 'Hapus Pengajuan' });
                           }
                       } 
                       // --- LOGIKA IZIN KELUAR ---

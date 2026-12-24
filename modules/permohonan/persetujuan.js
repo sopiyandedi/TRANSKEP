@@ -28,7 +28,9 @@
                   singleTarget: null,
                   singleNotes: '',
                   bulkDecision: '',
-                  bulkNotes: 'ACC'
+                  bulkNotes: 'ACC',
+                  n8nSyncTimer1: null,
+                  n8nSyncTimer2: null
               };
           },
           computed: {
@@ -243,6 +245,29 @@
                   this.showBulkModal = true;
               },
 
+              clearN8nSyncTimers() {
+                  if (this.n8nSyncTimer1) { clearTimeout(this.n8nSyncTimer1); this.n8nSyncTimer1 = null; }
+                  if (this.n8nSyncTimer2) { clearTimeout(this.n8nSyncTimer2); this.n8nSyncTimer2 = null; }
+              },
+              scheduleN8nBackgroundSync(delay1 = 6000, delay2 = 12000) {
+                  this.clearN8nSyncTimers();
+                  this.n8nSyncTimer1 = setTimeout(() => {
+                      this.n8nSyncTimer1 = null;
+                      if ((window._transkepPendingMutations || 0) > 0) return;
+                      if (typeof syncBackgroundData === 'function') syncBackgroundData(true);
+                  }, delay1);
+                  this.n8nSyncTimer2 = setTimeout(() => {
+                      this.n8nSyncTimer2 = null;
+                      if ((window._transkepPendingMutations || 0) > 0) return;
+                      if (typeof syncBackgroundData === 'function') syncBackgroundData(true);
+                  }, delay2);
+              },
+              syncLocalPermohonanCache() {
+                  if (typeof window.persistPermohonanLocalCache === 'function') {
+                      window.persistPermohonanLocalCache();
+                  }
+              },
+
               submitSingle(decision) {
                   if (this.isSubmittingSingle) return;
                   let notes = this.singleNotes.trim();
@@ -258,22 +283,38 @@
                   const logId = this.singleTarget.id;
                   const zType = this.singleTarget.z_type;
                   const stage = this.singleTarget.wfh_stage;
+                  const activeBypassMode = this.bypassMode;
 
                   const backupLogs = JSON.parse(JSON.stringify(this.s.cutiLogs || []));
                   const backupIk = JSON.parse(JSON.stringify(this.s.ikLogs || []));
                   const backupIp = JSON.parse(JSON.stringify(this.s.ipLogs || []));
                   const backupWfh = JSON.parse(JSON.stringify(this.s.wfhLogs || []));
 
-                  // Langsung terapkan perubahan status di memori 0ms
-                  this.routeStateUpdate(logId, zType, decision, notes, stage);
+                  this.clearN8nSyncTimers();
+                  if (typeof window.beginOptimisticMutation === 'function') window.beginOptimisticMutation();
+                  let mutationEnded = false;
+                  const finishMutation = () => {
+                      if (!mutationEnded) {
+                          mutationEnded = true;
+                          if (typeof window.endOptimisticMutation === 'function') window.endOptimisticMutation(true);
+                      }
+                  };
+
+                  // Langsung terapkan perubahan status di memori 0ms & simpan ke cache lokal
+                  this.routeStateUpdate(logId, zType, decision, notes, stage, activeBypassMode);
+                  this.syncLocalPermohonanCache();
+                  const targetAfterOpt = (zType === 'Cuti')
+                      ? (this.s.cutiLogs || []).find(l => String(l.id) === String(logId))
+                      : null;
                   if(window.showNotify) window.showNotify("Keputusan Diterapkan ⚡", "Keputusan " + decision + " berhasil diterapkan pada berkas.", "success");
 
                   let actionPromise = null;
-                  if (zType === 'Cuti') actionPromise = PersetujuanDataService.updateCutiStatus(logId, decision, notes, this.s.user.nip, this.bypassMode, token);
-                  else if (zType === 'IK') actionPromise = PersetujuanDataService.updateIkStatus(logId, decision, notes, this.s.user.nip, this.bypassMode, token);
-                  else if (zType === 'IP') actionPromise = PersetujuanDataService.updateIpStatus(logId, decision, notes, this.s.user.nip, this.bypassMode, token);
-                  else if (zType === 'WFH') actionPromise = PersetujuanDataService.updateWfhStatus(logId, stage, decision, notes, this.s.user.nip, this.bypassMode, token);
+                  if (zType === 'Cuti') actionPromise = PersetujuanDataService.updateCutiStatus(logId, decision, notes, this.s.user.nip, activeBypassMode, token);
+                  else if (zType === 'IK') actionPromise = PersetujuanDataService.updateIkStatus(logId, decision, notes, this.s.user.nip, activeBypassMode, token);
+                  else if (zType === 'IP') actionPromise = PersetujuanDataService.updateIpStatus(logId, decision, notes, this.s.user.nip, activeBypassMode, token);
+                  else if (zType === 'WFH') actionPromise = PersetujuanDataService.updateWfhStatus(logId, stage, decision, notes, this.s.user.nip, activeBypassMode, token);
                   else {
+                      finishMutation();
                       this.isSubmittingSingle = false;
                       return;
                   }
@@ -281,24 +322,44 @@
                   actionPromise
                     .then((res) => {
                         if (res && res.status === 'success') {
-                            // Sukses tersinkronisasi diam-diam + tarik nomor_surat baru MYSIMS dari n8n di latar belakang
-                            if (zType === 'Cuti' && decision === 'Disetujui') {
-                                setTimeout(() => { if (typeof syncBackgroundData === 'function') syncBackgroundData(true); }, 5500);
-                                setTimeout(() => { if (typeof syncBackgroundData === 'function') syncBackgroundData(true); }, 11000);
+                            if (zType === 'Cuti' && res.data) {
+                                const idx = (this.s.cutiLogs || []).findIndex(l => String(l.id) === String(logId));
+                                if (idx !== -1) {
+                                    if (res.data.status !== undefined) this.s.cutiLogs[idx].status = res.data.status;
+                                    if (res.data.status_atasan !== undefined) this.s.cutiLogs[idx].status_atasan = res.data.status_atasan;
+                                    if (res.data.status_pejabat !== undefined) this.s.cutiLogs[idx].status_pejabat = res.data.status_pejabat;
+                                }
+                                if (typeof updateBadgePermohonan === 'function') setTimeout(updateBadgePermohonan, 50);
+                                this.syncLocalPermohonanCache();
+                            }
+                            finishMutation();
+                            // Hanya tarik nomor_surat MYSIMS di latar belakang bila cuti benar-benar FINAL Disetujui
+                            const isFinalCutiApproved = (
+                                zType === 'Cuti' &&
+                                decision === 'Disetujui' &&
+                                ((res.data && res.data.status === 'Disetujui') || (targetAfterOpt && targetAfterOpt.status === 'Disetujui'))
+                            );
+                            if (isFinalCutiApproved) {
+                                this.scheduleN8nBackgroundSync(6000, 12000);
                             }
                         } else {
                             // Rollback jika server menolak
                             this.s.cutiLogs = backupLogs; this.s.ikLogs = backupIk; this.s.ipLogs = backupIp; this.s.wfhLogs = backupWfh;
+                            this.syncLocalPermohonanCache();
                             if(typeof updateBadgePermohonan === 'function') setTimeout(updateBadgePermohonan, 50);
+                            finishMutation();
                             if(window.showNotify) window.showNotify("Gagal Simpan", (res ? res.message : "Gagal memproses keputusan.") + " (Status dikembalikan)", "error");
                         }
                     })
                     .catch((err) => {
                         this.s.cutiLogs = backupLogs; this.s.ikLogs = backupIk; this.s.ipLogs = backupIp; this.s.wfhLogs = backupWfh;
+                        this.syncLocalPermohonanCache();
                         if(typeof updateBadgePermohonan === 'function') setTimeout(updateBadgePermohonan, 50);
+                        finishMutation();
                         if(window.showNotify) window.showNotify("Gagal Jaringan", err.toString() + " (Status dikembalikan)", "error");
                     })
                     .finally(() => {
+                        finishMutation();
                         this.isSubmittingSingle = false;
                     });
               },
@@ -316,6 +377,7 @@
                   this.showBulkModal = false;
                   const token = localStorage.getItem('transkep_session_token');
                   const countItems = this.selectedItems.length;
+                  const activeBypassMode = this.bypassMode;
 
                   const backupLogs = JSON.parse(JSON.stringify(this.s.cutiLogs || []));
                   const backupIk = JSON.parse(JSON.stringify(this.s.ikLogs || []));
@@ -323,65 +385,93 @@
                   const backupWfh = JSON.parse(JSON.stringify(this.s.wfhLogs || []));
                   const processedItems = [...this.selectedItems];
 
+                  this.clearN8nSyncTimers();
+                  if (typeof window.beginOptimisticMutation === 'function') window.beginOptimisticMutation();
+                  let mutationEnded = false;
+                  const finishMutation = () => {
+                      if (!mutationEnded) {
+                          mutationEnded = true;
+                          if (typeof window.endOptimisticMutation === 'function') window.endOptimisticMutation(true);
+                      }
+                  };
+
+                  let hasFinalCutiApproved = false;
                   processedItems.forEach(item => {
-                      this.routeStateUpdate(item.id, item.type, this.bulkDecision, notes, item.stage);
+                      this.routeStateUpdate(item.id, item.type, this.bulkDecision, notes, item.stage, activeBypassMode);
+                      if (this.bulkDecision === 'Disetujui' && item.type === 'Cuti') {
+                          const updatedLog = (this.s.cutiLogs || []).find(l => String(l.id) === String(item.id));
+                          if (updatedLog && updatedLog.status === 'Disetujui') hasFinalCutiApproved = true;
+                      }
                   });
+                  this.syncLocalPermohonanCache();
                   this.selectedItems = [];
                   if(window.showNotify) window.showNotify("Keputusan Massal Diterapkan ⚡", countItems + " berkas berhasil diperbarui (0ms).", "success");
 
-                  const hasCutiApproved = (this.bulkDecision === 'Disetujui') && processedItems.some(it => it.type === 'Cuti');
-                  PersetujuanDataService.processBulkApproval(processedItems, this.bulkDecision, notes, this.s.user.nip, this.bypassMode, token)
+                  PersetujuanDataService.processBulkApproval(processedItems, this.bulkDecision, notes, this.s.user.nip, activeBypassMode, token)
                       .then((res) => {
                           if (!res || res.status !== 'success') {
                               this.s.cutiLogs = backupLogs; this.s.ikLogs = backupIk; this.s.ipLogs = backupIp; this.s.wfhLogs = backupWfh;
+                              this.syncLocalPermohonanCache();
                               if(typeof updateBadgePermohonan === 'function') setTimeout(updateBadgePermohonan, 50);
+                              finishMutation();
                               if(window.showNotify) window.showNotify("Gagal Massal", (res ? res.message : "Gagal memproses.") + " (Data dikembalikan)", "error");
-                          } else if (hasCutiApproved) {
-                              setTimeout(() => { if (typeof syncBackgroundData === 'function') syncBackgroundData(true); }, 6000);
-                              setTimeout(() => { if (typeof syncBackgroundData === 'function') syncBackgroundData(true); }, 12000);
+                          } else {
+                              finishMutation();
+                              if (hasFinalCutiApproved) {
+                                  this.scheduleN8nBackgroundSync(6500, 13000);
+                              }
                           }
                       })
                       .catch((err) => {
                           this.s.cutiLogs = backupLogs; this.s.ikLogs = backupIk; this.s.ipLogs = backupIp; this.s.wfhLogs = backupWfh;
+                          this.syncLocalPermohonanCache();
                           if(typeof updateBadgePermohonan === 'function') setTimeout(updateBadgePermohonan, 50);
+                          finishMutation();
                           if(window.showNotify) window.showNotify("Gagal Jaringan", err.toString() + " (Data dikembalikan)", "error");
                       })
                       .finally(() => {
+                          finishMutation();
                           this.isSubmittingBulk = false;
                       });
               },
 
-              routeStateUpdate(id, type, decision, notes, stage) {
-                  if (type === 'Cuti') this.updateStateCuti(id, decision, notes);
+              routeStateUpdate(id, type, decision, notes, stage, bypassModeOverride) {
+                  if (type === 'Cuti') this.updateStateCuti(id, decision, notes, bypassModeOverride);
                   else if (type === 'IK') this.updateStateIK(id, decision, notes);
                   else if (type === 'IP') this.updateStateIP(id, decision, notes);
                   else if (type === 'WFH') this.updateStateWFH(id, decision, notes, stage);
                   
                   if(typeof updateBadgePermohonan === 'function') setTimeout(updateBadgePermohonan, 100);
               },
-              updateStateCuti(id, decision, notes) {
+              updateStateCuti(id, decision, notes, bypassModeOverride) {
                   const logIndex = this.s.cutiLogs.findIndex(l => String(l.id) === String(id));
                   if (logIndex === -1) return;
                   const log = this.s.cutiLogs[logIndex];
                   
-                  const isBypassAtasan = (this.bypassMode === 'atasan' && this.isAdmin);
-                  const isBypassPejabat = (this.bypassMode === 'pejabat' && this.isAdmin);
-                  let isAtasan = (String(this.s.user.nip) === String(log.atasan_nip));
-                  let isPejabat = (String(this.s.user.nip) === String(log.pejabat_nip));
+                  const bm = (bypassModeOverride !== undefined) ? bypassModeOverride : this.bypassMode;
+                  const isBypassAtasan = (bm === 'atasan' && this.isAdmin);
+                  const isBypassPejabat = (bm === 'pejabat' && this.isAdmin);
+                  const hasExplicitBypass = Boolean(isBypassAtasan || isBypassPejabat);
+                  const normNip = (v) => String(v || '').replace(/['"\s]/g, '').trim();
+                  const myNipClean = normNip(this.s.user && this.s.user.nip);
+                  const isAtasan = (myNipClean !== '' && myNipClean === normNip(log.atasan_nip));
+                  const isPejabat = (myNipClean !== '' && myNipClean === normNip(log.pejabat_nip));
                   const statusBefore = log.status;
 
                   if (log.status === 'Menunggu Pembatalan') {
                       if (decision === 'Disetujui') log.status = 'DIBATALKAN';
                       else log.status = 'Disetujui';
                   } else {
-                      if ((isAtasan && isPejabat) || (isBypassAtasan && isBypassPejabat)) {
+                      if (!hasExplicitBypass && isAtasan && isPejabat) {
                           log.status_atasan = decision; log.status_pejabat = decision;
-                      } else {
-                          if (isAtasan || isBypassAtasan) log.status_atasan = decision;
-                          if (isPejabat || isBypassPejabat) log.status_pejabat = decision;
+                      } else if (isBypassAtasan || (!hasExplicitBypass && isAtasan)) {
+                          log.status_atasan = decision;
+                      } else if (isBypassPejabat || (!hasExplicitBypass && isPejabat)) {
+                          log.status_pejabat = decision;
                       }
                       if (log.status_atasan === 'Ditolak' || log.status_pejabat === 'Ditolak') log.status = 'Ditolak';
                       else if (log.status_atasan === 'Disetujui' && log.status_pejabat === 'Disetujui') log.status = 'Disetujui';
+                      else if (log.status_atasan === 'Perubahan' || log.status_pejabat === 'Perubahan') log.status = 'Perubahan';
                       else log.status = 'Menunggu';
                   }
 

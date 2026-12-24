@@ -320,27 +320,62 @@
               deleteRekapRecord(id) {
                   const token = localStorage.getItem('transkep_session_token');
                   if(window.showCustomConfirm) window.showCustomConfirm("Batalkan Cuti", "Apakah Anda yakin ingin membatalkan cuti ini? Statusnya akan berubah menjadi DIBATALKAN dan saldo cuti akan dikembalikan utuh ke pegawai terkait.", async () => {
-                      // OPTIMISTIC CANCEL TAHAP 4 (0ms)
+                      // OPTIMISTIC CANCEL / DELETE TAHAP 4 (0ms) — selaras dengan backend deleteCutiLog(..., forceDelete=true)
                       const backupCuti = JSON.parse(JSON.stringify(this.s.cutiLogs || []));
                       const logIndex = this.s.cutiLogs.findIndex(l => String(l.id) === String(id));
+                      let isSoftCancel = false;
                       if (logIndex !== -1) {
-                          this.s.cutiLogs[logIndex].status = 'DIBATALKAN';
-                          this.s.cutiLogs[logIndex].status_atasan = 'DIBATALKAN';
-                          this.s.cutiLogs[logIndex].status_pejabat = 'DIBATALKAN';
+                          const targetLog = this.s.cutiLogs[logIndex];
+                          const stLower = String(targetLog.status || '').trim().toLowerCase();
+                          isSoftCancel = (stLower === 'disetujui' || stLower === 'menunggu pembatalan');
+                          if (isSoftCancel) {
+                              targetLog.status = 'DIBATALKAN';
+                              targetLog.status_atasan = 'DIBATALKAN';
+                              targetLog.status_pejabat = 'DIBATALKAN';
+                          } else {
+                              this.s.cutiLogs.splice(logIndex, 1);
+                          }
                       }
-                      if(window.showNotify) window.showNotify("Cuti Dibatalkan ⚡", "Status cuti dibatalkan secara instan (0ms).", "success");
+
+                      if (typeof window.beginOptimisticMutation === 'function') window.beginOptimisticMutation();
+                      let mutationEnded = false;
+                      const finishMutation = () => {
+                          if (!mutationEnded) {
+                              mutationEnded = true;
+                              if (typeof window.endOptimisticMutation === 'function') window.endOptimisticMutation(true);
+                          }
+                      };
+                      if (typeof window.persistPermohonanLocalCache === 'function') window.persistPermohonanLocalCache();
+                      if (typeof updateBadgePermohonan === 'function') setTimeout(updateBadgePermohonan, 50);
+
+                      if (window.showNotify) {
+                          window.showNotify(
+                              isSoftCancel ? "Cuti Dibatalkan ⚡" : "Pengajuan Dihapus ⚡",
+                              isSoftCancel ? "Status cuti dibatalkan secara instan (0ms)." : "Baris pengajuan cuti dihapus secara instan (0ms).",
+                              "success"
+                          );
+                      }
 
                       try {
                           const res = await RekapitulasiDataService.deleteCuti(id, this.s.user.nip, token);
                           if (!res || res.status !== 'success') {
                               this.s.cutiLogs = backupCuti;
+                              if (typeof window.persistPermohonanLocalCache === 'function') window.persistPermohonanLocalCache();
+                              if (typeof updateBadgePermohonan === 'function') setTimeout(updateBadgePermohonan, 50);
+                              finishMutation();
                               if(window.showNotify) window.showNotify("Gagal Membatalkan", (res ? res.message : "Terjadi kesalahan.") + " (Status dikembalikan)", "error");
-                          } else if (typeof syncAllServerData === 'function') {
-                              syncAllServerData(true);
+                          } else {
+                              finishMutation();
+                              if (typeof syncAllServerData === 'function') syncAllServerData(true);
                           }
                       } catch (err) {
                           this.s.cutiLogs = backupCuti;
+                          if (typeof window.persistPermohonanLocalCache === 'function') window.persistPermohonanLocalCache();
+                          if (typeof updateBadgePermohonan === 'function') setTimeout(updateBadgePermohonan, 50);
+                          finishMutation();
                           if(window.showNotify) window.showNotify("Error Jaringan", (err.message || err.toString()) + " (Status dikembalikan)", "error");
+                      } finally {
+                          finishMutation();
                       }
                   });
               },
