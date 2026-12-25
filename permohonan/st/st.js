@@ -34,35 +34,34 @@ function addSuratTugas(payload, userNip, clientToken) {
     }
     if (!cekOtorisasiAdmin(userNip, clientToken)) return { status: 'error', message: 'Akses Ditolak: Hanya Admin atau Operator yang berwenang menerbitkan Surat Tugas.' };
 
-    const ss = getDB();
-    let sheetST = ss.getSheetByName('st_log');
-    if (!sheetST) {
-      setupSheetST();
-      sheetST = ss.getSheetByName('st_log');
-    }
-
-    const idST = (payload && (payload.id_st || payload.id))
-      ? String(payload.id_st || payload.id).trim()
+    const p = payload || {};
+    const idST = (p.id_st || p.id)
+      ? String(p.id_st || p.id).trim()
       : ("ST-" + new Date().getTime() + Math.floor(Math.random() * 1000));
     const waktuDibuat = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'dd/MM/yyyy HH:mm:ss');
-    
-    sheetST.appendRow(sanitizeRowArray([
-      idST, waktuDibuat, payload.nomor_surat || '', payload.menimbang || '', payload.dasar || '',
-      payload.tujuan || '', payload.tempat || '', payload.tgl_mulai || '', payload.tgl_selesai || '', 
-      payload.jam || '', payload.peserta_json || '', payload.pejabat_ttd || '',
-      'DISETUJUI', payload.data_ekstra_json || '' 
-    ]));
-    
-    if (typeof bumpDataVersion === "function") bumpDataVersion(); else SpreadsheetApp.flush();
+
+    // Data ST disimpan murni di Cloud Firestore (surat_tugas_documents).
+    // Simpan snapshot sementara di CacheService sebagai fallback kompilasi PDF jika REST GET Firestore gangguan sesaat.
+    try {
+      const cache = CacheService.getScriptCache();
+      const snapRow = [
+        idST, waktuDibuat, p.nomor_surat || '', p.menimbang || '', p.dasar || '',
+        p.tujuan || '', p.tempat || '', p.tgl_mulai || '', p.tgl_selesai || '',
+        p.jam || '', p.peserta_json || '[]', p.pejabat_ttd || '',
+        'DISETUJUI', p.data_ekstra_json || '{}'
+      ];
+      cache.put('st_snap_' + idST, JSON.stringify(snapRow), 3600);
+      cache.remove('transkep_smart_routing_st_v1');
+    } catch (eCache) {}
 
     // Trigger Otomasi Surat Keluar MYSIMS via n8n (ST, SPD, Plh)
     try {
-      triggerN8nSuratTugas_(idST, payload);
+      triggerN8nSuratTugas_(idST, p);
     } catch (errN8n) {
       Logger.log("⚠️ [n8n ST Trigger Error] " + errN8n.toString());
     }
 
-    return { status: 'success', message: 'Surat Tugas berhasil diterbitkan.', id: idST };
+    return { status: 'success', message: 'Surat Tugas diterbitkan (Firestore) & trigger MYSIMS diproses.', id: idST };
   } catch (err) { return { status: 'error', message: err.toString() }; }
 }
 
@@ -75,30 +74,11 @@ function updateSuratTugas(payload, userNip, clientToken) {
     }
     if (!cekOtorisasiAdmin(userNip, clientToken)) return { status: 'error', message: 'Akses Ditolak: Hanya Admin atau Operator yang berwenang mengubah Surat Tugas.' };
 
-    const ss = getDB();
-    const sheetST = ss.getSheetByName('st_log');
-    if (!sheetST) throw new Error("Database Surat Tugas tidak ditemukan.");
-
-    const data = sheetST.getDataRange().getValues();
-    let rowIndex = -1;
-    for (let i = 1; i < data.length; i++) {
-      if (String(data[i][0]) === String(payload.id_st)) { rowIndex = i + 1; break; }
-    }
-    if (rowIndex === -1) throw new Error("Data Surat Tugas tidak ditemukan.");
-
-    const originalWaktu = sheetST.getRange(rowIndex, 2).getValue();
-    
-    const rawRow = [
-      payload.id_st, originalWaktu, payload.nomor_surat || '', payload.menimbang || '', payload.dasar || '',
-      payload.tujuan || '', payload.tempat || '', payload.tgl_mulai || '', payload.tgl_selesai || '', 
-      payload.jam || '', payload.peserta_json || '', payload.pejabat_ttd || '',
-      'DISETUJUI', payload.data_ekstra_json || '' 
-    ];
-    const updatedRow = (typeof sanitizeRowArray === 'function') ? sanitizeRowArray(rawRow) : rawRow;
-    
-    sheetST.getRange(rowIndex, 1, 1, updatedRow.length).setValues([updatedRow]);
-    if (typeof bumpDataVersion === "function") bumpDataVersion(); else SpreadsheetApp.flush();
-    return { status: 'success', message: 'Data Surat Tugas berhasil diperbarui secara permanen.' };
+    // Pemutusan dual-write st_log: data Surat Tugas dikelola murni di Cloud Firestore.
+    try {
+      CacheService.getScriptCache().remove('transkep_smart_routing_st_v1');
+    } catch (eCache) {}
+    return { status: 'success', message: 'Data Surat Tugas dikelola murni di Cloud Firestore.' };
   } catch (err) { return { status: 'error', message: err.toString() }; }
 }
 
@@ -107,20 +87,31 @@ function getSuratTugasData(userNip, clientToken) {
     const callerSess = resolveCallerSession_(userNip, clientToken);
     if (!callerSess) return [];
 
-    const ss = getDB();
-    const sheetST = ss.getSheetByName('st_log');
-    if (!sheetST) return [];
-
-    const data = sheetST.getDataRange().getDisplayValues();
-    const result = [];
-    for (let i = 1; i < data.length; i++) {
-      result.push({
-        id: data[i][0], waktu: data[i][1], nomor: data[i][2], menimbang: data[i][3], dasar: data[i][4],
-        tujuan: data[i][5], tempat: data[i][6], tgl_mulai: data[i][7], tgl_selesai: data[i][8],
-        jam: data[i][9], peserta: data[i][10], pejabat_ttd: data[i][11], status: data[i][12], data_ekstra: data[i][13] || '{}'
-      });
+    if (typeof firestoreRestListCollection_ === 'function') {
+      const listRes = firestoreRestListCollection_('surat_tugas_documents');
+      if (listRes && Array.isArray(listRes.documents)) {
+        const s = function(obj, k, fb) { return (obj && obj[k] !== undefined && obj[k] !== null) ? String(obj[k]) : (fb || ''); };
+        return listRes.documents.map(function(doc) {
+          return {
+            id: s(doc, 'id'),
+            waktu: s(doc, 'waktu'),
+            nomor: s(doc, 'nomor'),
+            menimbang: s(doc, 'menimbang'),
+            dasar: s(doc, 'dasar'),
+            tujuan: s(doc, 'tujuan'),
+            tempat: s(doc, 'tempat'),
+            tgl_mulai: s(doc, 'tgl_mulai'),
+            tgl_selesai: s(doc, 'tgl_selesai'),
+            jam: s(doc, 'jam'),
+            peserta: s(doc, 'peserta', '[]'),
+            pejabat_ttd: s(doc, 'pejabat_ttd'),
+            status: s(doc, 'status', 'DISETUJUI'),
+            data_ekstra: s(doc, 'data_ekstra', '{}')
+          };
+        });
+      }
     }
-    return result;
+    return [];
   } catch (err) { return []; }
 }
 
@@ -128,20 +119,11 @@ function deleteSuratTugasLog(id, userNip, clientToken) {
   try {
     if (!cekOtorisasiAdmin(userNip, clientToken)) return { status: 'error', message: 'Akses Ditolak: Hanya Admin atau Operator yang berwenang menghapus Surat Tugas.' };
 
-    const ss = getDB();
-    const sheetST = ss.getSheetByName('st_log');
-    if (!sheetST) throw new Error("Database Surat Tugas tidak ditemukan.");
-
-    const data = sheetST.getDataRange().getValues();
-    let rowIndex = -1;
-    for (let i = 1; i < data.length; i++) {
-      if (String(data[i][0]) === String(id)) { rowIndex = i + 1; break; }
-    }
-    if (rowIndex === -1) throw new Error("Data Surat Tugas tidak ditemukan.");
-
-    sheetST.deleteRow(rowIndex);
-    if (typeof bumpDataVersion === "function") bumpDataVersion(); else SpreadsheetApp.flush();
-    return { status: 'success', message: 'Surat Tugas berhasil dihapus permanen.' };
+    // Pemutusan dual-write st_log: penghapusan Surat Tugas dikelola murni di Cloud Firestore.
+    try {
+      CacheService.getScriptCache().remove('transkep_smart_routing_st_v1');
+    } catch (eCache) {}
+    return { status: 'success', message: 'Penghapusan Surat Tugas dikelola murni di Cloud Firestore.' };
   } catch (err) { return { status: 'error', message: err.toString() }; }
 } 
 
@@ -403,7 +385,7 @@ function fetchFirestoreSuratTugasRow_(idST) {
 }
 
 /**
- * Callback API dari n8n untuk memperbarui Nomor Surat Tugas, SPD, dan Plh pada database st_log & Cloud Firestore
+ * Callback API dari n8n untuk memperbarui Nomor Surat Tugas, SPD, dan Plh murni pada Cloud Firestore
  */
 function updateNomorSuratTugasFromExternal_(payload) {
   try {
@@ -422,43 +404,28 @@ function updateNomorSuratTugasFromExternal_(payload) {
       return { status: 'error', message: "Akses ditolak: Secret Key tidak valid." };
     }
 
-    const ss = getDB();
-    let sheetST = ss.getSheetByName('st_log');
-    if (!sheetST) {
-      setupSheetST();
-      sheetST = ss.getSheetByName('st_log');
+    // 1. Ambil dokumen ST murni dari Cloud Firestore (fallback sementara ke snapshot CacheService)
+    let targetRow = fetchFirestoreSuratTugasRow_(idST);
+    if (!targetRow) {
+      try {
+        const rawSnap = CacheService.getScriptCache().get('st_snap_' + String(idST).trim());
+        if (rawSnap) {
+          const parsedSnap = JSON.parse(rawSnap);
+          if (Array.isArray(parsedSnap) && parsedSnap.length >= 14) {
+            targetRow = parsedSnap;
+          }
+        }
+      } catch (eSnap) {}
+    }
+    if (!targetRow) {
+      return { status: 'error', message: "Surat Tugas dengan ID " + idST + " tidak ditemukan di Cloud Firestore." };
     }
 
-    const data = sheetST.getDataRange().getValues();
-    let rowIndex = -1;
-    let targetRow = null;
-    for (let i = 1; i < data.length; i++) {
-      if (String(data[i][0]).trim() === String(idST).trim()) {
-        rowIndex = i + 1; // 1-based index
-        targetRow = data[i];
-        break;
-      }
-    }
+    // 2. Update Nomor ST, Data Ekstra (nomor_spd & nomor_plh), serta Data Peserta (plh_results) secara in-memory
+    const nomorStBaru = (payload.nomor_st && String(payload.nomor_st).trim() !== '')
+      ? String(payload.nomor_st).trim()
+      : '';
 
-    // Fallback: Jika baris belum ada di st_log, tarik dari Cloud Firestore & sisipkan ke st_log
-    if (rowIndex === -1 || !targetRow) {
-      const fsRow = fetchFirestoreSuratTugasRow_(idST);
-      if (fsRow) {
-        sheetST.appendRow(sanitizeRowArray(fsRow));
-        SpreadsheetApp.flush();
-        rowIndex = sheetST.getLastRow();
-        targetRow = fsRow;
-      } else {
-        return { status: 'error', message: "Surat Tugas dengan ID " + idST + " tidak ditemukan." };
-      }
-    }
-
-    // 1. Update Nomor ST (Kolom 3 / C)
-    if (payload.nomor_st && String(payload.nomor_st).trim() !== '') {
-      sheetST.getRange(rowIndex, 3).setNumberFormat('@').setValue(String(payload.nomor_st).trim());
-    }
-
-    // 2. Update Data Ekstra (Kolom 14 / N) untuk nomor_spd & nomor_plh
     let ekstra = {};
     try {
       ekstra = JSON.parse(targetRow[13] || '{}');
@@ -470,9 +437,7 @@ function updateNomorSuratTugasFromExternal_(payload) {
     if (payload.nomor_plh && String(payload.nomor_plh).trim() !== '') {
       ekstra.nomor_plh = String(payload.nomor_plh).trim();
     }
-    sheetST.getRange(rowIndex, 14).setValue(JSON.stringify(ekstra));
 
-    // 3. Update Data Peserta (Kolom 11 / K) jika ada plh_results perorangan
     let pesertaList = [];
     try {
       pesertaList = JSON.parse(targetRow[10] || '[]');
@@ -492,16 +457,15 @@ function updateNomorSuratTugasFromExternal_(payload) {
           }
         }
       }
-      sheetST.getRange(rowIndex, 11).setValue(JSON.stringify(pesertaList));
     }
 
-    SpreadsheetApp.flush();
-    if (typeof bumpDataVersion === "function") bumpDataVersion();
+    // Sinkronkan nomor resmi langsung ke Cloud Firestore agar UI Browser update otomatis (0ms)
+    syncFirestoreSuratTugasNumbers_(idST, nomorStBaru, ekstra, pesertaList);
+    try {
+      CacheService.getScriptCache().remove('transkep_smart_routing_st_v1');
+    } catch (eCache) {}
 
-    // Sinkronkan juga nomor baru ke Cloud Firestore agar UI Browser update otomatis (0ms)
-    syncFirestoreSuratTugasNumbers_(idST, payload.nomor_st, ekstra, pesertaList);
-
-    // 4. Kompilasi Headless PDF Resmi (ST, SPD, & Plh) untuk Disuntikkan ke MYSIMS
+    // 3. Kompilasi Headless PDF Resmi (ST, SPD, & Plh) untuk Disuntikkan ke MYSIMS
     let pdfStRes = { pdf_base64: '', pdf_filename: '' };
     let pdfSpdRes = { pdf_base64: '', pdf_filename: '' };
     const plhPdfList = [];
@@ -509,7 +473,9 @@ function updateNomorSuratTugasFromExternal_(payload) {
     try {
       // Ambil snapshot record terupdate
       const updatedRecord = [...targetRow];
-      if (payload.nomor_st) updatedRecord[2] = String(payload.nomor_st).trim();
+      if (nomorStBaru) updatedRecord[2] = nomorStBaru;
+      updatedRecord[10] = JSON.stringify(pesertaList);
+      updatedRecord[13] = JSON.stringify(ekstra);
 
       // A. Kompilasi PDF Surat Tugas
       if (typeof generateSuratTugasPdfBase64_ === 'function') {

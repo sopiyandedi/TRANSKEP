@@ -511,9 +511,63 @@ assert.strictEqual(sandbox.saveSettingsST({ ppk: 'X' }, pegA.data.nip, pegA.toke
 // Direct unauthenticated calls to getSuratTugasData / getSettingsST fail closed
 assert.strictEqual(JSON.stringify(sandbox.getSuratTugasData()), '[]', 'Unauthenticated getSuratTugasData must return []');
 assert.strictEqual(sandbox.getSettingsST().status, 'error', 'Unauthenticated getSettingsST must return error');
-// Authenticated Admin succeeds
+// Authenticated Admin/Operator succeeds WITHOUT writing to legacy st_log (Firestore-only)
+const stRowsBefore = JSON.stringify(stRows);
+assert.strictEqual(sandbox.addSuratTugas({ id_st: 'ST-FS-NEW', nomor_surat: '02/ST', menimbang: 'm', dasar: 'd', tujuan: 'Rapat', tempat: 'Aula', tgl_mulai: '2026-11-21', tgl_selesai: '2026-11-22', jam: '09:00', peserta_json: '[]', pejabat_ttd: adm.data.nip, data_ekstra_json: '{}' }, op.data.nip, op.token).status, 'success');
 assert.strictEqual(sandbox.updateSuratTugas({ id_st: 'ST-1', nomor_surat: '01/ST', menimbang: 'm', dasar: 'd', tujuan: '=EVIL()', tempat: 'Aula', tgl_mulai: '2026-11-20', tgl_selesai: '2026-11-20', jam: '09:00', peserta_json: '[]', pejabat_ttd: adm.data.nip, data_ekstra_json: '{}' }, op.data.nip, op.token).status, 'success');
-assert.strictEqual(stRows[1][5], "'=EVIL()", 'updateSuratTugas must sanitize formula cells');
+assert.strictEqual(sandbox.deleteSuratTugasLog('ST-1', op.data.nip, op.token).status, 'success');
+assert.strictEqual(JSON.stringify(stRows), stRowsBefore, 'ST add/update/delete must NOT mutate legacy st_log sheet');
+
+// Test 8b: getSmartRouting membaca PLH ST dari Cloud Firestore & PLH Cuti dari cuti_log
+const origFetchForRouting = sandbox.UrlFetchApp.fetch;
+delete cacheStore.transkep_smart_routing_st_v1;
+sandbox.UrlFetchApp.fetch = (url) => {
+  if (String(url).includes('/documents/surat_tugas_documents')) {
+    return {
+      getResponseCode: () => 200,
+      getContentText: () => JSON.stringify({
+        documents: [
+          {
+            name: 'projects/transkep-314c0/databases/(default)/documents/surat_tugas_documents/ST-DL-1',
+            fields: {
+              id: { stringValue: 'ST-DL-1' },
+              tgl_mulai: { stringValue: '2026-12-28' },
+              tgl_selesai: { stringValue: '2026-12-29' },
+              status: { stringValue: 'DISETUJUI' },
+              peserta: { stringValue: JSON.stringify([{ nip: atasan.data.nip, plh_nip: op.data.nip }]) }
+            }
+          }
+        ]
+      })
+    };
+  }
+  return origFetchForRouting(url);
+};
+const routeStRes = sandbox.getSmartRouting(atasan.data.nip, atasan.data.nip, '2026-12-28', '2026-12-28', pegA.data.nip, pegA.token);
+assert.strictEqual(routeStRes.status, 'success', 'getSmartRouting Firestore ST must succeed');
+assert.strictEqual(routeStRes.data.atasan_nip, op.data.nip, 'getSmartRouting must redirect Panitera on Dinas Luar ST in Firestore to assigned PLH');
+assert(routeStRes.data.pesan.includes('Dinas Luar'), 'getSmartRouting message must note Dinas Luar');
+
+// Cuti + PLH Panitera dari cuti_log tetap terdeteksi
+mockSheets.cuti_log._rows.push([
+  'CUTI-PLH-1', '2026-12-20', atasan.data.nip, 'Tahunan', '2026-12-30', '2026-12-31',
+  'Cuti Panitera', 'Disetujui', '', adm.data.nip, adm.data.nip, '12', '',
+  'Disetujui', 'Disetujui', 'Indramayu', JSON.stringify({ plh_nip: op.data.nip }), '', '', ''
+]);
+const routeCutiRes = sandbox.getSmartRouting(atasan.data.nip, atasan.data.nip, '2026-12-30', '2026-12-30', pegA.data.nip, pegA.token);
+assert.strictEqual(routeCutiRes.status, 'success', 'getSmartRouting cuti_log must succeed');
+assert.strictEqual(routeCutiRes.data.atasan_nip, op.data.nip, 'getSmartRouting must redirect Panitera on approved Cuti in cuti_log to history.plh_nip');
+assert(routeCutiRes.data.pesan.includes('Cuti (Tahunan)'), 'getSmartRouting message must note Cuti');
+mockSheets.cuti_log._rows.pop();
+sandbox.UrlFetchApp.fetch = origFetchForRouting;
+
+// Test 8c: getBackgroundData returns [] for all 7 legacy sheets while preserving active sheets
+const bgCleaned = sandbox.getBackgroundData(adm.data.nip, adm.token, '');
+assert.strictEqual(bgCleaned.status, 'UPDATED');
+for (const legacyKey of ['stList', 'jobdesList', 'skList', 'skAckList', 'sopList', 'sopAckList', 'masterKinerjaList']) {
+  assert(Array.isArray(bgCleaned.data[legacyKey]) && bgCleaned.data[legacyKey].length === 0, 'getBackgroundData must return empty [] for legacy key ' + legacyKey);
+}
+assert(bgCleaned.data.cutiLogs.length > 0, 'getBackgroundData must still return active cutiLogs');
 
 // Jobdes
 assert.strictEqual(sandbox.saveJobdes({ nip: pegA.data.nip, ikhtisar_jabatan: '=BAD' }, pegA.data.nip, pegA.token).status, 'error', 'Pegawai cannot call saveJobdes');

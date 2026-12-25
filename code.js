@@ -2036,15 +2036,8 @@ function getBackgroundData(nip, clientToken, clientVersion) {
 
     const data = { cutiLogs: [], jobdesList: [], skList: [], skAckList: [], masterKinerjaList: [], ikLogs: [], ipLogs: [], wfhLogs: [], kinerjaList: [], stList: [], sopList: [], sopAckList: [] };
 
-    const sheetMasterKinerja = ss.getSheetByName('master_kinerja');
-    if(sheetMasterKinerja) {
-       const mkData = sheetMasterKinerja.getDataRange().getDisplayValues();
-       for(let i=1; i<mkData.length; i++) {
-          if (mkData[i][0] && mkData[i][0] !== "ID_Tugas") {
-             data.masterKinerjaList.push({ id_tugas: mkData[i][0], jabatan: mkData[i][1], kategori: mkData[i][2], sasaran: mkData[i][3], indikator: mkData[i][4], satuan: mkData[i][5], mutu: mkData[i][6], waktu: mkData[i][7] });
-          }
-       }
-    }
+    // 7 tab legacy (st_log, jobdes_data, sk_data, sk_ack, sop_data, sop_ack, master_kinerja)
+    // sudah bermigrasi ke Cloud Firestore; array dikembalikan kosong agar kompatibel dengan frontend & lebih ringan.
 
     const sheetCuti = ss.getSheetByName('cuti_log');
     if(sheetCuti) {
@@ -2086,28 +2079,12 @@ function getBackgroundData(nip, clientToken, clientVersion) {
           });
        }
     }
-    
-    const sheetJobdes = ss.getSheetByName('jobdes_data');
-    if(sheetJobdes) {
-       const jData = sheetJobdes.getDataRange().getDisplayValues();
-       for(let i=1; i<jData.length; i++) {
-          data.jobdesList.push({ nip: String(jData[i][0] || '').trim().replace(/'/g, ''), atasan_nip: String(jData[i][1] || '').trim().replace(/'/g, ''), dasar_lampiran: jData[i][2], ikhtisar_jabatan: jData[i][3], tugas_pokok: jData[i][4], tugas_tambahan: jData[i][5], tanggung_jawab: jData[i][6], hasil_kerja: jData[i][7] });
-       }
-    }
 
     const sheetKinerja = ss.getSheetByName('ekinerja_data');
     if(sheetKinerja) {
        const kData = sheetKinerja.getDataRange().getDisplayValues();
        for(let i=1; i<kData.length; i++) {
           data.kinerjaList.push({ id: String(kData[i][0]), nip: String(kData[i][1] || '').trim().replace(/'/g, ''), pejabat_nip: String(kData[i][2] || '').trim().replace(/'/g, ''), tahun: kData[i][3], periode: kData[i][4], predikat: kData[i][5], file_penilaian: kData[i][6], file_evaluasi: kData[i][7], status: kData[i][8], tgl_tte: kData[i][9], file_pengesahan: kData[i][10], tgl_input: kData[i][11] });
-       }
-    }
-
-    const sheetST = ss.getSheetByName('st_log');
-    if(sheetST) {
-       const stData = sheetST.getDataRange().getDisplayValues();
-       for(let i=1; i<stData.length; i++) {
-          data.stList.push({ id: stData[i][0], waktu: stData[i][1], nomor: stData[i][2], menimbang: stData[i][3], dasar: stData[i][4], tujuan: stData[i][5], tempat: stData[i][6], tgl_mulai: stData[i][7], tgl_selesai: stData[i][8], jam: stData[i][9], peserta: stData[i][10], pejabat_ttd: String(stData[i][11] || '').trim().replace(/'/g, ''), status: stData[i][12], data_ekstra: stData[i][13] || '{}' });
        }
     }
 
@@ -2132,26 +2109,6 @@ function getBackgroundData(nip, clientToken, clientVersion) {
        const wfhData = sheetWFH.getDataRange().getDisplayValues();
        for(let i=1; i<wfhData.length; i++) {
           data.wfhLogs.push({ id: wfhData[i][0], tgl_pengajuan: wfhData[i][1], nip: String(wfhData[i][2] || '').trim().replace(/'/g, ''), tanggal: wfhData[i][3], rencana_json: wfhData[i][4], laporan_json: wfhData[i][5], atasan_nip: String(wfhData[i][6] || '').trim().replace(/'/g, ''), status_rencana: wfhData[i][7], status_laporan: wfhData[i][8], catatan: wfhData[i][9] });
-       }
-    }
-
-    data.skList = typeof fetchSkData === 'function' ? fetchSkData(ss) : [];
-    data.skAckList = typeof fetchSkAckData === 'function' ? fetchSkAckData(ss) : [];
-
-    const sheetSop = ss.getSheetByName('sop_data');
-    if(sheetSop) {
-       const sopData = sheetSop.getDataRange().getDisplayValues();
-       for(let i=1; i<sopData.length; i++) {
-          data.sopList.push({ id: String(sopData[i][0]), judul_sop: sopData[i][1], kategori_pj: sopData[i][2], nomor_sop: sopData[i][3], tanggal_pembuatan: sopData[i][4], tanggal_revisi: sopData[i][5], tanggal_efektif: sopData[i][6], link_drive: sopData[i][7], pelaksana_json: sopData[i][8], tgl_input: sopData[i][9] });
-       }
-    }
-    const sheetAck = ss.getSheetByName('sop_ack');
-    if(sheetAck) {
-       const ackData = sheetAck.getDataRange().getDisplayValues();
-       for(let i=1; i<ackData.length; i++) {
-          if (ackData[i][0] && String(ackData[i][0]).trim() !== '') {
-             data.sopAckList.push({ id: String(ackData[i][0]), sop_id: String(ackData[i][1]), nip: String(ackData[i][2]), tanggal_baca: ackData[i][3] });
-          }
        }
     }
 
@@ -2888,6 +2845,55 @@ function firestoreRestGet_(collectionName, docId) {
     return firestoreFieldsToJs_(doc.fields || {});
   } catch (e) {
     return null;
+  }
+}
+
+function firestoreRestListCollection_(collectionName) {
+  const results = [];
+  try {
+    const sa = parseFirebaseServiceAccount_();
+    const projectId = (sa && sa.project_id) || 'transkep-314c0';
+    const baseUrl = 'https://firestore.googleapis.com/v1/projects/' +
+      encodeURIComponent(projectId) +
+      '/databases/(default)/documents/' +
+      encodeURIComponent(String(collectionName));
+    let pageToken = '';
+    let pageCount = 0;
+
+    while (pageCount < 50) {
+      pageCount++;
+      let url = baseUrl + '?pageSize=300';
+      if (pageToken) url += '&pageToken=' + encodeURIComponent(pageToken);
+
+      const res = fetchFirestoreRestWithDualAuth_(url, { method: 'get', muteHttpExceptions: true });
+      if (!res) return { ok: false, documents: results, error: 'Empty REST response' };
+      if (res.code === 404) return { ok: true, documents: results, error: '' };
+      if (res.code < 200 || res.code >= 300) {
+        return { ok: false, documents: results, error: res.error || ('HTTP ' + res.code) };
+      }
+
+      const json = JSON.parse((res.resp && res.resp.getContentText()) || '{}');
+      const docs = (json && Array.isArray(json.documents)) ? json.documents : [];
+      for (let i = 0; i < docs.length; i++) {
+        const d = docs[i];
+        if (!d || typeof d !== 'object') continue;
+        const obj = firestoreFieldsToJs_(d.fields || {});
+        if (!obj.id && d.name) {
+          obj.id = String(d.name).split('/').pop();
+        }
+        results.push(obj);
+      }
+
+      if (json && json.nextPageToken) {
+        pageToken = String(json.nextPageToken);
+      } else {
+        break;
+      }
+    }
+    return { ok: true, documents: results, error: '' };
+  } catch (e) {
+    Logger.log('⚠️ [firestoreRestListCollection_] ' + e.toString());
+    return { ok: false, documents: results, error: e.toString() };
   }
 }
 

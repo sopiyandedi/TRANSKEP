@@ -1,10 +1,10 @@
 // =========================================================================
 // FILE: sw.js (TRANSKEP Progressive Web App Service Worker)
 // DESKRIPSI: Offline Asset Caching, Fast Load & Network Pass-Through
-// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.91 - Hardening Modul Cuti, Kotak Verifikasi & Magic Link)
+// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.92 - ST Firestore-Only & Cleanup 7 Legacy Sheets)
 // =========================================================================
 
-const CACHE_NAME = 'transkep-v3.9.91';
+const CACHE_NAME = 'transkep-v3.9.92';
 
 // Production Console Guard untuk Service Worker Thread (Tahap 238)
 (function () {
