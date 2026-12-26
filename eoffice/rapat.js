@@ -981,6 +981,9 @@ function generateAiNotulenRapat(payload, adminNip, clientToken) {
           const asyncResp = UrlFetchApp.fetch(n8nWebhookUrl, {
             method: 'post',
             contentType: 'application/json',
+            headers: {
+              'X-Transkep-Key': webhookSecret
+            },
             payload: JSON.stringify(asyncPayload),
             muteHttpExceptions: true
           });
@@ -1087,6 +1090,7 @@ function generateAiNotulenRapat(payload, adminNip, clientToken) {
         const resp = UrlFetchApp.fetch(n8nWebhookUrl, {
           method: 'post',
           contentType: 'application/json',
+          headers: webhookSecret ? { 'X-Transkep-Key': webhookSecret } : {},
           payload: JSON.stringify(outboundPayload),
           muteHttpExceptions: true
         });
@@ -1751,6 +1755,9 @@ function triggerN8nSuratKeluarRapat_(idRapat, payload) {
     const resp = UrlFetchApp.fetch(webhookUrl, {
       method: 'post',
       contentType: 'application/json',
+      headers: {
+        'X-Transkep-Key': webhookSecret
+      },
       payload: JSON.stringify(payloadN8n),
       muteHttpExceptions: true
     });

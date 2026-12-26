@@ -1587,6 +1587,11 @@ function triggerN8nSuratKeluarCuti_(id, logRecord, namaPemohon, nip) {
     const verifiedExecUrl = props.getProperty('TRANSKEP_EXEC_URL') ||
       'https://script.google.com/macros/s/AKfycbzFrbQTqmVzMio7mderK-S9ntFVjXiWYFgnXfy9fW_SUKOcIxfPywP2He1flhaK_AZ0ZA/exec';
 
+    const webhookSecret = String(props.getProperty('TRANSKEP_WEBHOOK_KEY') || '').trim();
+    if (!webhookSecret) {
+      throw new Error('TRANSKEP_WEBHOOK_KEY belum dikonfigurasi di ScriptProperties.');
+    }
+
     const payload = {
       event: 'CUTI_APPROVED_FINAL',
       cuti_id: String(id),
@@ -1612,17 +1617,16 @@ function triggerN8nSuratKeluarCuti_(id, logRecord, namaPemohon, nip) {
         ket: 'cuti ' + jenisCuti.toLowerCase()
       },
       callback_url: verifiedExecUrl,
-      secret_key: (function () {
-        const k = String(props.getProperty('TRANSKEP_WEBHOOK_KEY') || '').trim();
-        if (!k) throw new Error('TRANSKEP_WEBHOOK_KEY belum dikonfigurasi di ScriptProperties.');
-        return k;
-      })(),
+      secret_key: webhookSecret,
       timestamp: new Date().toISOString()
     };
 
     const options = {
       method: 'post',
       contentType: 'application/json',
+      headers: {
+        'X-Transkep-Key': webhookSecret
+      },
       payload: JSON.stringify(payload),
       muteHttpExceptions: true
     };

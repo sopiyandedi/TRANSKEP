@@ -498,6 +498,10 @@ const selfAppChk = gasSandbox.validateApproverAssignment_('199002022015012002', 
 assert.strictEqual(selfAppChk.ok, false, 'validateApproverAssignment_ must reject self-approval for Pegawai');
 const dlWetEligible = gasSandbox.isCutiEligibleForWetTtd_(['DL-1790000000001', '01/11/2026', '199002022015012002', 'Dinas Luar'], { mode: 'wet', cutoff_ms: 0 });
 assert.strictEqual(dlWetEligible, false, 'Dinas Luar (DL-) must NOT be eligible for wet signature vault');
+for (const wfHeaderFile of ['eoffice/kgb.js', 'eoffice/rapat.js', 'permohonan/persetujuan.js', 'permohonan/st/st.js', 'sk/sk.js']) {
+  const srcH = fs.readFileSync(wfHeaderFile, 'utf8');
+  assert(srcH.includes("'X-Transkep-Key'"), `${wfHeaderFile} must send X-Transkep-Key header for n8n Header Auth`);
+}
 console.log('[PASS] Gelombang 0-1 backend security regression checks passed.');
 
 // Gelombang 2 Regression Checks: Print XSS escaping, Rapat strict image regex, isEvalSupported:false, sw.js same-origin, apel-renderer hardening

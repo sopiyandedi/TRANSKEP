@@ -402,6 +402,9 @@ function triggerN8nSuratKeluarSk_(idSk, payload, forcePdfOnly, existingIdp) {
     const resp = UrlFetchApp.fetch(webhookUrl, {
       method: 'post',
       contentType: 'application/json',
+      headers: {
+        'X-Transkep-Key': webhookSecret
+      },
       payload: JSON.stringify(payloadN8n),
       muteHttpExceptions: true
     });
