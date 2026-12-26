@@ -3,7 +3,7 @@
 // Deskripsi: Backend Controller untuk Dashboard
 // ==========================================
 
-function initDashboardDB() {
+function initDashboardDB_() {
   try {
     const ss = getDB(); // TRANSKEP: Menggunakan konektor terpusat
     const sheet = ss.getSheetByName('user_data');
@@ -76,9 +76,15 @@ function updateTmtStatus(actorNip, targetNip, type, newStatus, clientToken) {
 
     if(!colStatus || colStatus <= 0) throw new Error("Kolom belum diinisialisasi. Pastikan database lengkap.");
 
+    const allowedTmtStatuses = ['Menunggu', 'Proses', 'Selesai', 'Belum', 'Sudah', ''];
+    const cleanNewStatus = String(newStatus == null ? '' : newStatus).trim();
+    if (allowedTmtStatuses.indexOf(cleanNewStatus) === -1) {
+      throw new Error("Status TMT tidak valid.");
+    }
+    const sf = (typeof sanitizeFormulaInput === 'function') ? sanitizeFormulaInput : (v => v);
     let todayStr = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd');
-    let valTgl = (newStatus === 'Selesai') ? todayStr : '';
-    let valStatus = (newStatus === 'Menunggu') ? '' : newStatus; 
+    let valTgl = (cleanNewStatus === 'Selesai') ? todayStr : '';
+    let valStatus = (cleanNewStatus === 'Menunggu') ? '' : sf(cleanNewStatus);
 
     sheet.getRange(rowIndex, colStatus).setValue(valStatus);
     sheet.getRange(rowIndex, colTgl).setValue(valTgl);

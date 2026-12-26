@@ -73,10 +73,12 @@ function updateUser(payload, adminNip, clientToken) {
     const targetOriginalNip = String(payload.originalNip || payload.nip || '').trim();
     let rowIndex = -1;
     let existingPass = '';
+    let existingRole = '';
     for (let i = 1; i < data.length; i++) {
       if (String(data[i][0]).trim() === targetOriginalNip) {
         rowIndex = i + 1;
         existingPass = String(data[i][5] || '');
+        existingRole = String(data[i][3] || '');
         break;
       }
     }
@@ -112,6 +114,23 @@ function updateUser(payload, adminNip, clientToken) {
     sheet.getRange(rowIndex, 26).setValue(sfVal(payload.jenis_jabatan || "Fungsional Umum"));
     
     if (typeof bumpDataVersion === "function") bumpDataVersion(); else SpreadsheetApp.flush();
+    // H2: Cabut sesi GAS & Refresh Token Firebase jika role, password, atau NIP berubah
+    const roleChanged = String(payload.role || '').trim().toLowerCase() !== String(existingRole || '').trim().toLowerCase();
+    const passChanged = String(payload.pass || '').trim() !== '' && !String(payload.pass || '').trim().startsWith('[Telah');
+    const nipChanged = String(payload.nip || '').trim() !== targetOriginalNip;
+    if (roleChanged || passChanged || nipChanged) {
+      const epochSec = Math.floor(Date.now() / 1000) + 1;
+      if (typeof setUserSessionEpoch_ === 'function') {
+        setUserSessionEpoch_(targetOriginalNip, epochSec);
+        if (nipChanged && payload.nip) setUserSessionEpoch_(payload.nip, epochSec);
+      }
+      if (typeof revokeFirebaseUserSession_ === 'function') {
+        revokeFirebaseUserSession_(targetOriginalNip, {
+          updatedRole: String(payload.role || existingRole || '').trim(),
+          disableUser: nipChanged ? true : false
+        });
+      }
+    }
     if (typeof logAuditEventServer_ === 'function') {
       logAuditEventServer_({
         actor_nip: adminNip,
@@ -152,6 +171,13 @@ function deleteUser(nip, adminNip, clientToken) {
     
     sheet.deleteRow(rowIndex);
     if (typeof bumpDataVersion === "function") bumpDataVersion(); else SpreadsheetApp.flush();
+    // H2: Cabut seketika sesi GAS & nonaktifkan Refresh Token Firebase Auth pegawai yang dihapus
+    if (typeof setUserSessionEpoch_ === 'function') {
+      setUserSessionEpoch_(nip, Math.floor(Date.now() / 1000) + 1);
+    }
+    if (typeof revokeFirebaseUserSession_ === 'function') {
+      revokeFirebaseUserSession_(nip, { disableUser: true });
+    }
     if (typeof logAuditEventServer_ === 'function') {
       logAuditEventServer_({
         actor_nip: adminNip,
@@ -218,11 +244,18 @@ function importBulkUsers(jsonArray, adminNip, clientToken) {
        
        if (existingMap[nipStr]) {
           const targetRow = existingMap[nipStr];
+          const oldRoleImp = String(existingData[targetRow - 1][3] || '').trim().toLowerCase();
+          const newRoleImp = String(payload['Role'] || 'Pegawai').trim().toLowerCase();
+          const newPassProvided = String(payload['Password'] || '').trim() !== '' && !String(payload['Password'] || '').trim().startsWith('[Telah');
           sheet.getRange(targetRow, 1, 1, 19).setValues([rowData]);
           sheet.getRange(targetRow, 1).setNumberFormat('@');
           sheet.getRange(targetRow, 5, 1, 2).setNumberFormat('@');
           sheet.getRange(targetRow, 16).setNumberFormat('@');
           sheet.getRange(targetRow, 26).setValue(sfVal(jenis)); // Set Kolom 26
+          if (oldRoleImp !== newRoleImp || newPassProvided) {
+            if (typeof setUserSessionEpoch_ === 'function') setUserSessionEpoch_(nipStr, Math.floor(Date.now() / 1000) + 1);
+            if (typeof revokeFirebaseUserSession_ === 'function') revokeFirebaseUserSession_(nipStr, { updatedRole: String(payload['Role'] || 'Pegawai').trim() });
+          }
        } else {
           // Buat data baru dan padding string kosong
           const newRow = [...rowData, "", "", "", "", "", "", sfVal(jenis)];
@@ -288,10 +321,13 @@ function getCutiTtdConfigServer_() {
 
 function isCutiEligibleForWetTtd_(logRow, cfg) {
   if (!cfg || cfg.mode !== 'wet') return false;
-  if (!cfg.cutoff_ms || cfg.cutoff_ms <= 0) return true;
   if (!logRow) return false;
+  // C1: Tolak tegas Dinas Luar (DL-) dari akses brankas TTD basah & Stempel Dinas
   const rawId = String(logRow[0] || '').trim();
-  const idMatch = rawId.match(/^(?:CUTI|DL)-(\d{13})/i);
+  const rawJenis = String(logRow[3] || '').trim().toLowerCase();
+  if (rawJenis === 'dinas luar' || /^DL-/i.test(rawId)) return false;
+  if (!cfg.cutoff_ms || cfg.cutoff_ms <= 0) return true;
+  const idMatch = rawId.match(/^CUTI-(\d{13})/i);
   if (idMatch) {
     return Number(idMatch[1]) >= Number(cfg.cutoff_ms);
   }
@@ -417,10 +453,9 @@ function getStempelDinasDataUriServer_() {
 
 function getOrCreateTtdVaultFolder_() {
   const folders = DriveApp.getFoldersByName(TTD_VAULT_FOLDER_NAME_);
-  if (folders.hasNext()) {
-    return folders.next();
-  }
-  return DriveApp.createFolder(TTD_VAULT_FOLDER_NAME_);
+  const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(TTD_VAULT_FOLDER_NAME_);
+  if (typeof setPrivateDriveSharing_ === 'function') setPrivateDriveSharing_(folder);
+  return folder;
 }
 
 function getOrCreateTtdVaultSheet_(ss) {
@@ -987,8 +1022,11 @@ function getCutiAuthorizedSignatures(cutiId, callerNip, clientToken) {
 
     const vaultMap = readTtdVaultMap_(ss);
     const pemohonSig = pemohonNip ? getPegawaiTtdDataUriServer_(pemohonNip, ss, vaultMap) : null;
-    const atasanSig = (atasanNip && isAtasanApproved) ? getPegawaiTtdDataUriServer_(atasanNip, ss, vaultMap) : null;
-    const pejabatSig = (pejabatNip && isPejabatApproved) ? getPegawaiTtdDataUriServer_(pejabatNip, ss, vaultMap) : null;
+    // C1: Cegah pengambilan TTD atasan/pejabat pada transaksi self-approval non-Admin
+    const allowAtasanSig = Boolean(atasanNip && isAtasanApproved && (isPrivileged || atasanNip !== pemohonNip));
+    const allowPejabatSig = Boolean(pejabatNip && isPejabatApproved && (isPrivileged || pejabatNip !== pemohonNip));
+    const atasanSig = allowAtasanSig ? getPegawaiTtdDataUriServer_(atasanNip, ss, vaultMap) : null;
+    const pejabatSig = allowPejabatSig ? getPegawaiTtdDataUriServer_(pejabatNip, ss, vaultMap) : null;
     const stempelSig = (pejabatSig && isPejabatApproved) ? getStempelDinasDataUriServer_() : null;
 
     if (typeof logAuditEventServer_ === 'function') {

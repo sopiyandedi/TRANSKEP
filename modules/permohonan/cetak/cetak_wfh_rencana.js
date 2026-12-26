@@ -102,15 +102,18 @@
             let tBodyHtml = "";
             try {
                 const targetList = JSON.parse(data?.rencana_json || '[]');
-                if (targetList.length === 0) {
+            const _escWfh = (v) => (typeof window !== 'undefined' && typeof window.escHtml === 'function')
+                ? window.escHtml(v)
+                : String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            if (targetList.length === 0) {
                     tBodyHtml = '<tr><td colspan="4" style="text-align: center; font-style: italic; color: gray;">Tidak ada rincian target.</td></tr>';
                 } else {
                     targetList.forEach((item, idx) => {
                         tBodyHtml += `<tr>
                             <td class="wfh-row-center">${idx + 1}</td>
-                            <td>${item.deskripsi || '-'}</td>
+                            <td>${_escWfh(item.deskripsi || '-')}</td>
                             <td class="wfh-row-center">Dokumen/Laporan</td>
-                            <td class="wfh-row-center">${item.kuantitas || '-'}</td>
+                            <td class="wfh-row-center">${_escWfh(item.kuantitas || '-')}</td>
                         </tr>`;
                     });
                 }
@@ -121,23 +124,23 @@
             const tglBuatStr = data?.waktu ? data.waktu.split(' ')[0] : '-';
 
             const replacements = {
-                "{{wfh_nama}}": pemohon.nama,
-                "{{wfh_nip}}": data?.nip || '-',
-                "{{wfh_jabatan}}": pemohon.jabatan,
+                "{{wfh_nama}}": _escWfh(pemohon.nama),
+                "{{wfh_nip}}": _escWfh(data?.nip || '-'),
+                "{{wfh_jabatan}}": _escWfh(pemohon.jabatan),
                 "{{wfh_unit}}": "Pengadilan Agama Indramayu",
-                "{{wfh_tanggal}}": formatDateFullIndo(data?.tanggal),
-                "{{wfh_tempat}}": pemohon.alamat || "Tempat Tinggal Pegawai (Domisili)",
+                "{{wfh_tanggal}}": _escWfh(formatDateFullIndo(data?.tanggal)),
+                "{{wfh_tempat}}": _escWfh(pemohon.alamat || "Tempat Tinggal Pegawai (Domisili)"),
                 "{{wfh_kendala}}": "Gangguan jaringan internet / akses VPN Instansi",
-                "{{wfh_nama_atasan}}": atasan.nama,
-                "{{wfh_nip_atasan}}": data?.atasan_nip || '-',
-                "{{wfh_tgl_buat}}": formatDateFullIndo(tglBuatStr)
+                "{{wfh_nama_atasan}}": _escWfh(atasan.nama),
+                "{{wfh_nip_atasan}}": _escWfh(data?.atasan_nip || '-'),
+                "{{wfh_tgl_buat}}": _escWfh(formatDateFullIndo(tglBuatStr))
             };
 
             for (let key in replacements) {
                 htmlContent = htmlContent.split(key).join(replacements[key]);
             }
 
-            let finalHTML = "<!DOCTYPE html><html lang='id'><head><meta charset='UTF-8'><title>Cetak WFH - " + pemohon.nama + "</title>";
+            let finalHTML = "<!DOCTYPE html><html lang='id'><head><meta charset='UTF-8'><title>Cetak WFH - " + _escWfh(pemohon.nama) + "</title>";
             finalHTML += "</head><body style='margin:0; padding:0; background:white;'>";
             finalHTML += htmlContent;
             finalHTML += "</body></html>";

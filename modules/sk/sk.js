@@ -407,7 +407,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         if (newTab) {
                             newTab.location.href = res.url;
                         } else {
-                            window.open(res.url, '_blank');
+                            window.open(res.url, '_blank', 'noopener,noreferrer');
                         }
                     } else {
                         if (newTab) newTab.close();
@@ -824,7 +824,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 const fromAckList = this.globalState.skAckList.some(a => normSk(a.sk_id) === cleanSkId && String(a.nip || '').replace(/['"\s]/g, '').trim() === cleanNip);
                 if (fromAckList) return true;
                 const fSk = (this.firestoreSks || []).find(s => normSk(s.id) === cleanSkId);
-                return !!(fSk && Array.isArray(fSk.acknowledgments) && fSk.acknowledgments.some(a => String(a.nip || '').replace(/['"\s]/g, '').trim() === cleanNip));
+                if (!fSk) return false;
+                if (fSk.acknowledgments_map && typeof fSk.acknowledgments_map === 'object' && fSk.acknowledgments_map[cleanNip]) return true;
+                return !!(Array.isArray(fSk.acknowledgments) && fSk.acknowledgments.some(a => String(a.nip || '').replace(/['"\s]/g, '').trim() === cleanNip));
             },
             getSkAckDate(skId, nip) {
                 if(!this.globalState.skAckList) return '';
@@ -837,8 +839,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 let ack = this.globalState.skAckList.find(a => normSk(a.sk_id) === cleanSkId && String(a.nip || '').replace(/['"\s]/g, '').trim() === cleanNip);
                 if (!ack) {
                     const fSk = (this.firestoreSks || []).find(s => normSk(s.id) === cleanSkId);
-                    if (fSk && Array.isArray(fSk.acknowledgments)) {
-                        ack = fSk.acknowledgments.find(a => String(a.nip || '').replace(/['"\s]/g, '').trim() === cleanNip);
+                    if (fSk) {
+                        if (fSk.acknowledgments_map && typeof fSk.acknowledgments_map === 'object' && fSk.acknowledgments_map[cleanNip]) {
+                            ack = fSk.acknowledgments_map[cleanNip];
+                        } else if (Array.isArray(fSk.acknowledgments)) {
+                            ack = fSk.acknowledgments.find(a => String(a.nip || '').replace(/['"\s]/g, '').trim() === cleanNip);
+                        }
                     }
                 }
                 return ack && ack.tanggal_baca ? String(ack.tanggal_baca).split(' ')[0] : '';
@@ -1047,7 +1053,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
                 const formattedNo = cleanNo.startsWith("0") ? "62" + cleanNo.slice(1) : cleanNo;
                 const waUrl = "https://api.whatsapp.com/send?phone=" + formattedNo + "&text=" + encodeURIComponent(this.buildSkRekapWaMessage());
-                window.open(waUrl, "_blank");
+                window.open(waUrl, "_blank", "noopener,noreferrer");
                 this.showModalWaPegawaiSk = false;
                 if (window.showNotify) window.showNotify("WhatsApp Dibuka", "Silakan klik tombol kirim di aplikasi WhatsApp Anda.", "success");
             },

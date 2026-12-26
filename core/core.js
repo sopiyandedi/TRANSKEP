@@ -99,20 +99,25 @@ if (typeof window.google === 'undefined' || !window.google.script) {
       '127.0.0.1'
     ];
 
-    const isGoogleSandbox = currentHost.endsWith('google.com') || 
-                            currentHost.endsWith('googleusercontent.com');
+    const isGoogleSandbox = currentHost === 'google.com' ||
+                            currentHost.endsWith('.google.com') ||
+                            currentHost === 'googleusercontent.com' ||
+                            currentHost.endsWith('.googleusercontent.com');
 
     const isAllowed = allowedHosts.includes(currentHost) || isGoogleSandbox;
 
     if (!isAllowed) {
       console.error("🚨 [SECURITY VIOLATION] Upaya akses domain tidak sah (Anti-Cloning Lockdown):", currentHost);
       const lockOverlay = () => {
+        const safeHost = (typeof window.escHtml === 'function')
+          ? window.escHtml(currentHost)
+          : String(currentHost || '').replace(/[&<>"']/g, function(c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]); });
         document.body.innerHTML = `
           <div style="position:fixed;inset:0;background:#090d16;color:#f87171;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;padding:24px;text-align:center;z-index:9999999;">
             <div style="font-size:52px;margin-bottom:16px;">🛑</div>
             <h2 style="font-size:22px;font-weight:800;color:#ffffff;margin-bottom:8px;letter-spacing:0.025em;">AKSES DITOLAK: DOMAIN TIDAK SAH</h2>
             <p style="font-size:13px;color:#94a3b8;max-width:440px;line-height:1.6;margin-bottom:24px;">
-              Sistem Informasi TRANSKEP Pengadilan Agama Indramayu dilindungi Domain Lock. Sistem mendeteksi upaya peniruan / kloning situs pada host: <code>${currentHost}</code>.
+              Sistem Informasi TRANSKEP Pengadilan Agama Indramayu dilindungi Domain Lock. Sistem mendeteksi upaya peniruan / kloning situs pada host: <code>${safeHost}</code>.
             </p>
             <a href="https://sso.pa-indramayu.go.id" style="background:#4f46e5;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:12px;font-size:13px;font-weight:700;box-shadow:0 10px 15px -3px rgba(79,70,229,0.3);">
               Buka Domain Resmi sso.pa-indramayu.go.id
@@ -1242,7 +1247,6 @@ function handleLogin(event) {
 
   const handleSuccess = function (response) {
     if (loginTimeout) clearTimeout(loginTimeout);
-    console.log('📥 [TRANSKEP Auth] Respon verifikasi:', response);
     if (response && (response.status === 'success' || response.status === 'UPDATED')) {
       const applyLoginSuccess = () => {
         if (typeof LoginRateLimiter !== 'undefined') {
@@ -1290,10 +1294,11 @@ function handleLogin(event) {
 
         const isTemporary = !!(response.must_change_password || (typeof pass === 'string' && /^TR-[A-Z0-9]{6,12}$/.test(pass.trim())));
         if (isTemporary) {
-          localStorage.setItem('transkep_force_change_password', pass.trim());
+          // H4: Simpan password sementara HANYA di memori (tidak pernah di localStorage)
+          window._memForceChangePassword = pass.trim();
           setTimeout(() => {
             if (typeof window.openChangePasswordModal === 'function') {
-              window.openChangePasswordModal(pass.trim(), true);
+              window.openChangePasswordModal(window._memForceChangePassword, true);
             }
           }, 300);
         }
@@ -1408,37 +1413,40 @@ function handleLogout() {
     }
   }
 
+  const _purgeAllTranskepStorage = () => {
+    window._memForceChangePassword = '';
+    const keepKeys = { transkep_theme: true, transkep_active_build: true };
+    const toRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && !keepKeys[k] && (/^transkep_/i.test(k) || /^TRANSKEP_/i.test(k))) {
+        toRemove.push(k);
+      }
+    }
+    toRemove.forEach((k) => {
+      try { localStorage.removeItem(k); } catch (e) {}
+    });
+  };
+
   if (typeof SessionIntegrityGuard !== 'undefined' && typeof SessionIntegrityGuard.runInternal === 'function') {
     SessionIntegrityGuard.runInternal(() => {
       if (typeof SessionIntegrityGuard.resetSession === 'function') {
         SessionIntegrityGuard.resetSession();
       }
-      localStorage.removeItem('transkep_active_nip');
-      localStorage.removeItem('transkep_last_menu');
-      localStorage.removeItem('transkep_session_token');
-      localStorage.removeItem('transkep_user_nama');
-      localStorage.removeItem('transkep_user_role');
-      localStorage.removeItem('transkep_user_profile');
-      localStorage.removeItem('transkep_user');
-      localStorage.removeItem('transkep_force_change_password');
-      localStorage.removeItem('transkep_session_sig');
-      localStorage.removeItem('transkep_last_active_time');
+      _purgeAllTranskepStorage();
     });
   } else {
     if (typeof SessionIntegrityGuard !== 'undefined' && typeof SessionIntegrityGuard.resetSession === 'function') {
       SessionIntegrityGuard.resetSession();
     }
-    localStorage.removeItem('transkep_active_nip');
-    localStorage.removeItem('transkep_last_menu');
-    localStorage.removeItem('transkep_session_token');
-    localStorage.removeItem('transkep_user_nama');
-    localStorage.removeItem('transkep_user_role');
-    localStorage.removeItem('transkep_user_profile');
-    localStorage.removeItem('transkep_user');
-    localStorage.removeItem('transkep_force_change_password');
-    localStorage.removeItem('transkep_session_sig');
-    localStorage.removeItem('transkep_last_active_time');
+    _purgeAllTranskepStorage();
   }
+
+  try {
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({ action: 'clearDynamicCaches' });
+    }
+  } catch (eSw) {}
 
   if (typeof window.TranskepFirebase !== 'undefined' && typeof window.TranskepFirebase.signOutFirebase === 'function') {
     window.TranskepFirebase.signOutFirebase();
@@ -1788,11 +1796,11 @@ function syncAllServerData(silent, forceRefresh, retryAttempt) {
       updateSidebarBadges();
       syncBackgroundData(forceRefresh);
 
-      // Mandat ganti sandi sementara jika terdeteksi dari server atau storage
-      const tempPass = (response.data && response.data.temp_pass) || localStorage.getItem('transkep_force_change_password') || '';
+      // Mandat ganti sandi sementara jika terdeteksi dari server atau memori (tanpa localStorage)
+      const tempPass = (response.data && response.data.temp_pass) || window._memForceChangePassword || '';
       const isMustChange = !!((response.data && response.data.must_change_password) || tempPass);
       if (isMustChange) {
-        if (tempPass) localStorage.setItem('transkep_force_change_password', tempPass);
+        if (tempPass) window._memForceChangePassword = tempPass;
         setTimeout(() => {
           if (typeof window.openChangePasswordModal === 'function') {
             window.openChangePasswordModal(tempPass, true);
@@ -1999,14 +2007,18 @@ function syncBackgroundData(forceRefresh) {
           });
         };
         fSkList.forEach(sk => {
-          if (sk.acknowledgments && Array.isArray(sk.acknowledgments)) {
-            sk.acknowledgments.forEach(ack => pushAckSk({
+          const combined = [];
+          if (sk.acknowledgments && Array.isArray(sk.acknowledgments)) combined.push(...sk.acknowledgments);
+          if (sk.acknowledgments_map && typeof sk.acknowledgments_map === 'object') combined.push(...Object.values(sk.acknowledgments_map));
+          combined.forEach(ack => {
+            if (!ack || !ack.nip) return;
+            pushAckSk({
               id: 'ACK-' + sk.id + '-' + ack.nip,
               sk_id: sk.id,
               nip: ack.nip,
               tanggal_baca: ack.tanggal_baca || ''
-            }));
-          }
+            });
+          });
         });
         (state.skAckList || []).forEach(pushAckSk);
         (d.skAckList || []).forEach(pushAckSk);
@@ -2046,14 +2058,18 @@ function syncBackgroundData(forceRefresh) {
           });
         };
         fSopList.forEach(sop => {
-          if (sop.acknowledgments && Array.isArray(sop.acknowledgments)) {
-            sop.acknowledgments.forEach(ack => pushAckSop({
+          const combined = [];
+          if (sop.acknowledgments && Array.isArray(sop.acknowledgments)) combined.push(...sop.acknowledgments);
+          if (sop.acknowledgments_map && typeof sop.acknowledgments_map === 'object') combined.push(...Object.values(sop.acknowledgments_map));
+          combined.forEach(ack => {
+            if (!ack || !ack.nip) return;
+            pushAckSop({
               id: 'ACK-' + sop.id + '-' + ack.nip,
               sop_id: sop.id,
               nip: ack.nip,
               tanggal_baca: ack.tanggal_baca || ''
-            }));
-          }
+            });
+          });
         });
         (state.sopAckList || []).forEach(pushAckSop);
         (d.sopAckList || []).forEach(pushAckSop);
@@ -2293,13 +2309,15 @@ function fetchNonAdminBadgeOneShot_() {
           if (window.vueState) window.vueState.skList = merged;
           const acks = [...(state.skAckList || [])];
           fList.forEach(sk => {
-            if (Array.isArray(sk.acknowledgments)) {
-              sk.acknowledgments.forEach(ack => {
-                if (!acks.some(a => normSkBase(a.sk_id) === normSkBase(sk.id) && String(a.nip).replace(/['"\s]/g, '').trim() === String(ack.nip).replace(/['"\s]/g, '').trim())) {
-                  acks.push({ id: 'ACK-' + sk.id + '-' + ack.nip, sk_id: sk.id, nip: ack.nip, tanggal_baca: ack.tanggal_baca || '' });
-                }
-              });
-            }
+            const combined = [];
+            if (Array.isArray(sk.acknowledgments)) combined.push(...sk.acknowledgments);
+            if (sk.acknowledgments_map && typeof sk.acknowledgments_map === 'object') combined.push(...Object.values(sk.acknowledgments_map));
+            combined.forEach(ack => {
+              if (!ack || !ack.nip) return;
+              if (!acks.some(a => normSkBase(a.sk_id) === normSkBase(sk.id) && String(a.nip).replace(/['"\s]/g, '').trim() === String(ack.nip).replace(/['"\s]/g, '').trim())) {
+                acks.push({ id: 'ACK-' + sk.id + '-' + ack.nip, sk_id: sk.id, nip: ack.nip, tanggal_baca: ack.tanggal_baca || '' });
+              }
+            });
           });
           state.skAckList = acks;
           if (window.vueState) window.vueState.skAckList = acks;
@@ -2319,13 +2337,15 @@ function fetchNonAdminBadgeOneShot_() {
           if (window.vueState) window.vueState.sopList = merged;
           const acks = [...(state.sopAckList || [])];
           fList.forEach(sop => {
-            if (Array.isArray(sop.acknowledgments)) {
-              sop.acknowledgments.forEach(ack => {
-                if (!acks.some(a => String(a.sop_id).replace(/['"\s]/g, '').trim() === String(sop.id).replace(/['"\s]/g, '').trim() && String(a.nip).replace(/['"\s]/g, '').trim() === String(ack.nip).replace(/['"\s]/g, '').trim())) {
-                  acks.push({ id: 'ACK-' + sop.id + '-' + ack.nip, sop_id: sop.id, nip: ack.nip, tanggal_baca: ack.tanggal_baca || '' });
-                }
-              });
-            }
+            const combined = [];
+            if (Array.isArray(sop.acknowledgments)) combined.push(...sop.acknowledgments);
+            if (sop.acknowledgments_map && typeof sop.acknowledgments_map === 'object') combined.push(...Object.values(sop.acknowledgments_map));
+            combined.forEach(ack => {
+              if (!ack || !ack.nip) return;
+              if (!acks.some(a => String(a.sop_id).replace(/['"\s]/g, '').trim() === String(sop.id).replace(/['"\s]/g, '').trim() && String(a.nip).replace(/['"\s]/g, '').trim() === String(ack.nip).replace(/['"\s]/g, '').trim())) {
+                acks.push({ id: 'ACK-' + sop.id + '-' + ack.nip, sop_id: sop.id, nip: ack.nip, tanggal_baca: ack.tanggal_baca || '' });
+              }
+            });
           });
           state.sopAckList = acks;
           if (window.vueState) window.vueState.sopAckList = acks;
@@ -2807,6 +2827,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
                 this.showModalPassword = false;
                 this.isMandatory = false;
+                window._memForceChangePassword = '';
                 localStorage.removeItem('transkep_force_change_password');
                 showNotify("Keamanan Diperbarui", "Sandi Anda berhasil diubah. Semua sesi di perangkat lain telah otomatis dikeluarkan.", "success");
                 this.formPass = { old: '', new: '', confirm: '' };
@@ -2843,7 +2864,7 @@ window.openChangePasswordModal = function (oldPass, isMandatory) {
     nama: localStorage.getItem('transkep_user_nama') || 'Pegawai'
   };
 
-  const storedTemp = localStorage.getItem('transkep_force_change_password') || '';
+  const storedTemp = window._memForceChangePassword || '';
   const finalOldPass = oldPass || storedTemp || '';
 
   if (window.vmGlobalModals) {

@@ -156,20 +156,24 @@ function runDailyBackup_() {
     const backupFolder = (rootFolders && rootFolders.hasNext())
       ? rootFolders.next()
       : DriveApp.createFolder(backupFolderName);
+    if (typeof setPrivateDriveSharing_ === 'function') setPrivateDriveSharing_(backupFolder);
 
     const dateFolder = findOrCreateBackupSubfolder_(backupFolder, dateFolderName);
+    if (typeof setPrivateDriveSharing_ === 'function') setPrivateDriveSharing_(dateFolder);
 
     // 1. Salin Google Sheets Database Utama ke subfolder tanggal hari ini
     const sheetsBackupName = '[BACKUP] TRANSKEP_DB_' + dateString;
     trashExistingNamedFilesInFolder_(dateFolder, sheetsBackupName);
-    dbFile.makeCopy(sheetsBackupName, dateFolder);
+    const sheetsCopy = dbFile.makeCopy(sheetsBackupName, dateFolder);
+    if (typeof setPrivateDriveSharing_ === 'function') setPrivateDriveSharing_(sheetsCopy);
 
     // 2. Ekspor 11 koleksi inti Firestore (mengecualikan user_avatars, security_incidents, audit_logs)
     const fsExport = exportCoreFirestoreCollections_();
     const fsBackupName = '[BACKUP] FIRESTORE_INTI_' + dateString + '.json';
     trashExistingNamedFilesInFolder_(dateFolder, fsBackupName);
     const fsBlob = Utilities.newBlob(JSON.stringify(fsExport, null, 2), 'application/json', fsBackupName);
-    dateFolder.createFile(fsBlob);
+    const fsFile = dateFolder.createFile(fsBlob);
+    if (typeof setPrivateDriveSharing_ === 'function') setPrivateDriveSharing_(fsFile);
 
     // 3. Auto-Cleanup retensi 7 hari (folder tanggal + file legacy di root TRANSKEP BACKUPS)
     const deletedOldItems = cleanupOldBackups_(backupFolder, BACKUP_RETENTION_DAYS_);
@@ -236,11 +240,19 @@ function cleanupOldBackups_(folder, retentionDays) {
 }
 
 // Entry point trigger harian Apps Script (JANGAN dimasukkan ke allowlist api_router.js)
-function jalankanBackupHarianTerjadwal() {
+function jalankanBackupHarianTerjadwal(e, adminNip, clientToken) {
+  const isTimeTrigger = Boolean(e && typeof e === 'object' && e.triggerUid);
+  const isAdmin = (typeof cekOtorisasiAdmin === 'function') && cekOtorisasiAdmin(adminNip, clientToken);
+  if (!isTimeTrigger && !isAdmin) {
+    return { status: 'error', message: 'Akses Ditolak: Backup harian hanya boleh dijalankan oleh trigger terjadwal atau Admin terotorisasi.' };
+  }
   return runDailyBackup_();
 }
 
-function pasangTriggerBackupHarian() {
+function pasangTriggerBackupHarian(adminNip, clientToken) {
+  if (typeof cekOtorisasiAdmin !== 'function' || !cekOtorisasiAdmin(adminNip, clientToken)) {
+    return { status: 'error', message: 'Akses Ditolak: Pemasangan trigger backup khusus Admin terotorisasi.' };
+  }
   const triggers = ScriptApp.getProjectTriggers();
   let removed = 0;
   for (let i = 0; i < triggers.length; i++) {

@@ -15,6 +15,10 @@ function addKinerjaLog(payload, clientToken) {
     }
 
     const ss = getDB();
+    if (typeof validateApproverAssignment_ === 'function') {
+      const chk = validateApproverAssignment_(payload.nip, payload.pejabat_nip, 'Pejabat Penilai SKP', ss, callerSess.role, { required: false });
+      if (!chk.ok) return { status: 'error', message: chk.message };
+    }
     let sheet = ss.getSheetByName('ekinerja_data');
     if (!sheet) {
         sheet = ss.insertSheet('ekinerja_data');

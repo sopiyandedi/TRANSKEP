@@ -33,11 +33,11 @@ function getOrCreateApelPosterFolder_(tahun) {
  * RPC Admin/Operator: Membuka URL Folder Arsip Poster Apel di Google Drive
  */
 function getApelDriveFolderUrl(userNip, clientToken) {
-  const sess = (typeof getVerifiedSession_ === 'function')
-    ? getVerifiedSession_(userNip, clientToken)
-    : (typeof cekOtorisasi === 'function' && cekOtorisasi(userNip, clientToken) ? { nip: String(userNip || ''), role: 'User' } : null);
-  if (!sess) {
-    return { status: 'error', message: 'Akses Ditolak: Sesi tidak valid atau kedaluwarsa.' };
+  const isAdmin = (typeof cekOtorisasiAdminOrOperator === 'function')
+    ? cekOtorisasiAdminOrOperator(userNip, clientToken)
+    : (typeof cekOtorisasiAdmin === 'function' && cekOtorisasiAdmin(userNip, clientToken));
+  if (!isAdmin) {
+    return { status: 'error', message: 'Akses Ditolak: Folder arsip poster Apel khusus Admin/Operator terotorisasi.' };
   }
   const folder = getOrCreateApelPosterFolder_('');
   return {
@@ -500,7 +500,10 @@ function getApelMingguanDispatch_(params) {
   try {
     const p = (params && typeof params === 'object') ? params : {};
     const props = PropertiesService.getScriptProperties();
-    const configuredKey = String(props.getProperty('TRANSKEP_WEBHOOK_KEY') || 'TRANSKEP_WA_BOT_2026').trim();
+    const configuredKey = String(props.getProperty('TRANSKEP_WEBHOOK_KEY') || '').trim();
+    if (!configuredKey) {
+      return { status: 'error', message: 'TRANSKEP_WEBHOOK_KEY belum dikonfigurasi di ScriptProperties.' };
+    }
     const incomingKey = String(p.secret_key || p.secretKey || '').trim();
     const isKeyValid = (typeof constantTimeEquals_ === 'function')
       ? constantTimeEquals_(incomingKey, configuredKey)
@@ -709,7 +712,10 @@ function saveApelPosterFromN8n_(params) {
   try {
     const p = (params && typeof params === 'object') ? params : {};
     const props = PropertiesService.getScriptProperties();
-    const configuredKey = String(props.getProperty('TRANSKEP_WEBHOOK_KEY') || 'TRANSKEP_WA_BOT_2026').trim();
+    const configuredKey = String(props.getProperty('TRANSKEP_WEBHOOK_KEY') || '').trim();
+    if (!configuredKey) {
+      return { status: 'error', message: 'TRANSKEP_WEBHOOK_KEY belum dikonfigurasi di ScriptProperties.' };
+    }
     const incomingKey = String(p.secret_key || p.secretKey || '').trim();
     const isKeyValid = (typeof constantTimeEquals_ === 'function')
       ? constantTimeEquals_(incomingKey, configuredKey)
@@ -718,8 +724,8 @@ function saveApelPosterFromN8n_(params) {
       return { status: 'error', message: 'Akses Ditolak: secret_key tidak valid.' };
     }
     const rawB64 = String(p.png_base64 || '').replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/i, '').trim();
-    if (!rawB64 || rawB64.length < 100) {
-      return { status: 'error', message: 'Data gambar PNG poster kosong atau tidak valid.' };
+    if (!rawB64 || rawB64.length < 100 || rawB64.length > 7000000) {
+      return { status: 'error', message: 'Data gambar PNG poster kosong, tidak valid, atau melebihi batas 5 MB.' };
     }
     const tahun = String(p.tahun || new Date().getFullYear()).replace(/[^0-9]/g, '').slice(0, 4) || String(new Date().getFullYear());
     const rawName = String(p.file_name || ('Jadwal_Apel_' + (p.tgl_senin || p.week_no || 'Minggu') + '_AUTO.png'))
@@ -731,6 +737,10 @@ function saveApelPosterFromN8n_(params) {
       trashExistingNamedFilesInFolder_(folder, fileName);
     }
     const bytes = Utilities.base64Decode(rawB64);
+    if (!bytes || bytes.length < 16 || bytes.length > 5 * 1024 * 1024 ||
+        (bytes[0] & 0xFF) !== 0x89 || (bytes[1] & 0xFF) !== 0x50 || (bytes[2] & 0xFF) !== 0x4E || (bytes[3] & 0xFF) !== 0x47) {
+      return { status: 'error', message: 'Berkas poster gagal validasi magic bytes PNG (wajib PNG asli <= 5 MB).' };
+    }
     const blob = Utilities.newBlob(bytes, 'image/png', fileName);
     const saved = folder.createFile(blob);
     if (typeof setPrivateDriveSharing_ === 'function') {

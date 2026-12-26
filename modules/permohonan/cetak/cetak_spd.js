@@ -60,31 +60,34 @@ function printSuratPerjalananDinas(idST, nipPesertaTarget) {
       targetList.forEach((pesertaTarget) => {
           let htmlString = template.innerHTML;
 
+          const _escSpd = (v) => (typeof window !== 'undefined' && typeof window.escHtml === 'function')
+              ? window.escHtml(v)
+              : String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
           const replacements = {
-              "{{tanggal_cetak}}": formatTglPlh(stDataObj.waktu.split(' ')[0]),
-              "{{nomor_spd_pakem}}": dataEkstra.nomor_spd || "- (Belum diinput)",
-              "{{ppk_nama}}": dataEkstra.ppk_nama || "-",
-              "{{ppk_nip}}": dataEkstra.ppk_nip || "-",
-              "{{peserta_nama}}": pesertaTarget.nama,
-              "{{peserta_nip}}": pesertaTarget.nip,
-              "{{peserta_pangkat}}": pesertaTarget.pangkat || "-",
-              "{{peserta_jabatan}}": typeof formatJabatanSingkat === 'function' ? formatJabatanSingkat(pesertaTarget.jabatan) : pesertaTarget.jabatan,
-              "{{tingkat_spd}}": dataEkstra.tingkat_spd || "-",
-              "{{maksud_tujuan}}": stDataObj.tujuan,
-              "{{alat_angkut}}": dataEkstra.alat_angkut || "-",
-              "{{tempat_tujuan_spd}}": dataEkstra.tempat_tujuan_spd || "-",
-              "{{lama_hari}}": lamaHari,
-              "{{lama_hari_teks}}": getTerbilang(lamaHari),
-              "{{tgl_berangkat}}": formatTglPlh(tglBerangkat),
-              "{{tgl_kembali}}": formatTglPlh(tglKembali),
-              "{{instansi}}": dataEkstra.instansi || "-",
-              "{{mata_anggaran}}": dataEkstra.mata_anggaran || "-",
+              "{{tanggal_cetak}}": _escSpd(formatTglPlh(String(stDataObj.waktu || '').split(' ')[0])),
+              "{{nomor_spd_pakem}}": _escSpd(dataEkstra.nomor_spd || "- (Belum diinput)"),
+              "{{ppk_nama}}": _escSpd(dataEkstra.ppk_nama || "-"),
+              "{{ppk_nip}}": _escSpd(dataEkstra.ppk_nip || "-"),
+              "{{peserta_nama}}": _escSpd(pesertaTarget.nama),
+              "{{peserta_nip}}": _escSpd(pesertaTarget.nip),
+              "{{peserta_pangkat}}": _escSpd(pesertaTarget.pangkat || "-"),
+              "{{peserta_jabatan}}": _escSpd(typeof formatJabatanSingkat === 'function' ? formatJabatanSingkat(pesertaTarget.jabatan) : pesertaTarget.jabatan),
+              "{{tingkat_spd}}": _escSpd(dataEkstra.tingkat_spd || "-"),
+              "{{maksud_tujuan}}": _escSpd(stDataObj.tujuan),
+              "{{alat_angkut}}": _escSpd(dataEkstra.alat_angkut || "-"),
+              "{{tempat_tujuan_spd}}": _escSpd(dataEkstra.tempat_tujuan_spd || "-"),
+              "{{lama_hari}}": _escSpd(lamaHari),
+              "{{lama_hari_teks}}": _escSpd(getTerbilang(lamaHari)),
+              "{{tgl_berangkat}}": _escSpd(formatTglPlh(tglBerangkat)),
+              "{{tgl_kembali}}": _escSpd(formatTglPlh(tglKembali)),
+              "{{instansi}}": _escSpd(dataEkstra.instansi || "-"),
+              "{{mata_anggaran}}": _escSpd(dataEkstra.mata_anggaran || "-"),
               "{{keterangan_lain}}": "<div style='min-height: 55px;'>-</div>",
               
               // FIX: Menyuntikkan nama ttd (Full dengan Gelar) ke Halaman 2
-              "{{jabatan_ttd_st}}": ttdST.jabatan || "-",
-              "{{nama_ttd_st}}": ttdST.nama || "-",
-              "{{nip_ttd_st}}": ttdST.nip || "-"
+              "{{jabatan_ttd_st}}": _escSpd(ttdST.jabatan || "-"),
+              "{{nama_ttd_st}}": _escSpd(ttdST.nama || "-"),
+              "{{nip_ttd_st}}": _escSpd(ttdST.nip || "-")
           };
 
           // FIX: INI BARIS AJAIB YANG KEMAREN TERHAPUS!
@@ -113,7 +116,7 @@ function printSuratPerjalananDinas(idST, nipPesertaTarget) {
                   strPengikutHtml += `
                     <tr>
                        <td style="border-right: 1px solid black !important; border-top: none !important; border-left: none !important; padding: 6px 8px; text-align: center; ${btmBorder}">${idx + 1}.</td>
-                       <td style="border-right: 1px solid black !important; border-top: none !important; border-left: none !important; padding: 6px 8px; ${btmBorder}">${pengikut.nama}</td>
+                       <td style="border-right: 1px solid black !important; border-top: none !important; border-left: none !important; padding: 6px 8px; ${btmBorder}">${_escSpd(pengikut.nama)}</td>
                        <td style="border-right: 1px solid black !important; border-top: none !important; border-left: none !important; padding: 6px 8px; text-align: center; ${btmBorder}">-</td>
                        <td style="border-right: none !important; border-top: none !important; border-left: none !important; padding: 6px 8px; text-align: center; ${btmBorder}">-</td>
                     </tr>

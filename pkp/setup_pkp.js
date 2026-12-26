@@ -5,7 +5,7 @@
  * ========================================================
  */
 
-function checkAndCreateSheetPKP(sheetName, headers) {
+function checkAndCreateSheetPKP_(sheetName, headers) {
   if (!sheetName || !headers || headers.length === 0) return null;
 
   var ss = getDB();
@@ -25,12 +25,12 @@ function checkAndCreateSheetPKP(sheetName, headers) {
   return sheet;
 }
 
-function preparePKPDatabase() {
-  checkAndCreateSheetPKP("pkp_dokumen", ["ID_PKP", "NIP_Pegawai", "NIP_Penilai", "Tahun", "Status", "Nilai_Akhir", "Timestamp", "NIP_Atasan_Pejabat"]);
-  checkAndCreateSheetPKP("pkp_rencana", ["ID_Item", "ID_PKP", "Jenis", "Sasaran_Kegiatan", "Indikator_Kinerja", "Kuantitas", "Satuan", "Mutu", "Waktu", "Pagu_Anggaran", "Status_Item", "Timestamp"]);
-  checkAndCreateSheetPKP("pck_dokumen", ["ID_PCK", "NIP_Pegawai", "Bulan", "Tahun", "Total_Rencana", "Progress", "Status", "Nilai_Akhir", "Timestamp"]);
-  checkAndCreateSheetPKP("pck_realisasi", ["ID_Realisasi", "ID_PCK", "ID_Item_PK", "Real_Kuantitas", "Real_Mutu", "Capaian", "Timestamp"]);
-  checkAndCreateSheetPKP("master_kinerja", ["ID_Tugas", "Jabatan", "Kategori", "Sasaran_Kegiatan", "Indikator_Kinerja", "Satuan_Default", "Mutu_Default", "Waktu_Default"]);
+function preparePKPDatabase_() {
+  checkAndCreateSheetPKP_("pkp_dokumen", ["ID_PKP", "NIP_Pegawai", "NIP_Penilai", "Tahun", "Status", "Nilai_Akhir", "Timestamp", "NIP_Atasan_Pejabat"]);
+  checkAndCreateSheetPKP_("pkp_rencana", ["ID_Item", "ID_PKP", "Jenis", "Sasaran_Kegiatan", "Indikator_Kinerja", "Kuantitas", "Satuan", "Mutu", "Waktu", "Pagu_Anggaran", "Status_Item", "Timestamp"]);
+  checkAndCreateSheetPKP_("pck_dokumen", ["ID_PCK", "NIP_Pegawai", "Bulan", "Tahun", "Total_Rencana", "Progress", "Status", "Nilai_Akhir", "Timestamp"]);
+  checkAndCreateSheetPKP_("pck_realisasi", ["ID_Realisasi", "ID_PCK", "ID_Item_PK", "Real_Kuantitas", "Real_Mutu", "Capaian", "Timestamp"]);
+  checkAndCreateSheetPKP_("master_kinerja", ["ID_Tugas", "Jabatan", "Kategori", "Sasaran_Kegiatan", "Indikator_Kinerja", "Satuan_Default", "Mutu_Default", "Waktu_Default"]);
 }
 
 /**

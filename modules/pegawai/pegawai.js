@@ -404,7 +404,7 @@
           }
           const appUrl = "https://sso.pa-indramayu.go.id/";
           const msg = `*INFORMASI AKUN TRANSKEP* 🏢\nHalo ${sapaan} *${user.nama}*,\n\nBerikut kredensial login Anda:\n\n👤 *NIP / Username:* ${user.nip}\n🔑 *Kata Sandi:* ${displayPass}\n\n🔗 *Link Login:*\n${appUrl}`;
-          window.open("https://api.whatsapp.com/send?phone=" + phone + "&text=" + encodeURIComponent(msg), '_blank');
+          window.open("https://api.whatsapp.com/send?phone=" + phone + "&text=" + encodeURIComponent(msg), '_blank', 'noopener,noreferrer');
         },
         exportPegawaiToExcel() {
           if (typeof XLSX === 'undefined') {
@@ -506,7 +506,7 @@
                   if(res && res.status === 'success') {
                       if(window.showNotify) window.showNotify("Selesai", "Berhasil diproses.", "success");
                       this.fetchResetQueue(); 
-                      window.open("https://api.whatsapp.com/send?phone=" + q.no_wa + "&text=" + encodeURIComponent(msg), '_blank');
+                      window.open("https://api.whatsapp.com/send?phone=" + q.no_wa + "&text=" + encodeURIComponent(msg), '_blank', 'noopener,noreferrer');
                   } else {
                       if(window.showNotify) window.showNotify("Gagal", (res ? res.message : null) || "Gagal memproses antrean.", "error");
                   }

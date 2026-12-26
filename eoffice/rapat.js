@@ -316,15 +316,31 @@ function initAudioDriveUploadSession(payload, adminNip, clientToken) {
 
     const audioMeta = normalizeRapatAudioMimeAndExt_(p.file_name || 'rekaman_rapat.m4a', p.mime_type || '');
     const rawOrigin = String(p.origin || '').trim();
-    const safeOrigin = /^https?:\/\/[a-zA-Z0-9._:-]+$/i.test(rawOrigin) ? rawOrigin : '';
+    const allowedOrigins = [
+      'https://sso.pa-indramayu.go.id',
+      'https://transkep.github.io',
+      'https://sopiyandedi.github.io'
+    ];
+    const isLocalOrigin = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i.test(rawOrigin);
+    const safeOrigin = (allowedOrigins.indexOf(rawOrigin) !== -1 || isLocalOrigin) ? rawOrigin : '';
 
     const safePrefix = String(p.id_rapat || 'RPT').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'RPT';
     const stamp = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMdd_HHmmss');
     const finalName = 'Audio_' + safePrefix + '_' + stamp + '_' + Math.floor(Math.random() * 1000) + '.' + audioMeta.ext;
 
     const parts = resolveRapatFolderParts_(p);
-    const folder = getOrCreateFotoRapatFolder_(p);
-    const folderPath = 'Arsip Foto Rapat TRANSKEP / ' + parts.year + ' / ' + parts.month + ' / ' + parts.title;
+    // H3: Simpan audio rekaman rapat rahasia di folder khusus Admin-only (terpisah dari Arsip Foto Rapat)
+    const audioRootFolders = DriveApp.getFoldersByName('Arsip Audio Rapat TRANSKEP');
+    const audioRoot = audioRootFolders.hasNext() ? audioRootFolders.next() : DriveApp.createFolder('Arsip Audio Rapat TRANSKEP');
+    if (typeof setPrivateDriveSharing_ === 'function') setPrivateDriveSharing_(audioRoot);
+    const getOrSub = (parent, subName) => {
+      const it = parent.getFoldersByName(subName);
+      const sub = it.hasNext() ? it.next() : parent.createFolder(subName);
+      if (typeof setPrivateDriveSharing_ === 'function') setPrivateDriveSharing_(sub);
+      return sub;
+    };
+    const folder = getOrSub(getOrSub(getOrSub(audioRoot, parts.year), parts.month), parts.title);
+    const folderPath = 'Arsip Audio Rapat TRANSKEP / ' + parts.year + ' / ' + parts.month + ' / ' + parts.title;
 
     const initHeaders = {
       Authorization: 'Bearer ' + ScriptApp.getOAuthToken(),
@@ -404,7 +420,9 @@ function finalizeAudioDriveUpload(payload, adminNip, clientToken) {
     const file = DriveApp.getFileById(fileId);
     if (typeof collectDriveAncestorMeta_ === 'function') {
       const meta = collectDriveAncestorMeta_(file, 5);
-      if (!meta || !Array.isArray(meta.names) || meta.names.indexOf('Arsip Foto Rapat TRANSKEP') === -1) {
+      const inAudioFolder = meta && Array.isArray(meta.names) && meta.names.indexOf('Arsip Audio Rapat TRANSKEP') !== -1;
+      const inLegacyFotoFolder = meta && Array.isArray(meta.names) && meta.names.indexOf('Arsip Foto Rapat TRANSKEP') !== -1;
+      if (!inAudioFolder && !inLegacyFotoFolder) {
         return { status: 'error', message: 'Akses Ditolak: File berada di luar folder arsip rapat resmi.' };
       }
     }
@@ -875,11 +893,8 @@ function generateAiNotulenRapat(payload, adminNip, clientToken) {
     }
 
     const props = PropertiesService.getScriptProperties();
-    const n8nWebhookUrl = String(
-      props.getProperty('N8N_WEBHOOK_AI_NOTULEN') ||
-      'https://supernova-endpoint-unsubtly.ngrok-free.dev/webhook/transkep-ai-notulen'
-    ).trim();
-    const webhookSecret = String(props.getProperty('TRANSKEP_WEBHOOK_KEY') || 'TRANSKEP_WA_BOT_2026').trim();
+    const n8nWebhookUrl = String(props.getProperty('N8N_WEBHOOK_AI_NOTULEN') || '').trim();
+    const webhookSecret = String(props.getProperty('TRANSKEP_WEBHOOK_KEY') || '').trim();
     const verifiedExecUrl = String(
       props.getProperty('TRANSKEP_EXEC_URL') ||
       'https://script.google.com/macros/s/AKfycbzFrbQTqmVzMio7mderK-S9ntFVjXiWYFgnXfy9fW_SUKOcIxfPywP2He1flhaK_AZ0ZA/exec'
@@ -889,6 +904,9 @@ function generateAiNotulenRapat(payload, adminNip, clientToken) {
     // JALUR ASYNC FILE BESAR (GOOGLE DRIVE s.d. 2 GB -> FFmpeg -> GEMINI FILES API 2-PASS)
     // =========================================================================
     if (audioDriveFileId) {
+      if (!n8nWebhookUrl || !webhookSecret) {
+        return { status: 'error', message: 'N8N_WEBHOOK_AI_NOTULEN atau TRANSKEP_WEBHOOK_KEY belum dikonfigurasi di ScriptProperties.' };
+      }
       if (!/^[a-zA-Z0-9_-]{10,120}$/.test(audioDriveFileId)) {
         return { status: 'error', message: "Parameter 'audio_drive_file_id' tidak valid." };
       }
@@ -1116,10 +1134,13 @@ function generateAiNotulenRapat(payload, adminNip, clientToken) {
             outboundPayload.agenda + '\nPimpinan: ' + outboundPayload.pemimpin + '\nCatatan: ' + (transcriptText || '-')
         });
         const geminiResp = UrlFetchApp.fetch(
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(directGeminiKey),
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
           {
             method: 'post',
             contentType: 'application/json',
+            headers: {
+              'x-goog-api-key': directGeminiKey
+            },
             payload: JSON.stringify({
               contents: [{ role: 'user', parts: parts }],
               generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
@@ -1145,7 +1166,8 @@ function generateAiNotulenRapat(payload, adminNip, clientToken) {
           }
         }
       } catch (eGem) {
-        lastErrorMsg = (lastErrorMsg ? lastErrorMsg + ' | ' : '') + 'Gemini direct error: ' + eGem.toString();
+        Logger.log('Gemini direct error: ' + eGem.toString());
+        lastErrorMsg = (lastErrorMsg ? lastErrorMsg + ' | ' : '') + 'Layanan Gemini langsung mengalami gangguan sementara.';
       }
     }
 
@@ -1180,7 +1202,10 @@ function callbackAiNotulenJobFromExternal_(payload) {
     }
 
     const scriptProps = PropertiesService.getScriptProperties();
-    const configuredKey = String(scriptProps.getProperty('TRANSKEP_WEBHOOK_KEY') || 'TRANSKEP_WA_BOT_2026').trim();
+    const configuredKey = String(scriptProps.getProperty('TRANSKEP_WEBHOOK_KEY') || '').trim();
+    if (!configuredKey) {
+      return { status: 'error', message: 'TRANSKEP_WEBHOOK_KEY belum dikonfigurasi di ScriptProperties.' };
+    }
     const incomingKey = String(p.secret_key || '').trim();
     const isKeyMatch = (typeof constantTimeEquals_ === 'function')
       ? constantTimeEquals_(incomingKey, configuredKey)
@@ -1684,8 +1709,12 @@ function summarizeKepadaRapat_(payload) {
 function triggerN8nSuratKeluarRapat_(idRapat, payload) {
   try {
     const props = PropertiesService.getScriptProperties();
-    const webhookUrl = props.getProperty('N8N_WEBHOOK_SURAT_KELUAR') ||
-      'https://supernova-endpoint-unsubtly.ngrok-free.dev/webhook/generate-surat-keluar';
+    const webhookUrl = String(props.getProperty('N8N_WEBHOOK_SURAT_KELUAR') || '').trim();
+    const webhookSecret = String(props.getProperty('TRANSKEP_WEBHOOK_KEY') || '').trim();
+    if (!webhookUrl || !webhookSecret) {
+      Logger.log('⚠️ [n8n Rapat Trigger] Dibatalkan: N8N_WEBHOOK_SURAT_KELUAR atau TRANSKEP_WEBHOOK_KEY belum dikonfigurasi.');
+      return { ok: false, code: 0, message: 'N8N_WEBHOOK_SURAT_KELUAR atau TRANSKEP_WEBHOOK_KEY belum dikonfigurasi di ScriptProperties.' };
+    }
     const verifiedExecUrl = props.getProperty('TRANSKEP_EXEC_URL') ||
       'https://script.google.com/macros/s/AKfycbzFrbQTqmVzMio7mderK-S9ntFVjXiWYFgnXfy9fW_SUKOcIxfPywP2He1flhaK_AZ0ZA/exec';
 
@@ -1703,7 +1732,7 @@ function triggerN8nSuratKeluarRapat_(idRapat, payload) {
       agenda: agendaStr,
       tanggal_surat: tglSuratIso,
       callback_url: verifiedExecUrl,
-      secret_key: props.getProperty('TRANSKEP_WEBHOOK_KEY') || 'TRANSKEP_WA_BOT_2026',
+      secret_key: webhookSecret,
       rapat_snapshot: compactSnap,
       task: {
         tipe: 'UNDANGAN_RAPAT',
@@ -1850,7 +1879,10 @@ function updateNomorSuratRapatFromExternal_(payload) {
     }
 
     const scriptProps = PropertiesService.getScriptProperties();
-    const configuredKey = String(scriptProps.getProperty('TRANSKEP_WEBHOOK_KEY') || 'TRANSKEP_WA_BOT_2026').trim();
+    const configuredKey = String(scriptProps.getProperty('TRANSKEP_WEBHOOK_KEY') || '').trim();
+    if (!configuredKey) {
+      return { status: 'error', message: 'TRANSKEP_WEBHOOK_KEY belum dikonfigurasi di ScriptProperties.' };
+    }
     const incomingKey = String(payload.secret_key || '').trim();
     const isKeyMatch = (typeof constantTimeEquals_ === 'function')
       ? constantTimeEquals_(incomingKey, configuredKey)

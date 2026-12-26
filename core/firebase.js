@@ -507,11 +507,10 @@ const TranskepFirebase = {
     }
 
     const ackItem = { nip: cleanNip, tanggal_baca: tgl };
+    const ackPatch = { updated_at: this._serverTimestamp() };
+    ackPatch['acknowledgments_map.' + cleanNip] = ackItem;
 
-    await db.collection(this.SK_COLLECTION).doc(cleanSkId).update({
-      acknowledgments: firebase.firestore.FieldValue.arrayUnion(ackItem),
-      updated_at: this._serverTimestamp()
-    });
+    await db.collection(this.SK_COLLECTION).doc(cleanSkId).update(ackPatch);
 
     return { status: 'success', sk_id: cleanSkId, nip: cleanNip, tanggal_baca: tgl, message: 'Acknowledgment SK berhasil dicatat di Cloud Firestore.' };
   },
@@ -891,11 +890,10 @@ const TranskepFirebase = {
     }
 
     const ackItem = { nip: cleanNip, tanggal_baca: tgl };
+    const ackPatch = { updated_at: this._serverTimestamp() };
+    ackPatch['acknowledgments_map.' + cleanNip] = ackItem;
 
-    await db.collection(this.SOP_COLLECTION).doc(cleanSopId).update({
-      acknowledgments: firebase.firestore.FieldValue.arrayUnion(ackItem),
-      updated_at: this._serverTimestamp()
-    });
+    await db.collection(this.SOP_COLLECTION).doc(cleanSopId).update(ackPatch);
 
     return { status: 'success', sop_id: cleanSopId, nip: cleanNip, tanggal_baca: tgl, message: 'Acknowledgment SOP berhasil dicatat di Cloud Firestore.' };
   },
@@ -1386,14 +1384,14 @@ const TranskepFirebase = {
   SK_ALLOWED_FIELDS: [
     'id', 'judul_sk', 'no_sk', 'pj_sk', 'link_drive', 'tgl_sk', 'tgl_input',
     'status', 'versi_aktif', 'members', 'naskah_utama', 'lampiran',
-    'template_gdoc_id', 'revisi_history', 'acknowledgments', 'is_firebase',
+    'template_gdoc_id', 'revisi_history', 'acknowledgments', 'acknowledgments_map', 'is_firebase',
     'updated_at', 'created_at'
   ],
 
   SOP_ALLOWED_FIELDS: [
     'id', 'judul_sop', 'nomor_sop', 'kategori_pj', 'tanggal_pembuatan',
     'tanggal_revisi', 'tanggal_efektif', 'link_drive', 'pelaksana',
-    'pelaksana_json', 'acknowledgments', 'is_firebase', 'updated_at', 'created_at'
+    'pelaksana_json', 'acknowledgments', 'acknowledgments_map', 'is_firebase', 'updated_at', 'created_at'
   ],
 
   JOBDES_ALLOWED_FIELDS: [
@@ -1621,6 +1619,9 @@ const TranskepFirebase = {
     const serverTs = this._serverTimestamp();
 
     const caller = this.getCallerIdentity();
+    if (!caller.isAdmin) {
+      throw new Error('Akses Ditolak: Penulisan dokumen KGB di Cloud Firestore khusus Admin/Operator.');
+    }
     const payload = {
       id: docId,
       id_kgb: docId,
@@ -1991,7 +1992,11 @@ const TranskepFirebase = {
   async getFirestoreEofficeApels() {
     const db = this.getDb();
     if (!db || !(await this._ensureAuthForRead(false))) return [];
-    const snapshot = await db.collection(this.EOFFICE_APEL_COLLECTION).get();
+    const caller = this.getCallerIdentity();
+    const ref = caller.isAdmin
+      ? db.collection(this.EOFFICE_APEL_COLLECTION)
+      : db.collection(this.EOFFICE_APEL_COLLECTION).where('doc_type', '==', 'tahun');
+    const snapshot = await ref.get();
     const list = [];
     snapshot.forEach(doc => {
       list.push(doc.data());
@@ -2006,7 +2011,11 @@ const TranskepFirebase = {
     const db = this.getDb();
     if (!db) return null;
     return this._whenAuthGatedSnapshot(() => {
-      return db.collection(this.EOFFICE_APEL_COLLECTION).onSnapshot(
+      const caller = this.getCallerIdentity();
+      const ref = caller.isAdmin
+        ? db.collection(this.EOFFICE_APEL_COLLECTION)
+        : db.collection(this.EOFFICE_APEL_COLLECTION).where('doc_type', '==', 'tahun');
+      return ref.onSnapshot(
         (snapshot) => {
           const list = [];
           snapshot.forEach(doc => {
@@ -2044,6 +2053,9 @@ const TranskepFirebase = {
     const asStr = (v, fb = '') => (v === undefined || v === null) ? fb : String(v);
     const serverTs = this._serverTimestamp();
     const caller = this.getCallerIdentity();
+    if (!caller.isAdmin) {
+      throw new Error('Akses Ditolak: Penulisan Surat Tugas (ST/SPD/Plh) di Cloud Firestore khusus Admin/Operator.');
+    }
     const payload = {
       id: docId,
       waktu: asStr(stData.waktu, nowStr) || nowStr,
@@ -2068,7 +2080,7 @@ const TranskepFirebase = {
       payload.created_at = serverTs;
     }
 
-    await this._writeDocWithDiagnostics(db, this.SURAT_TUGAS_COLLECTION, docId, payload, this.SURAT_TUGAS_ALLOWED_FIELDS, { adminOnly: false });
+    await this._writeDocWithDiagnostics(db, this.SURAT_TUGAS_COLLECTION, docId, payload, this.SURAT_TUGAS_ALLOWED_FIELDS, { adminOnly: true });
     return { status: 'success', id: docId, data: payload, message: 'Surat Tugas berhasil disimpan di Cloud Firestore.' };
   },
 

@@ -243,7 +243,7 @@ document.addEventListener("DOMContentLoaded", () => {
             // FIX: Pintasan Buka Folder Google Drive TRANSKEP SOP (Anti-Popup Blocker)
             async openSopDriveFolder() {
                 if (this.sopDriveFolderUrl) {
-                    window.open(this.sopDriveFolderUrl, '_blank');
+                    window.open(this.sopDriveFolderUrl, '_blank', 'noopener,noreferrer');
                     return;
                 }
                 const token = localStorage.getItem('transkep_session_token');
@@ -263,7 +263,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         if (newTab) {
                             newTab.location.href = res.url;
                         } else {
-                            window.open(res.url, '_blank');
+                            window.open(res.url, '_blank', 'noopener,noreferrer');
                         }
                     } else {
                         if (newTab) newTab.close();
@@ -652,28 +652,37 @@ document.addEventListener("DOMContentLoaded", () => {
             },
 
             isSopAcknowledged(sopId, nip) {
-                if (this.globalState.sopAckList && this.globalState.sopAckList.some(a => String(a.sop_id) === String(sopId) && String(a.nip) === String(nip))) {
+                const cleanNip = String(nip || '').replace(/['"\s]/g, '').trim();
+                if (this.globalState.sopAckList && this.globalState.sopAckList.some(a => String(a.sop_id) === String(sopId) && String(a.nip) === cleanNip)) {
                     return true;
                 }
                 const fSop = (this.firestoreSops || []).find(s => String(s.id) === String(sopId));
-                if (fSop && Array.isArray(fSop.acknowledgments)) {
-                    return fSop.acknowledgments.some(a => String(a.nip) === String(nip));
+                if (fSop) {
+                    if (fSop.acknowledgments_map && typeof fSop.acknowledgments_map === 'object' && fSop.acknowledgments_map[cleanNip]) return true;
+                    if (Array.isArray(fSop.acknowledgments) && fSop.acknowledgments.some(a => String(a.nip) === cleanNip)) return true;
                 }
                 const gSop = (this.globalState.sopList || []).find(s => String(s.id) === String(sopId));
-                if (gSop && Array.isArray(gSop.acknowledgments)) {
-                    return gSop.acknowledgments.some(a => String(a.nip) === String(nip));
+                if (gSop) {
+                    if (gSop.acknowledgments_map && typeof gSop.acknowledgments_map === 'object' && gSop.acknowledgments_map[cleanNip]) return true;
+                    if (Array.isArray(gSop.acknowledgments) && gSop.acknowledgments.some(a => String(a.nip) === cleanNip)) return true;
                 }
                 return false;
             },
             getSopAckDate(sopId, nip) {
+                const cleanNip = String(nip || '').replace(/['"\s]/g, '').trim();
                 if (this.globalState.sopAckList) {
-                    const ackData = this.globalState.sopAckList.find(a => String(a.sop_id) === String(sopId) && String(a.nip) === String(nip));
+                    const ackData = this.globalState.sopAckList.find(a => String(a.sop_id) === String(sopId) && String(a.nip) === cleanNip);
                     if (ackData && ackData.tanggal_baca) return ackData.tanggal_baca.split(' ')[0];
                 }
                 const fSop = (this.firestoreSops || []).find(s => String(s.id) === String(sopId));
-                if (fSop && Array.isArray(fSop.acknowledgments)) {
-                    const ack = fSop.acknowledgments.find(a => String(a.nip) === String(nip));
-                    if (ack && ack.tanggal_baca) return ack.tanggal_baca.split(' ')[0];
+                if (fSop) {
+                    if (fSop.acknowledgments_map && typeof fSop.acknowledgments_map === 'object' && fSop.acknowledgments_map[cleanNip] && fSop.acknowledgments_map[cleanNip].tanggal_baca) {
+                        return String(fSop.acknowledgments_map[cleanNip].tanggal_baca).split(' ')[0];
+                    }
+                    if (Array.isArray(fSop.acknowledgments)) {
+                        const ack = fSop.acknowledgments.find(a => String(a.nip) === cleanNip);
+                        if (ack && ack.tanggal_baca) return ack.tanggal_baca.split(' ')[0];
+                    }
                 }
                 return '-';
             },
@@ -891,7 +900,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     return;
                 }
                 const waLink = "https://api.whatsapp.com/send?phone=" + phone + "&text=" + encodeURIComponent(this.buildSopRekapWaMessage());
-                window.open(waLink, '_blank');
+                window.open(waLink, '_blank', 'noopener,noreferrer');
                 this.showModalWaRekapSop = false;
             },
 
@@ -919,8 +928,12 @@ document.addEventListener("DOMContentLoaded", () => {
                                     this.globalState.sopList.push({ ...fSop, is_firebase: true });
                                 }
 
-                                if (Array.isArray(fSop.acknowledgments) && Array.isArray(this.globalState.sopAckList)) {
-                                    fSop.acknowledgments.forEach(ack => {
+                                const combinedSopAcks = [];
+                                if (Array.isArray(fSop.acknowledgments)) combinedSopAcks.push(...fSop.acknowledgments);
+                                if (fSop.acknowledgments_map && typeof fSop.acknowledgments_map === 'object') combinedSopAcks.push(...Object.values(fSop.acknowledgments_map));
+                                if (combinedSopAcks.length > 0 && Array.isArray(this.globalState.sopAckList)) {
+                                    combinedSopAcks.forEach(ack => {
+                                        if (!ack || !ack.nip) return;
                                         const ackIdx = this.globalState.sopAckList.findIndex(a => String(a.sop_id) === String(fSop.id) && String(a.nip) === String(ack.nip));
                                         if (ackIdx > -1) {
                                             this.globalState.sopAckList[ackIdx] = { ...this.globalState.sopAckList[ackIdx], ...ack };

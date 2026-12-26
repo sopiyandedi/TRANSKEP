@@ -234,8 +234,9 @@
   function buildHalamanFotoRapatHtml_(resolvedFotos) {
     if (!Array.isArray(resolvedFotos) || resolvedFotos.length === 0) return '';
 
+    var safeImgRe_ = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
     var valid = resolvedFotos.filter(function (f) {
-      return f && f.src && String(f.src).indexOf('data:image/') === 0;
+      return f && f.src && safeImgRe_.test(String(f.src).trim());
     });
     if (valid.length === 0) return '';
 

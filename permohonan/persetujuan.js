@@ -427,7 +427,7 @@ function isMagicCutiTokenExpired_(token, targetRow) {
       }
     } catch (e) {}
   }
-  return false;
+  return true; // Fail-closed untuk token legacy tanpa tanggal valid
 }
 
 function matchMagicTokenSafely_(rowToken, inputToken) {
@@ -973,6 +973,18 @@ function processMagicLinkApproval(token, decision, notes) {
       }
     }
 
+    if (typeof logAuditEventServer_ === 'function') {
+      try {
+        logAuditEventServer_({
+          actor_nip: 'MAGIC_LINK',
+          kategori: 'CUTI',
+          aksi: 'MAGIC_LINK_APPROVAL',
+          target: String(decision || ''),
+          detail: 'Persetujuan/penolakan cuti diproses melalui tautan Magic Link WA.',
+          severity: 'info'
+        });
+      } catch (eAudit) {}
+    }
     return responsePayload;
   } catch (err) {
     return { status: 'error', message: err.toString() };
@@ -1600,7 +1612,11 @@ function triggerN8nSuratKeluarCuti_(id, logRecord, namaPemohon, nip) {
         ket: 'cuti ' + jenisCuti.toLowerCase()
       },
       callback_url: verifiedExecUrl,
-      secret_key: props.getProperty('TRANSKEP_WEBHOOK_KEY') || 'TRANSKEP_WA_BOT_2026',
+      secret_key: (function () {
+        const k = String(props.getProperty('TRANSKEP_WEBHOOK_KEY') || '').trim();
+        if (!k) throw new Error('TRANSKEP_WEBHOOK_KEY belum dikonfigurasi di ScriptProperties.');
+        return k;
+      })(),
       timestamp: new Date().toISOString()
     };
 
@@ -1632,7 +1648,10 @@ function updateNomorSuratCutiFromExternal_(payload) {
     }
 
     const scriptProps = PropertiesService.getScriptProperties();
-    const configuredKey = String(scriptProps.getProperty("TRANSKEP_WEBHOOK_KEY") || "TRANSKEP_WA_BOT_2026").trim();
+    const configuredKey = String(scriptProps.getProperty("TRANSKEP_WEBHOOK_KEY") || "").trim();
+    if (!configuredKey) {
+      return { status: 'error', message: "TRANSKEP_WEBHOOK_KEY belum dikonfigurasi di ScriptProperties." };
+    }
     const incomingKey = String(payload.secret_key || '').trim();
     const isKeyMatch = (typeof constantTimeEquals_ === 'function')
       ? constantTimeEquals_(incomingKey, configuredKey)
@@ -1671,7 +1690,8 @@ function updateNomorSuratCutiFromExternal_(payload) {
       sheetCuti.getRange(1, 20).setValue('nomor_surat');
     }
 
-    sheetCuti.getRange(targetRow, 20).setNumberFormat('@').setValue(cleanNomor);
+    const sf = (typeof sanitizeFormulaInput === 'function') ? sanitizeFormulaInput : (v => v);
+    sheetCuti.getRange(targetRow, 20).setNumberFormat('@').setValue(sf(cleanNomor));
     targetRecord[19] = cleanNomor;
 
     SpreadsheetApp.flush();

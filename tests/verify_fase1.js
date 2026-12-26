@@ -237,14 +237,14 @@ assert.strictEqual(sandbox.cekOtorisasi('198001012005011001', 'v2.' + fakePayloa
 const admLogin = sandbox.verifyLogin('198001012005011001', 'adminPass123');
 assert.strictEqual(admLogin.status, 'success', 'Admin login should succeed');
 assert(admLogin.token.startsWith('v2.'), 'Token must be signed v2 token');
-assert(String(userRows[1][5]).startsWith('SHA256$'), 'Plaintext password must auto-upgrade to SHA256$ in sheet');
+assert(String(userRows[1][5]).startsWith('PBKDF2$'), 'Plaintext password must auto-upgrade to PBKDF2$ in sheet');
 
 // Also verify legacy ENC$ password still works and upgrades to SHA256$
 const encLegacy = sandbox.encryptField_('legacyPass99');
 userRows.push(['199505052020011005', 'Legacy ENC', 'Staf', 'Pegawai', sandbox.encryptField_('081555556666'), encLegacy, 6, 6, 12, 12, 5, 0, 0, 0, 'II/c', sandbox.encryptField_('Alamat'), '', '', 58, '', '', '', '', '', '', 'Fungsional Umum']);
 const legacyLogin = sandbox.verifyLogin('199505052020011005', 'legacyPass99');
 assert.strictEqual(legacyLogin.status, 'success', 'Legacy ENC$ password must still log in smoothly');
-assert(String(userRows[4][5]).startsWith('SHA256$'), 'Legacy ENC$ password must auto-upgrade to SHA256$');
+assert(String(userRows[4][5]).startsWith('PBKDF2$'), 'Legacy ENC$ password must auto-upgrade to PBKDF2$');
 
 const pegLogin = sandbox.verifyLogin('199002022015012002', 'pegawaiPass123');
 assert.strictEqual(pegLogin.status, 'success', 'Pegawai login should succeed');
@@ -279,7 +279,7 @@ const adminBulk = sandbox.getBulkData('198001012005011001', admLogin.token, '');
 assert.strictEqual(adminBulk.status, 'UPDATED');
 assert(!('temp_pass' in adminBulk.data), 'getBulkData.data must not contain temp_pass key');
 assert(adminBulk.data.usersList.every(u => u.pass === '[Telah Dienkripsi]'), 'Admin getBulkData must only show [Telah Dienkripsi], never plaintext or hash');
-assert(!JSON.stringify(adminBulk).includes('SHA256$') && !JSON.stringify(adminBulk).includes('adminPass123'), 'No hash or plaintext password in Admin bulk payload');
+assert(!JSON.stringify(adminBulk).includes('PBKDF2$') && !JSON.stringify(adminBulk).includes('SHA256$') && !JSON.stringify(adminBulk).includes('adminPass123'), 'No hash or plaintext password in Admin bulk payload');
 
 const pegBulk = sandbox.getBulkData('199002022015012002', pegLogin2.token, '');
 assert.strictEqual(pegBulk.status, 'UPDATED');
@@ -291,7 +291,7 @@ const chFail = sandbox.changeMyPassword('199002022015012002', 'pegawaiPass123', 
 assert.strictEqual(chFail.status, 'error', 'Password < 5 chars must fail');
 const chOk = sandbox.changeMyPassword('199002022015012002', 'pegawaiPass123', 'newPegawai2026!', pegLogin2.token);
 assert.strictEqual(chOk.status, 'success', 'Valid changeMyPassword should succeed');
-assert(String(userRows[2][5]).startsWith('SHA256$'), 'changeMyPassword must store SHA256$ hash');
+assert(String(userRows[2][5]).startsWith('PBKDF2$'), 'changeMyPassword must store PBKDF2$ hash');
 assert.strictEqual(sandbox.verifyLogin('199002022015012002', 'newPegawai2026!').status, 'success');
 assert(chOk.token && chOk.token !== pegLogin2.token, 'changeMyPassword must return rotated session token');
 assert.strictEqual(sandbox.cekOtorisasi('199002022015012002', pegLogin2.token), false, 'Old token must be revoked after changeMyPassword');
@@ -300,7 +300,7 @@ pegLogin2.token = chOk.token;
 // Request password reset queues pending SHA256$ token & no temp_pass leak in getBulkData
 const rstRes = sandbox.requestPasswordReset('081311112222');
 assert.strictEqual(rstRes.status, 'success');
-assert(String(userRows[3][5]).startsWith('SHA256$'), 'user_data col 6 must stay SHA256$ hashed');
+assert(String(userRows[3][5]).startsWith('PBKDF2$'), 'user_data col 6 must stay PBKDF2$ hashed');
 assert(sentWaCalls.some(w => /^TR-[A-Z0-9]{8}$/.test((w.text.match(/TR-[A-Z0-9]{6,12}/) || [])[0] || '')), 'WAHA should receive OTP');
 const opOtp = sentWaCalls.find(w => /TR-[A-Z0-9]{6,12}/.test(w.text)).text.match(/TR-[A-Z0-9]{6,12}/)[0];
 const opLoginOtp = sandbox.verifyLogin('199103032016011003', opOtp);
@@ -390,6 +390,7 @@ for (const badKgbCb of [
 
 // I. KGB MYSIMS Request RPC, Anti-Double Trigger, OAuth2 Bearer Firestore Sync & ST Bearer Sync
 propsStore.TRANSKEP_WEBHOOK_KEY = 'TEST_HOOK_KEY_127';
+propsStore.N8N_WEBHOOK_SURAT_KELUAR = 'https://n8n.example.internal/webhook/generate-surat-keluar';
 const { privateKey: saPrivKey } = crypto.generateKeyPairSync('rsa', {
   modulusLength: 2048,
   privateKeyEncoding: { type: 'pkcs8', format: 'pem' }

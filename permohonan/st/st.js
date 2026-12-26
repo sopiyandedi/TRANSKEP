@@ -3,7 +3,7 @@
 // Deskripsi: Backend Controller Surat Tugas (ST) (Aman & Terpusat)
 // ==========================================
 
-function setupSheetST() {
+function setupSheetST_() {
   try {
     const ss = getDB();
     let sheetST = ss.getSheetByName('st_log');
@@ -174,8 +174,12 @@ function getSettingsST(userNip, clientToken) {
 function triggerN8nSuratTugas_(idST, payload) {
   try {
     const props = PropertiesService.getScriptProperties();
-    const webhookUrl = props.getProperty('N8N_WEBHOOK_SURAT_KELUAR') ||
-      'https://supernova-endpoint-unsubtly.ngrok-free.dev/webhook/generate-surat-keluar';
+    const webhookUrl = String(props.getProperty('N8N_WEBHOOK_SURAT_KELUAR') || '').trim();
+    const webhookSecret = String(props.getProperty('TRANSKEP_WEBHOOK_KEY') || '').trim();
+    if (!webhookUrl || !webhookSecret) {
+      Logger.log('⚠️ [n8n ST Trigger] Dibatalkan: N8N_WEBHOOK_SURAT_KELUAR atau TRANSKEP_WEBHOOK_KEY belum dikonfigurasi.');
+      return;
+    }
 
     const verifiedExecUrl = props.getProperty('TRANSKEP_EXEC_URL') ||
       'https://script.google.com/macros/s/AKfycbzFrbQTqmVzMio7mderK-S9ntFVjXiWYFgnXfy9fW_SUKOcIxfPywP2He1flhaK_AZ0ZA/exec';
@@ -271,7 +275,7 @@ function triggerN8nSuratTugas_(idST, payload) {
       id_st: String(idST),
       tanggal_surat: tglSuratToday,
       callback_url: verifiedExecUrl,
-      secret_key: props.getProperty('TRANSKEP_WEBHOOK_KEY') || 'TRANSKEP_WA_BOT_2026',
+      secret_key: webhookSecret,
       tasks: tasks,
       timestamp: new Date().toISOString()
     };
@@ -395,7 +399,10 @@ function updateNomorSuratTugasFromExternal_(payload) {
     }
 
     const scriptProps = PropertiesService.getScriptProperties();
-    const configuredKey = String(scriptProps.getProperty("TRANSKEP_WEBHOOK_KEY") || "TRANSKEP_WA_BOT_2026").trim();
+    const configuredKey = String(scriptProps.getProperty("TRANSKEP_WEBHOOK_KEY") || "").trim();
+    if (!configuredKey) {
+      return { status: 'error', message: "TRANSKEP_WEBHOOK_KEY belum dikonfigurasi di ScriptProperties." };
+    }
     const incomingKey = String(payload.secret_key || '').trim();
     const isKeyMatch = (typeof constantTimeEquals_ === 'function')
       ? constantTimeEquals_(incomingKey, configuredKey)

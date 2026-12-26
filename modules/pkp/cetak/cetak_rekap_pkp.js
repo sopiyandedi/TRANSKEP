@@ -94,13 +94,16 @@ function cetakRekapPCKBulanan(snapshotData) {
                 else predikat = "Buruk";
             }
 
+            var _escRekap = (typeof window !== 'undefined' && typeof window.escHtml === 'function')
+                ? window.escHtml
+                : function(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); };
             html += "<tr>" +
                 "<td class='text-center'>" + (i+1) + "</td>" +
-                "<td><div class='font-bold' style='margin-bottom: 2px;'>" + namaPegawai + "</div><div>NIP. " + nipPegawai + "</div></td>" +
+                "<td><div class='font-bold' style='margin-bottom: 2px;'>" + _escRekap(namaPegawai) + "</div><div>NIP. " + _escRekap(nipPegawai) + "</div></td>" +
                 "<td class='text-center'>-</td>" +
-                "<td>" + jabatanPegawai + "</td>" +
+                "<td>" + _escRekap(jabatanPegawai) + "</td>" +
                 "<td class='text-center'>" +
-                    "<div class='font-bold'>" + predikat + "</div>" +
+                    "<div class='font-bold'>" + _escRekap(predikat) + "</div>" +
                     "<div style='font-size: 8.5pt;'>(" + nilai.toFixed(2) + ")</div>" +
                 "</td>" +
                 "<td>" + (isFromSnapshot ? "<span style='font-size:7.5pt; color:#666;'>Terkunci</span>" : "") + "</td>" +

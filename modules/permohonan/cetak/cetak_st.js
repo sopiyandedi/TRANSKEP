@@ -39,24 +39,29 @@ function formatTanggalRentang(start, end) {
 
     // FIX TAHAP 2: Perombakan fungsi format teks menggunakan Table Borderless
     // agar tulisan baris kedua rata menggantung persis seperti Microsoft Word.
+    function _escSt(v) {
+        return (typeof window !== 'undefined' && typeof window.escHtml === 'function')
+            ? window.escHtml(v)
+            : String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]); });
+    }
+
     function formatTeksRapi(text) {
         if (!text) return "-";
-        var lines = text.split('\n');
+        var lines = String(text).split('\n');
         var html = '<table style="width: 100%; border: none; font-size: 11pt; border-spacing: 0; padding: 0; margin: 0;">';
         
         for (var i = 0; i < lines.length; i++) {
             var line = lines[i].trim();
             if (line) {
-                // Deteksi jika awal baris memiliki angka/huruf dan titik/kurung tutup (misal: 1. atau a.)
                 var match = line.match(/^([0-9a-zA-Z]+[\.\)])\s+(.*)/);
                 if (match) {
                     html += '<tr>' +
-                               '<td style="width: 22px; vertical-align: top; padding: 0 0 2px 0; border: none;">' + match[1] + '</td>' +
-                               '<td style="vertical-align: top; text-align: justify; padding: 0 0 2px 0; border: none;">' + match[2] + '</td>' +
+                               '<td style="width: 22px; vertical-align: top; padding: 0 0 2px 0; border: none;">' + _escSt(match[1]) + '</td>' +
+                               '<td style="vertical-align: top; text-align: justify; padding: 0 0 2px 0; border: none;">' + _escSt(match[2]) + '</td>' +
                             '</tr>';
                 } else {
                     html += '<tr>' +
-                               '<td colspan="2" style="vertical-align: top; text-align: justify; padding: 0 0 2px 0; border: none;">' + line + '</td>' +
+                               '<td colspan="2" style="vertical-align: top; text-align: justify; padding: 0 0 2px 0; border: none;">' + _escSt(line) + '</td>' +
                             '</tr>';
                 }
             }
@@ -114,25 +119,25 @@ function formatTanggalRentang(start, end) {
                             colNumTag +
                             '<td class="p-col-label"' + paddingNama + '>N a m a</td>' +
                             '<td class="p-col-colon">:</td>' +
-                            '<td class="p-col-value"><b>' + p.nama + '</b></td>' +
+                            '<td class="p-col-value"><b>' + _escSt(p.nama) + '</b></td>' +
                          '</tr>' +
                          '<tr>' +
                             colEmptyTag +
                             '<td class="p-col-label">N I P</td>' +
                             '<td class="p-col-colon">:</td>' +
-                            '<td class="p-col-value">' + p.nip + '</td>' +
+                            '<td class="p-col-value">' + _escSt(p.nip) + '</td>' +
                          '</tr>' +
                          '<tr>' +
                             colEmptyTag +
                             '<td class="p-col-label">Pangkat/Golongan</td>' +
                             '<td class="p-col-colon">:</td>' +
-                            '<td class="p-col-value">' + (p.pangkat || '-') + '</td>' +
+                            '<td class="p-col-value">' + _escSt(p.pangkat || '-') + '</td>' +
                          '</tr>' +
                          '<tr>' +
                             colEmptyTag +
                             '<td class="p-col-label">J a b a t a n</td>' +
                             '<td class="p-col-colon">:</td>' +
-                            '<td class="p-col-value">' + (p.jabatan || '-') + '</td>' +
+                            '<td class="p-col-value">' + _escSt(p.jabatan || '-') + '</td>' +
                          '</tr>' +
                       '</table>' +
                    '</div>';
@@ -209,7 +214,7 @@ function formatTanggalRentang(start, end) {
         var ekstra = {};
         try { ekstra = JSON.parse(stDataObj.data_ekstra || '{}'); } catch(e) {}
         
-        var bebanAnggaranHtml = ekstra.paragraf_biaya ? '<p style="text-align: justify; margin-top: 5px; margin-bottom: 2px;">' + ekstra.paragraf_biaya + '</p>' : '';
+        var bebanAnggaranHtml = ekstra.paragraf_biaya ? '<p style="text-align: justify; margin-top: 5px; margin-bottom: 2px;">' + _escSt(ekstra.paragraf_biaya) + '</p>' : '';
 
         var htmlContent = template.innerHTML;
         
@@ -217,21 +222,21 @@ function formatTanggalRentang(start, end) {
         htmlContent = htmlContent.replace(/\{\{layout_class\}\}/g, layoutClass);
 
         var replacements = {
-            "{{nomor_surat}}": stDataObj.nomor,
-            "{{jabatan_kop}}": jabatanKop,
+            "{{nomor_surat}}": _escSt(stDataObj.nomor),
+            "{{jabatan_kop}}": _escSt(jabatanKop),
             "{{menimbang}}": formatTeksRapi(stDataObj.menimbang),
             "{{dasar}}": formatTeksRapi(stDataObj.dasar),
             "{{baris_peserta_html}}": trHTML,
             "{{peserta_lanjutan_html}}": pesertaLanjutanHTML,
-            "{{tujuan}}": stDataObj.tujuan.replace(/\n/g, "<br>"),
-            "{{hari_kegiatan}}": hariKegiatan,
-            "{{tanggal_kegiatan}}": formatTanggalRentang(stDataObj.tgl_mulai, stDataObj.tgl_selesai),
-            "{{tempat}}": stDataObj.tempat,
-            "{{jam}}": stDataObj.jam,
+            "{{tujuan}}": _escSt(stDataObj.tujuan || '').replace(/\n/g, "<br>"),
+            "{{hari_kegiatan}}": _escSt(hariKegiatan),
+            "{{tanggal_kegiatan}}": _escSt(formatTanggalRentang(stDataObj.tgl_mulai, stDataObj.tgl_selesai)),
+            "{{tempat}}": _escSt(stDataObj.tempat),
+            "{{jam}}": _escSt(stDataObj.jam),
             "{{beban_anggaran_html}}": bebanAnggaranHtml,
-            "{{tanggal_ttd}}": formatDateIndoCetak(stDataObj.waktu.split(' ')[0]),
-            "{{jabatan_pejabat_ttd}}": pejabat.jabatan,
-            "{{nama_pejabat_ttd}}": namaTtdBersih
+            "{{tanggal_ttd}}": _escSt(formatDateIndoCetak(String(stDataObj.waktu || '').split(' ')[0])),
+            "{{jabatan_pejabat_ttd}}": _escSt(pejabat.jabatan),
+            "{{nama_pejabat_ttd}}": _escSt(namaTtdBersih)
         };
 
         for (var key in replacements) {

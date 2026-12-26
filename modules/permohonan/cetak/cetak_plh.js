@@ -95,28 +95,31 @@
           namaTtdBersih = ttdST.nama ? ttdST.nama.split(',')[0].replace(/^(H\.|Hj\.|Drs\.|Dra\.|Ir\.|Prof\.|Dr\.)\s*/i, '').trim() : "-";
       }
 
+      const _escPlh = (v) => (typeof window !== 'undefined' && typeof window.escHtml === 'function')
+          ? window.escHtml(v)
+          : String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
       const replacements = {
-          "{{nomor_plh}}": dataEkstra.nomor_plh || "- (Belum diinput)",
-          "{{nomor_st}}": stDataObj.nomor,
-          "{{tgl_st_dibuat}}": formatTglPlh(stDataObj.waktu.split(' ')[0]),
-          "{{maksud_tujuan}}": stDataObj.tujuan,
+          "{{nomor_plh}}": _escPlh(dataEkstra.nomor_plh || "- (Belum diinput)"),
+          "{{nomor_st}}": _escPlh(stDataObj.nomor),
+          "{{tgl_st_dibuat}}": _escPlh(formatTglPlh(String(stDataObj.waktu || '').split(' ')[0])),
+          "{{maksud_tujuan}}": _escPlh(stDataObj.tujuan),
           
-          "{{plh_nama}}": plhTarget.nama,
-          "{{plh_nip}}": plhTarget.nip,
-          "{{plh_pangkat}}": plhTarget.pangkat || "-",
-          "{{plh_jabatan}}": plhTarget.jabatan || "-",
+          "{{plh_nama}}": _escPlh(plhTarget.nama),
+          "{{plh_nip}}": _escPlh(plhTarget.nip),
+          "{{plh_pangkat}}": _escPlh(plhTarget.pangkat || "-"),
+          "{{plh_jabatan}}": _escPlh(plhTarget.jabatan || "-"),
           
-          "{{pejabat_jabatan}}": pejabatTarget.jabatan || "-",
-          "{{pejabat_nama}}": pejabatTarget.nama,
-          "{{pejabat_nip}}": pejabatTarget.nip,
+          "{{pejabat_jabatan}}": _escPlh(pejabatTarget.jabatan || "-"),
+          "{{pejabat_nama}}": _escPlh(pejabatTarget.nama),
+          "{{pejabat_nip}}": _escPlh(pejabatTarget.nip),
           
-          "{{lama_hari}}": lamaHari,
-          "{{tanggal_tugas_plh}}": tanggalTugasStr,
+          "{{lama_hari}}": _escPlh(lamaHari),
+          "{{tanggal_tugas_plh}}": _escPlh(tanggalTugasStr),
           
-          "{{jabatan_ttd_st}}": ttdST.jabatan,
-          "{{nama_ttd_st}}": namaTtdBersih,
-          "{{nip_ttd_st}}": ttdST.nip,
-          "{{tanggal_cetak}}": formatTglPlh(stDataObj.waktu.split(' ')[0])
+          "{{jabatan_ttd_st}}": _escPlh(ttdST.jabatan),
+          "{{nama_ttd_st}}": _escPlh(namaTtdBersih),
+          "{{nip_ttd_st}}": _escPlh(ttdST.nip),
+          "{{tanggal_cetak}}": _escPlh(formatTglPlh(String(stDataObj.waktu || '').split(' ')[0]))
       };
 
       for (let key in replacements) {

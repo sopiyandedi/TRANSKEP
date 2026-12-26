@@ -605,8 +605,12 @@ async function runBehaviorSuite(wf, opts) {
     const lidCtx = runCodeNode(wf, 'Context & Router Transkep (Code)', {
       inputJson: makeWebhookEvent({ from: '9988776655@lid', body: 'cek docker' }),
     })[0].json;
-    assert.strictEqual(lidCtx.isAuthorized, true, `${label}: must allow private @lid sender`);
-    assert.strictEqual(lidCtx.replyChatId, adminChatId, `${label}: @lid should reply to admin @c.us chatId`);
+    if (label === 'example' || label.includes('.example.json')) {
+      assert.strictEqual(lidCtx.isAuthorized, false, `${label}: unallowlisted @lid sender must be rejected`);
+    } else {
+      assert.strictEqual(lidCtx.isAuthorized, true, `${label}: must allow private @lid sender`);
+      assert.strictEqual(lidCtx.replyChatId, adminChatId, `${label}: @lid should reply to admin @c.us chatId`);
+    }
     assert(adminDigitsNoZero.length > 0);
   }
 
@@ -897,12 +901,30 @@ async function runBehaviorSuite(wf, opts) {
 }
 
 const aiAssistantBehaviorPromise = (async () => {
-  await runBehaviorSuite(exampleWf, {
-    adminChatId: '<GANTI_WA_ADMIN_CHAT_ID>',
-    adminDigitsNoZero: '<GANTI_NO_WA_ADMIN_TANPA_NOL>',
-    botPhone: '<GANTI_NO_WA_BOT>',
+  // Substitute synthetic numeric placeholders on a clone of exampleWf so hardened digit-only sender checks can execute.
+  const testExampleWf = JSON.parse(
+    JSON.stringify(exampleWf)
+      .replaceAll('<GANTI_WA_ADMIN_CHAT_ID>', '6281234567890@c.us')
+      .replaceAll('<GANTI_NO_WA_ADMIN_TANPA_NOL>', '81234567890')
+      .replaceAll('<GANTI_NO_WA_BOT>', '6289876543210')
+      .replaceAll('<GANTI_ADMIN_WA_LID>', '1122334455@lid')
+  );
+  await runBehaviorSuite(testExampleWf, {
+    adminChatId: '6281234567890@c.us',
+    adminDigitsNoZero: '81234567890',
+    botPhone: '6289876543210',
     label: 'example',
   });
+  // Verify allowlisted @lid is accepted and unreplaced blueprint remains fail-closed.
+  const allowlistedLidCtx = runCodeNode(testExampleWf, 'Context & Router Transkep (Code)', {
+    inputJson: { body: { event: 'message', payload: { from: '1122334455@lid', fromMe: false, body: 'cek docker' } } },
+  })[0].json;
+  assert.strictEqual(allowlistedLidCtx.isAuthorized, true, 'example: allowlisted @lid sender must be authorized');
+  assert.strictEqual(allowlistedLidCtx.replyChatId, '6281234567890@c.us', 'example: allowlisted @lid must reply to admin @c.us');
+  const unconfiguredCtx = runCodeNode(exampleWf, 'Context & Router Transkep (Code)', {
+    inputJson: { body: { event: 'message', payload: { from: '6281234567890@c.us', fromMe: false, body: '/docker' } } },
+  })[0].json;
+  assert.strictEqual(unconfiguredCtx.isAuthorized, false, 'example: unconfigured placeholder blueprint must fail closed');
 
   if (hasLive) {
     const stopTypingNode = liveWf.nodes.find((n) => n.name === 'Context & Router Transkep (Code)');
@@ -1063,7 +1085,7 @@ function validateNotulenWorkflowTopology(wf, rawText, label) {
 }
 
 validateNotulenWorkflowTopology(notulenExWf, notulenExRaw, 'transkep-ai-notulen.example.json');
-assert(!notulenExRaw.includes('YWZ8dADUWtnM4zyx'), 'Notulen example leaked SSH credential id');
+assert(!/"sshPassword"\s*:\s*\{\s*"id"\s*:\s*"(?!<GANTI_)[^"]+"/.test(notulenExRaw), 'Notulen example leaked SSH credential id');
 for (const ph of ['<GANTI_TRANSKEP_WEBHOOK_KEY>', '<GANTI_GEMINI_CREDENTIAL_ID>', '<GANTI_SSH_CREDENTIAL_ID>', '<GANTI_N8N_INSTANCE_ID>', '<GANTI_WORKFLOW_ID>', '<GANTI_GAS_DEPLOYMENT_ID>', '<GANTI_GOOGLE_SERVICE_ACCOUNT_CREDENTIAL_ID>']) {
   assert(notulenExRaw.includes(ph), `Notulen example missing placeholder: ${ph}`);
 }

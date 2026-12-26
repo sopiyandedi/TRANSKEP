@@ -22,11 +22,8 @@ function handleApiGet_(e) {
     const params = (e && e.parameter) ? e.parameter : {};
     const action = params.action || 'ping';
 
-    // 1. Healthcheck / Ping (+ Auto-Heal PII Vault Encryption secara internal)
+    // 1. Lightweight Healthcheck / Ping (tanpa scan Spreadsheet agar kebal DoS)
     if (action === 'ping') {
-      if (typeof ensureAllPiiSheetsEncrypted_ === 'function') {
-        try { ensureAllPiiSheetsEncrypted_(); } catch (eVault) {}
-      }
       return jsonResponse_({
         status: 'success',
         message: 'TRANSKEP Headless API Gateway v3.0 Aktif!',
@@ -34,60 +31,28 @@ function handleApiGet_(e) {
       });
     }
 
-    // 2. Ambil Bulk Data Pegawai & Status (Read-Only)
-    if (action === 'getBulkData') {
-      const nip = params.nip || '';
-      const token = params.token || '';
-      if (!nip || !token) {
-        return jsonResponse_({ status: 'error', message: 'Parameter nip dan token wajib disertakan.' });
-      }
-      const clientVersion = params.clientVersion || params.version || '';
-      const data = getBulkData(nip, token, clientVersion);
-      return jsonResponse_(data);
+    // 2. Verifikasi Dokumen Publik via Token HMAC Opaque (tanpa PII di query string)
+    if (action === 'verifyDocument') {
+      return jsonResponse_(verifyDocument(params.token || ''));
     }
 
-    // 3. Antrean Reset Password (Khusus Admin)
-    if (action === 'getResetPasswordQueue') {
-      const nip = params.nip || '';
-      const token = params.token || '';
-      const data = getResetPasswordQueue(nip, token);
-      return jsonResponse_(data);
-    }
-
-    // 4. Ambil Detail Cuti via Magic Token (Persetujuan Cuti Tanpa Login)
-    if (action === 'getCutiByToken') {
-      const token = params.token || '';
-      return jsonResponse_(getCutiByToken(token));
-    }
-
-    // 5. Update Nomor Surat Cuti MYSIMS (GET fallback)
-    if (action === 'updateNomorSuratCuti') {
-      return jsonResponse_(updateNomorSuratCutiFromExternal_(params));
-    }
-
-    // 6. Update Nomor Surat Tugas Terpadu MYSIMS (GET fallback)
-    if (action === 'updateNomorSuratTugas') {
-      return jsonResponse_(updateNomorSuratTugasFromExternal_(params));
-    }
-
-    // 7. Update Nomor Surat Keluar KGB MYSIMS (GET fallback)
-    if (action === 'updateNomorSuratKgb') {
-      return jsonResponse_(updateNomorSuratKgbFromExternal_(params));
-    }
-
-    // 8. Update Nomor Surat Keluar Undangan Rapat MYSIMS (GET fallback)
-    if (action === 'updateNomorSuratRapat') {
-      return jsonResponse_(updateNomorSuratRapatFromExternal_(params));
-    }
-
-    // 9. Update Nomor Surat Keputusan (SK) MYSIMS (GET fallback)
-    if (action === 'updateNomorSuratSk') {
-      return jsonResponse_(updateNomorSuratSkFromExternal_(params));
-    }
-
-    // 10. Dispatch Jadwal Apel Mingguan (n8n Cron Jumat 15:00 WIB)
-    if (action === 'getApelMingguanDispatch') {
-      return jsonResponse_(getApelMingguanDispatch_(params));
+    // Seluruh endpoint berkredensial / pengubah state wajib menggunakan HTTP POST
+    const deprecatedGetActions = {
+      getBulkData: true,
+      getResetPasswordQueue: true,
+      getCutiByToken: true,
+      updateNomorSuratCuti: true,
+      updateNomorSuratTugas: true,
+      updateNomorSuratKgb: true,
+      updateNomorSuratRapat: true,
+      updateNomorSuratSk: true,
+      getApelMingguanDispatch: true
+    };
+    if (Object.prototype.hasOwnProperty.call(deprecatedGetActions, action)) {
+      return jsonResponse_({
+        status: 'error',
+        message: "Aksi GET '" + action + "' dinonaktifkan demi keamanan. Gunakan metode POST."
+      });
     }
 
     return jsonResponse_({
@@ -96,9 +61,10 @@ function handleApiGet_(e) {
     });
 
   } catch (err) {
+    Logger.log('ERROR handleApiGet_: ' + (err ? err.toString() : 'unknown'));
     return jsonResponse_({
       status: 'error',
-      message: 'Gagal memproses API GET: ' + err.toString()
+      message: 'Gagal memproses permintaan API GET.'
     });
   }
 }
@@ -269,6 +235,9 @@ function handleApiPost_(payload, e) {
       case 'getApelDriveFolderUrl':
         return jsonResponse_(getApelDriveFolderUrl(payload.nip, payload.token));
 
+      case 'verifyDocument':
+        return jsonResponse_(verifyDocument(payload.token || ''));
+
       // Fallback: Hanya izinkan method dalam whitelist RPC resmi
       default:
         return handleRpcCall_(
@@ -280,9 +249,10 @@ function handleApiPost_(payload, e) {
     }
 
   } catch (err) {
+    Logger.log('ERROR handleApiPost_: ' + (err ? err.toString() : 'unknown'));
     return jsonResponse_({
       status: 'error',
-      message: 'Gagal memproses API POST: ' + err.toString()
+      message: 'Gagal memproses permintaan API POST.'
     });
   }
 }
@@ -293,7 +263,8 @@ var PUBLIC_RPC_METHODS_ = {
   requestPasswordReset: true,
   getCutiByToken: true,
   getMagicFilePreview: true,
-  processMagicLinkApproval: true
+  processMagicLinkApproval: true,
+  verifyDocument: true
 };
 
 var AUTHENTICATED_RPC_METHODS_ = {

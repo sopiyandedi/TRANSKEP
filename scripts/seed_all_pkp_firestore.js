@@ -34,12 +34,17 @@ function toFirestoreDocument(obj) {
 }
 
 function writeDoc(collection, docId, data) {
+  const token = String(process.env.FIREBASE_ACCESS_TOKEN || '').trim();
+  if (!token) {
+    return Promise.reject(new Error('FIREBASE_ACCESS_TOKEN wajib disetel (tidak boleh mengirim write Firestore tanpa autentikasi).'));
+  }
   return new Promise((resolve, reject) => {
     const url = `https://firestore.googleapis.com/v1/projects/transkep-314c0/databases/(default)/documents/${collection}/${docId}`;
     const payload = JSON.stringify(toFirestoreDocument(data));
     const req = https.request(url, {
       method: 'PATCH',
       headers: {
+        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
         'Content-Length': Buffer.byteLength(payload)
       }
@@ -63,16 +68,16 @@ function writeDoc(collection, docId, data) {
 async function main() {
   console.log('🚀 Mulai seeding seluruh pilar PKP ke Cloud Firestore (transkep-314c0)...');
 
-  // 1. Pilar 1: PKP Documents
+  // 1. Pilar 1: PKP Documents (Fixture Contoh Anonim)
   const pkpList = [
     {
-      id_pkp: 'PKP_2026_199312242025211033',
-      nip_pegawai: '199312242025211033',
-      nip: '199312242025211033',
-      nip_penilai: '197002192001121001',
-      penilai: '197002192001121001',
-      nip_atasan_pejabat: '197309081998031001',
-      atasan_pejabat: '197309081998031001',
+      id_pkp: 'PKP_2026_199001012020011001',
+      nip_pegawai: '199001012020011001',
+      nip: '199001012020011001',
+      nip_penilai: '198001012005011002',
+      penilai: '198001012005011002',
+      nip_atasan_pejabat: '197501012000011003',
+      atasan_pejabat: '197501012000011003',
       tahun: '2026',
       status: 'Disetujui',
       nilai_akhir: '95.50',
@@ -100,24 +105,24 @@ async function main() {
       ],
       is_firebase: true,
       updated_at: new Date().toISOString(),
-      updated_by: 'ZettBOT Lead Architect'
+      updated_by: 'Seed Fixture'
     },
     {
-      id_pkp: 'PKP_2026_197309081998031001',
-      nip_pegawai: '197309081998031001',
-      nip: '197309081998031001',
-      nip_penilai: '197309081998031001',
-      penilai: '197309081998031001',
-      nip_atasan_pejabat: '197309081998031001',
-      atasan_pejabat: '197309081998031001',
+      id_pkp: 'PKP_2026_197501012000011003',
+      nip_pegawai: '197501012000011003',
+      nip: '197501012000011003',
+      nip_penilai: '197001011995011004',
+      penilai: '197001011995011004',
+      nip_atasan_pejabat: '197001011995011004',
+      atasan_pejabat: '197001011995011004',
       tahun: '2026',
       status: 'Disetujui',
       nilai_akhir: '98.00',
       items: [
         {
           id_item: 'ITEM_PKP_KPA_001',
-          sasaran: 'Terwujudnya pelayanan peradilan yang prima, akuntabel, dan transparan di Pengadilan Agama Indramayu',
-          indikator: 'Persentase penyelesaian perkara tepat waktu sesuai ketentuan Mahkamah Agung',
+          sasaran: 'Terwujudnya pelayanan peradilan yang prima, akuntabel, dan transparan',
+          indikator: 'Persentase penyelesaian perkara tepat waktu sesuai ketentuan',
           satuan: '%',
           mutu: 100,
           kuantitas: 100,
@@ -127,7 +132,7 @@ async function main() {
       ],
       is_firebase: true,
       updated_at: new Date().toISOString(),
-      updated_by: 'ZettBOT Lead Architect'
+      updated_by: 'Seed Fixture'
     }
   ];
 
@@ -140,12 +145,12 @@ async function main() {
     }
   }
 
-  // 2. Pilar 2: PCK Documents (Laporan Realisasi Bulanan)
+  // 2. Pilar 2: PCK Documents (Laporan Realisasi Bulanan Contoh Anonim)
   const pckList = [
     {
-      id_pck: 'PCK_2026_Januari_199312242025211033',
-      nip_pegawai: '199312242025211033',
-      nip: '199312242025211033',
+      id_pck: 'PCK_2026_Januari_199001012020011001',
+      nip_pegawai: '199001012020011001',
+      nip: '199001012020011001',
       bulan: 'Januari',
       tahun: '2026',
       total_rencana: 2,
@@ -171,7 +176,7 @@ async function main() {
       ],
       is_firebase: true,
       updated_at: new Date().toISOString(),
-      updated_by: 'ZettBOT Lead Architect'
+      updated_by: 'Seed Fixture'
     }
   ];
 
@@ -184,24 +189,24 @@ async function main() {
     }
   }
 
-  // 3. Pilar 3: Rekapitulasi Snapshot (Opsi B)
+  // 3. Pilar 3: Rekapitulasi Snapshot (Fixture Contoh Anonim)
   const rekapList = [
     {
       id_rekap: 'REKAP_2026_Januari',
       bulan: 'Januari',
       tahun: '2026',
-      unit_kerja: 'Pengadilan Agama Indramayu',
+      unit_kerja: 'Unit Kerja Contoh',
       status: 'Terkunci / Disahkan',
-      pejabat_nama: 'H. Zulkifli, S.Ag., S.H., M.H.',
-      pejabat_nip: '197309081998031001',
+      pejabat_nama: 'Pejabat Contoh',
+      pejabat_nip: '197501012000011003',
       tgl_pengesahan: '2026-01-31',
       total_pegawai: 1,
       rata_rata_satker: 95.50,
       is_locked: true,
       daftar_nilai: [
         {
-          nip: '199312242025211033',
-          nama: 'Pegawai IT',
+          nip: '199001012020011001',
+          nama: 'Pegawai Contoh',
           jabatan: 'Pranata Komputer',
           nilai_akhir: '95.50',
           status: 'Disetujui'
@@ -209,7 +214,7 @@ async function main() {
       ],
       is_firebase: true,
       updated_at: new Date().toISOString(),
-      updated_by: 'H. Zulkifli, S.Ag., S.H., M.H.'
+      updated_by: 'Pejabat Contoh'
     }
   ];
 

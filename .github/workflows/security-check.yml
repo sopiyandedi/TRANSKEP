@@ -6,9 +6,12 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   security-check:
-    name: Run TRANSKEP Security & Schema Suites
+    name: Run TRANSKEP Security, Secret Scan & Schema Suites
     runs-on: ubuntu-latest
 
     steps:
@@ -20,6 +23,39 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify frontend build parity (no stale dist/ or tailwind.min.css)
+        run: |
+          npm run build
+          git diff --exit-code dist/ css/tailwind.min.css
+
+      - name: Scan tracked files for leaked secret patterns & isolated folders
+        run: |
+          node -e "
+          const { execFileSync } = require('child_process');
+          const fs = require('fs');
+          const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).trim().split(/\r?\n/).filter(Boolean);
+          const badPaths = files.filter(f => f.startsWith('scratch/') || f.startsWith('tmp/') || (f.startsWith('n8n/') && f.endsWith('.json') && !f.endsWith('.example.json')));
+          if (badPaths.length) { console.error('Forbidden tracked files:', badPaths); process.exit(1); }
+          const rules = [
+            { name: 'hardcoded-webhook-fallback', re: /TRANSKEP_WA_BOT_\d{4}/ },
+            { name: 'legacy-ngrok-url', re: /ngrok-free\.dev/i },
+            { name: 'private-key-header', re: /BEGIN [A-Z ]*PRIVATE KEY/ }
+          ];
+          let failed = false;
+          for (const f of files) {
+            if (!/\.(js|html|css|json|yml|yaml|md|rules)$/i.test(f)) continue;
+            if (f.startsWith('dist/') || f.startsWith('vendor/') || f === 'tests/verify_fase3b.js') continue;
+            const txt = fs.readFileSync(f, 'utf8');
+            for (const r of rules) {
+              if (r.re.test(txt)) { console.error('Secret pattern', r.name, 'in', f); failed = true; }
+            }
+          }
+          if (failed) process.exit(1);
+          console.log('Secret & path scan passed across', files.length, 'tracked files.');
+          "
+
       - name: Run full security & Firestore schema test suite
         run: npm test
-

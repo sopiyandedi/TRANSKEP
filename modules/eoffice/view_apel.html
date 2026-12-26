@@ -293,7 +293,7 @@
                         class="px-2 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-white border border-sky-500/30 text-[10px] font-bold transition">
                         <i class="fa-solid fa-image mr-0.5"></i> Poster
                       </button>
-                      <a v-if="entry.row.poster_url" :href="entry.row.poster_url" target="_blank" rel="noopener"
+                      <a v-if="entry.row.poster_url && getSafePosterUrl(entry.row.poster_url) !== '#'" :href="getSafePosterUrl(entry.row.poster_url)" target="_blank" rel="noopener noreferrer"
                         title="Lihat Poster di Drive"
                         class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-white border border-emerald-500/30 text-[10px]">
                         <i class="fa-solid fa-check"></i>
@@ -329,7 +329,7 @@
                     class="min-h-[32px] px-2 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-white border border-sky-500/30 text-[10px] font-bold transition flex items-center gap-1">
                     <i class="fa-solid fa-image"></i> Poster
                   </button>
-                  <a v-if="entry.row.poster_url" :href="entry.row.poster_url" target="_blank" rel="noopener"
+                  <a v-if="entry.row.poster_url && getSafePosterUrl(entry.row.poster_url) !== '#'" :href="getSafePosterUrl(entry.row.poster_url)" target="_blank" rel="noopener noreferrer"
                     class="min-h-[32px] px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] flex items-center justify-center" title="Lihat Poster di Drive">
                     <i class="fa-solid fa-check"></i>
                   </a>

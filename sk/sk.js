@@ -357,8 +357,12 @@ function saveSkPdfBlobToDrive_(skDoc, pdfBase64, pdfFilename) {
 function triggerN8nSuratKeluarSk_(idSk, payload, forcePdfOnly, existingIdp) {
   try {
     const props = PropertiesService.getScriptProperties();
-    const webhookUrl = props.getProperty('N8N_WEBHOOK_SURAT_KELUAR') ||
-      'https://supernova-endpoint-unsubtly.ngrok-free.dev/webhook/generate-surat-keluar';
+    const webhookUrl = String(props.getProperty('N8N_WEBHOOK_SURAT_KELUAR') || '').trim();
+    const webhookSecret = String(props.getProperty('TRANSKEP_WEBHOOK_KEY') || '').trim();
+    if (!webhookUrl || !webhookSecret) {
+      Logger.log('⚠️ [n8n SK Trigger] Dibatalkan: N8N_WEBHOOK_SURAT_KELUAR atau TRANSKEP_WEBHOOK_KEY belum dikonfigurasi.');
+      return { ok: false, code: 0, message: 'N8N_WEBHOOK_SURAT_KELUAR atau TRANSKEP_WEBHOOK_KEY belum dikonfigurasi di ScriptProperties.' };
+    }
     const verifiedExecUrl = props.getProperty('TRANSKEP_EXEC_URL') ||
       'https://script.google.com/macros/s/AKfycbzFrbQTqmVzMio7mderK-S9ntFVjXiWYFgnXfy9fW_SUKOcIxfPywP2He1flhaK_AZ0ZA/exec';
 
@@ -380,7 +384,7 @@ function triggerN8nSuratKeluarSk_(idSk, payload, forcePdfOnly, existingIdp) {
       force_pdf_only: Boolean(forcePdfOnly),
       existing_idp: String(existingIdp || '').trim(),
       callback_url: verifiedExecUrl,
-      secret_key: props.getProperty('TRANSKEP_WEBHOOK_KEY') || 'TRANSKEP_WA_BOT_2026',
+      secret_key: webhookSecret,
       task: {
         tipe: 'SK',
         jabatan_penandatangan: accMeta.jabatan,
@@ -562,7 +566,10 @@ function updateNomorSuratSkFromExternal_(payload) {
     }
 
     const scriptProps = PropertiesService.getScriptProperties();
-    const configuredKey = String(scriptProps.getProperty('TRANSKEP_WEBHOOK_KEY') || 'TRANSKEP_WA_BOT_2026').trim();
+    const configuredKey = String(scriptProps.getProperty('TRANSKEP_WEBHOOK_KEY') || '').trim();
+    if (!configuredKey) {
+      return { status: 'error', message: 'TRANSKEP_WEBHOOK_KEY belum dikonfigurasi di ScriptProperties.' };
+    }
     const incomingKey = String(payload.secret_key || '').trim();
     const isKeyMatch = (typeof constantTimeEquals_ === 'function')
       ? constantTimeEquals_(incomingKey, configuredKey)

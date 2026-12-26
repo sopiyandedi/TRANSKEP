@@ -583,7 +583,7 @@
                             <i v-else class="fa-solid fa-paper-plane"></i>
                             {{ waSopSendingMap[target.user.nip] === 'sending' ? 'Mengirim...' : (waSopSendingMap[target.user.nip] === 'sent' ? 'Terkirim' : 'Kirim WA') }}
                          </button>
-                         <a :href="generateWaSopLink(target.user, target.peran)" target="_blank" @click="markWaSent($event)" class="p-1.5 rounded-lg text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition" title="Buka WA Manual (Cadangan)">
+                         <a :href="generateWaSopLink(target.user, target.peran)" target="_blank" rel="noopener noreferrer" @click="markWaSent($event)" class="p-1.5 rounded-lg text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition" title="Buka WA Manual (Cadangan)">
                             <i class="fa-solid fa-arrow-up-right-from-square pointer-events-none"></i>
                          </a>
                       </div>

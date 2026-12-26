@@ -119,6 +119,14 @@ function addCutiLog(payload, aktorNip, clientToken) {
       }
       if (rowIndex === -1) throw new Error("Pegawai tidak ditemukan.");
 
+      // H1: Validasi anti-self-approval untuk Atasan Langsung & Pejabat Berwenang
+      if (typeof validateApproverAssignment_ === 'function') {
+        const chkAtasan = validateApproverAssignment_(targetNip, payload.atasan_nip, 'Atasan Langsung', ss, sess.role, { required: false });
+        if (!chkAtasan.ok) throw new Error(chkAtasan.message);
+        const chkPejabat = validateApproverAssignment_(targetNip, payload.pejabat_nip, 'Pejabat Berwenang', ss, sess.role, { required: false });
+        if (!chkPejabat.ok) throw new Error(chkPejabat.message);
+      }
+
       let fileUrl = "";
       if (payload.fileData && payload.fileName && payload.fileMimeType) {
         const folderName = "Bukti Cuti TRANSKEP";
@@ -149,7 +157,8 @@ function addCutiLog(payload, aktorNip, clientToken) {
       const newId = uniquePrefix + new Date().getTime() + Math.floor(Math.random() * 1000);
       const tglForm = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'dd/MM/yyyy');
 
-      const statusAwal = payload.jenis === 'Dinas Luar' ? 'Disetujui' : 'Menunggu';
+      // C1: Hanya Admin/Operator yang boleh membuat Dinas Luar langsung berstatus Disetujui
+      const statusAwal = (payload.jenis === 'Dinas Luar' && isAdmin) ? 'Disetujui' : 'Menunggu';
 
       const magicToken = (typeof generateMagicCutiToken_ === 'function')
         ? generateMagicCutiToken_(14)
@@ -323,6 +332,13 @@ function updateCutiLog(payload, aktorNip, clientToken) {
       }
 
       // Safe Migration: simpan plh_nip di JSON history (kolom 17), jangan timpa kolom 13 (catatan_pejabat)
+      // H1: Validasi anti-self-approval saat edit cuti
+      if (typeof validateApproverAssignment_ === 'function') {
+        const chkAtasanUpd = validateApproverAssignment_(ownerNip, payload.atasan_nip, 'Atasan Langsung', ss, sess.role, { required: false });
+        if (!chkAtasanUpd.ok) throw new Error(chkAtasanUpd.message);
+        const chkPejabatUpd = validateApproverAssignment_(ownerNip, payload.pejabat_nip, 'Pejabat Berwenang', ss, sess.role, { required: false });
+        if (!chkPejabatUpd.ok) throw new Error(chkPejabatUpd.message);
+      }
       const cleanPlhNip = norm(payload.plh_nip);
       if (cleanPlhNip && cleanPlhNip !== '-') historyJson.plh_nip = cleanPlhNip;
 
@@ -412,6 +428,12 @@ function deleteCutiLog(id, forceDelete, userNip, clientToken) {
       const statusSekarang = String(logRecord[7] || '').trim();
       const statusClean = statusSekarang.toLowerCase();
       let isHardDelete = Boolean(forceDelete);
+
+      // H1: Pembatalan paksa (refund saldo cuti yang sudah disetujui) HANYA untuk Admin/Operator
+      if (isHardDelete && !isAdmin) {
+        throw new Error("Akses Ditolak: Pembatalan atau penghapusan paksa hanya dapat dilakukan oleh Admin/Operator.");
+      }
+      isHardDelete = isHardDelete && isAdmin;
 
       if (!isHardDelete && !isAdmin) {
         // Pemohon hanya boleh menarik/menghapus pengajuan yang belum disetujui (Menunggu, Perubahan, atau Ditolak)

@@ -1760,8 +1760,8 @@
 
     var html = '';
     fotoRapatList.forEach(function (item, idx) {
-      var previewSrc = item.preview_uri || item.thumb_data_uri || '';
-      var safeSrc = (previewSrc && String(previewSrc).indexOf('data:image/') === 0) ? previewSrc : '';
+      var previewSrc = String(item.preview_uri || item.thumb_data_uri || '').trim();
+      var safeSrc = (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(previewSrc)) ? escRapat_(previewSrc) : '';
       var statusBadge = item.uploading
         ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[9px] font-bold">Mengunggah...</span>'
         : (item.file_id

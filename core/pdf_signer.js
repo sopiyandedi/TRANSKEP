@@ -242,15 +242,22 @@
       appendStr += `${newSigObjNum} 0 obj\n`;
       const dummyZeros = '0'.repeat(this.SIGNATURE_SLOT_SIZE);
       const dateFormatted = `D:${new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)}+07'00'`;
+      const _escPdfLit = (s) => String(s == null ? '' : s)
+        .replace(/\\/g, '\\\\')
+        .replace(/\(/g, '\\(')
+        .replace(/\)/g, '\\)')
+        .replace(/[\r\n]+/g, ' ');
+      const safeReason = _escPdfLit(String(reasonText || 'Dokumen Elektronik Internal TRANSKEP - Verifikasi QR Server'));
+      const safeSignerName = _escPdfLit((signerUser && signerUser.nama) || 'Aparatur PA Indramayu');
       appendStr += `<<
 /Type /Sig
 /Filter /Adobe.PPKLite
 /SubFilter /adbe.pkcs7.detached
 /ByteRange [ 0 1000000000 1000000000 1000000000 ]
 /Contents <${dummyZeros}>
-/Reason (${reasonText})
+/Reason (${safeReason})
 /M (${dateFormatted})
-/Name (${signerUser.nama || 'Aparatur PA Indramayu'})
+/Name (${safeSignerName})
 /Location (Indramayu)
 >>
 endobj\n`;
@@ -1468,7 +1475,7 @@ ${absXrefOffset}
           global.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
         }
 
-        const loadingTask = global.pdfjsLib.getDocument({ data: inputBytes.slice(0) });
+        const loadingTask = global.pdfjsLib.getDocument({ data: inputBytes.slice(0), isEvalSupported: false });
         const srcPdf = await loadingTask.promise;
         numPages = srcPdf.numPages || 0;
 

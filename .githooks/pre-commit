@@ -1,8 +1,21 @@
 #!/bin/sh
-# TRANSKEP Auto-Build Frontend Pre-Commit Hook (Tahap 239B)
+# TRANSKEP Auto-Build & Secret Guard Pre-Commit Hook
 STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
-if echo "$STAGED" | grep -qE '^(core/|modules/|scripts/build_frontend\.js|index\.html)'; then
-  echo "[TRANSKEP Hook] Perubahan frontend terdeteksi -> menjalankan npm run build:js..."
-  npm run build:js || exit 1
-  git add dist/
+
+# Blokir commit file sensitif / arsip scratch
+if echo "$STAGED" | grep -qE '^(scratch/|tmp/|n8n/.*(?<!\.example)\.json$)' 2>/dev/null || echo "$STAGED" | grep -qE '^(scratch/|tmp/)'; then
+  echo "[TRANSKEP Hook] DIBLOKIR: Jangan commit folder scratch/ atau tmp/."
+  exit 1
+fi
+
+# Blokir pola rahasia nyata pada file ter-stage
+if git diff --cached -- . ':!tests/verify_fase3b.js' ':!dist/' ':!vendor/' | grep -qE '^\+.*(TRANSKEP_WA_BOT_[0-9]{4}|ngrok-free\.dev|BEGIN [A-Z ]*PRIVATE KEY)'; then
+  echo "[TRANSKEP Hook] DIBLOKIR: Pola secret/ngrok terdeteksi pada perubahan yang di-stage."
+  exit 1
+fi
+
+if echo "$STAGED" | grep -qE '^(core/|modules/|css/|scripts/build_frontend\.js|index\.html)'; then
+  echo "[TRANSKEP Hook] Perubahan frontend/CSS terdeteksi -> menjalankan npm run build..."
+  npm run build || exit 1
+  git add dist/ css/tailwind.min.css
 fi

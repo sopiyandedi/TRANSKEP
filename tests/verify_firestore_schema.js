@@ -287,8 +287,10 @@ assert(TF && typeof TF === 'object', 'TranskepFirebase failed to load');
     assert(spec, `No firestore.rules validator spec registered for ${w.colName}`);
 
     const keys = Object.keys(w.payload);
+    const isUpdateMode = w.mode === 'update' || w.mode === 'batch.update';
     for (const k of keys) {
-      assert(spec.allowed.includes(k), `Schema drift: ${w.colName} write (${w.mode}) emits disallowed field "${k}"`);
+      const rootKey = isUpdateMode && k.includes('.') ? k.split('.')[0] : k;
+      assert(spec.allowed.includes(rootKey), `Schema drift: ${w.colName} write (${w.mode}) emits disallowed field "${k}"`);
     }
 
     if (w.mode === 'set' || w.mode === 'batch.set') {

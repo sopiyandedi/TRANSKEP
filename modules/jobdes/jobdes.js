@@ -385,7 +385,7 @@ function escapeHtml(str) {
                    let pesanWa = `Yth. Bapak/Ibu *${this.selectedUser.nama}*,\n\nBerikut kami sampaikan dokumen *Uraian Tugas / Job Description* resmi Anda.\n\nUnduh dokumen PDF: ${res.url}\n\nTerima Kasih.\n_Sistem Kepegawaian TRANSKEP_`;
                    let waLink = "https://api.whatsapp.com/send?text=" + encodeURIComponent(pesanWa);
                    if (noWaClean) waLink = "https://api.whatsapp.com/send?phone=" + noWaClean + "&text=" + encodeURIComponent(pesanWa);
-                   window.open(waLink, "_blank");
+                   window.open(waLink, "_blank", "noopener,noreferrer");
                } else {
                    (typeof showNotify === "function" ? showNotify("error" === "error" ? "Peringatan" : "Sukses", "Gagal: " + (res ? res.message : "Gagal membuat dokumen PDF"), "error") : alert("Gagal: " + (res ? res.message : "Gagal membuat dokumen PDF")));
                }

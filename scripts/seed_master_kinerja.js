@@ -157,12 +157,17 @@ function toFirestoreDocument(obj) {
 }
 
 function writeDoc(collection, docId, data) {
+  const token = String(process.env.FIREBASE_ACCESS_TOKEN || '').trim();
+  if (!token) {
+    return Promise.reject(new Error('FIREBASE_ACCESS_TOKEN wajib disetel (tidak boleh mengirim write Firestore tanpa autentikasi).'));
+  }
   return new Promise((resolve, reject) => {
     const url = `https://firestore.googleapis.com/v1/projects/transkep-314c0/databases/(default)/documents/${collection}/${docId}`;
     const payload = JSON.stringify(toFirestoreDocument(data));
     const req = https.request(url, {
       method: 'PATCH',
       headers: {
+        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
         'Content-Length': Buffer.byteLength(payload)
       }

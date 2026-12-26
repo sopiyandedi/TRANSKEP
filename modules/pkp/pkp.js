@@ -449,7 +449,7 @@ function cetakDokumen(jenis, id) {
                     showNotify("Berhasil", "Dokumen PK berhasil dibuat!", "success");
                     if (res.url && res.url !== '#') {
                         if (typeof window.openSecureDriveFile === 'function') window.openSecureDriveFile(res.url, 'Dokumen PKP');
-                        else window.open(res.url, '_blank');
+                        else window.open(res.url, '_blank', 'noopener,noreferrer');
                     }
                     else showNotify("Info Dokumen", "[CANVAS MODE] PDF PK siap diunduh.", "info");
                 } else {
@@ -486,7 +486,7 @@ function cetakDokumen(jenis, id) {
                     showNotify("Berhasil", "Laporan PCK berhasil dibuat!", "success");
                     if (res.url && res.url !== '#') {
                         if (typeof window.openSecureDriveFile === 'function') window.openSecureDriveFile(res.url, 'Laporan PCK');
-                        else window.open(res.url, '_blank');
+                        else window.open(res.url, '_blank', 'noopener,noreferrer');
                     }
                     else showNotify("Info Dokumen", "[CANVAS MODE] PDF PCK siap diunduh.", "info");
                 } else {

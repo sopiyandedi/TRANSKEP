@@ -681,6 +681,10 @@
         }
       },
       methods: {
+        getSafePosterUrl(rawUrl) {
+          var s = String(rawUrl || '').trim();
+          return /^https:\/\//i.test(s) ? s : '#';
+        },
         async open() {
           this.showModal = true;
           this.asnUsersList = readGlobalUsersList();

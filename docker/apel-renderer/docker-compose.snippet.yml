@@ -4,7 +4,18 @@
     build: ./apel-renderer
     container_name: transkep-apel-renderer
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1770
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.0
     environment:
       - PORT=3000
+      - RENDERER_API_KEY=${RENDERER_API_KEY}
       - ASSET_BASE_URL=https://sso.pa-indramayu.go.id/img
-    # Pastikan berada pada Docker network yang sama dengan kontainer n8n agar http://apel-renderer:3000 terjangkau
+      - ALLOWED_ASSET_HOSTS=sso.pa-indramayu.go.id
+    # Pastikan berada pada Docker network yang sama dengan kontainer n8n (JANGAN ekspos port ke host publik)

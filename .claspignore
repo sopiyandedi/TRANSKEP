@@ -28,6 +28,8 @@ core/**
 modules/**
 scripts/**
 node_modules/**
+scratch/**
+tmp/**
 css/**
 dist/**
 img/**

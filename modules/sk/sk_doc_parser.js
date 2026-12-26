@@ -1705,7 +1705,7 @@
 
     const sigInfo = detectEmbeddedPdfSignature(arrayBuffer);
     const bytesCopy = new Uint8Array(arrayBuffer).slice(0);
-    const loadingTask = global.pdfjsLib.getDocument({ data: bytesCopy });
+    const loadingTask = global.pdfjsLib.getDocument({ data: bytesCopy, isEvalSupported: false });
     const pdfDoc = await loadingTask.promise;
 
     const pagesRows = [];
@@ -2192,7 +2192,7 @@
 
     const sigInfo = detectEmbeddedPdfSignature(arrayBuffer);
     const bytesCopy = new Uint8Array(arrayBuffer).slice(0);
-    const loadingTask = global.pdfjsLib.getDocument({ data: bytesCopy });
+    const loadingTask = global.pdfjsLib.getDocument({ data: bytesCopy, isEvalSupported: false });
     const pdfDoc = await loadingTask.promise;
 
     const pagesRows = [];

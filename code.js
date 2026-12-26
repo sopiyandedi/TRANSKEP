@@ -34,7 +34,7 @@ function getDB() {
 
 // 2. Sentralisasi Token Sesi Kriptografis (HMAC-SHA256) & Validasi RBAC (DRY)
 var _cachedSessionSecret_ = null;
-var SESSION_TOKEN_TTL_SEC_ = 28800; // 8 jam masa berlaku token
+var SESSION_TOKEN_TTL_SEC_ = 21600; // 6 jam (selaras dengan batas maksimal CacheService GAS)
 var SESSION_CACHE_TTL_SEC_ = 21600; // 6 jam batas maksimal CacheService GAS
 var REVOKED_JTIS_PROP_KEY_ = 'TRANSKEP_REVOKED_JTIS';
 var USER_SESSION_EPOCH_PROP_KEY_ = 'TRANSKEP_USER_SESSION_EPOCHS';
@@ -241,7 +241,12 @@ function revokeSessionToken_(token) {
     cache.put('revoked_' + payload.jti, '1', remSec);
   } catch (e) {}
 
+  const lock = (typeof LockService !== 'undefined' && typeof LockService.getScriptLock === 'function')
+    ? LockService.getScriptLock()
+    : null;
+  let locked = false;
   try {
+    if (lock) locked = lock.tryLock(3000);
     const props = PropertiesService.getScriptProperties();
     const raw = props.getProperty(REVOKED_JTIS_PROP_KEY_);
     let list = [];
@@ -251,9 +256,14 @@ function revokeSessionToken_(token) {
     }
     const active = list.filter(item => item && item.j && item.j !== payload.jti && Number(item.e) > nowSec);
     active.push({ j: payload.jti, e: Number(payload.exp) });
-    if (active.length > 80) active.splice(0, active.length - 80);
+    if (active.length > 250) active.splice(0, active.length - 250);
     props.setProperty(REVOKED_JTIS_PROP_KEY_, JSON.stringify(active));
-  } catch (e) {}
+  } catch (e) {
+  } finally {
+    if (locked && lock) {
+      try { lock.releaseLock(); } catch (eLock) {}
+    }
+  }
 }
 
 function getVerifiedSession_(nip, clientToken) {
@@ -334,7 +344,67 @@ function clearActiveSession_() {
 
 function isAdminRole_(role) {
   const cr = String(role || '').toLowerCase().trim();
-  return cr === 'admin' || cr === 'operator';
+  return cr === 'admin' || cr === 'operator' || cr === 'super admin' || cr === 'administrator';
+}
+
+// 3c-2. Validasi Anti-Self-Approval & Keberadaan Atasan/Pejabat di user_data (H1)
+function validateApproverAssignment_(ownerNip, approverNip, fieldLabel, ss, callerRole, opts) {
+  const options = opts || {};
+  const norm = (typeof normalizeNipKey_ === 'function') ? normalizeNipKey_ : (v => String(v || '').trim());
+  const cleanOwner = norm(ownerNip);
+  const cleanApprover = norm(approverNip);
+  if (!cleanApprover || cleanApprover === '-') {
+    if (options.required) {
+      return { ok: false, message: (fieldLabel || 'Pejabat penyetuju') + ' wajib ditentukan.' };
+    }
+    return { ok: true };
+  }
+  const isAdmin = isAdminRole_(callerRole);
+  if (cleanOwner && cleanApprover === cleanOwner && !isAdmin) {
+    // Pengecualian eksplisit hanya jika pemohon adalah pimpinan puncak (Ketua)
+    let isKetua = false;
+    try {
+      const sheetUser = ss ? ss.getSheetByName('user_data') : null;
+      if (sheetUser) {
+        const uData = readUserSheetDecrypted_(sheetUser);
+        for (let i = 1; i < uData.length; i++) {
+          if (norm(uData[i][0]) === cleanOwner) {
+            const jab = String(uData[i][2] || '').toLowerCase().trim();
+            isKetua = (jab === 'ketua' || jab.indexOf('ketua pengadilan') !== -1);
+            break;
+          }
+        }
+      }
+    } catch (eJab) {}
+    if (!isKetua) {
+      return {
+        ok: false,
+        message: 'Akses Ditolak: ' + (fieldLabel || 'Atasan/Pejabat penyetuju') + ' tidak boleh sama dengan NIP pemohon (self-approval dilarang).'
+      };
+    }
+  }
+  if (ss && !options.skipExistsCheck) {
+    try {
+      const sheetUser = ss.getSheetByName('user_data');
+      if (sheetUser) {
+        const uData = readUserSheetDecrypted_(sheetUser);
+        let found = false;
+        for (let i = 1; i < uData.length; i++) {
+          if (norm(uData[i][0]) === cleanApprover) {
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          return {
+            ok: false,
+            message: (fieldLabel || 'Atasan/Pejabat penyetuju') + ' dengan NIP tersebut tidak terdaftar di database pegawai.'
+          };
+        }
+      }
+    } catch (eFind) {}
+  }
+  return { ok: true };
 }
 
 function resolveCallerSession_(explicitNip, clientToken) {
@@ -344,16 +414,23 @@ function resolveCallerSession_(explicitNip, clientToken) {
   return getActiveSession_();
 }
 
-// 3d. Sanitasi HTML Server & PDF (Anti-XSS)
+// 3d. Sanitasi HTML Server & PDF (Anti-XSS & Anti-SSRF PDF Renderer)
 function sanitizePdfHtml_(html) {
   let str = String(html == null ? '' : html);
   str = str
     .replace(/<script\b[\s\S]*?<\/script>/gi, '')
+    .replace(/<style\b[\s\S]*?<\/style>/gi, '')
     .replace(/<iframe\b[\s\S]*?<\/iframe>/gi, '')
     .replace(/<object\b[\s\S]*?<\/object>/gi, '')
+    .replace(/<svg\b[\s\S]*?<\/svg>/gi, '')
+    .replace(/<form\b[\s\S]*?<\/form>/gi, '')
     .replace(/<embed\b[^>]*>/gi, '')
+    .replace(/<link\b[^>]*>/gi, '')
+    .replace(/<base\b[^>]*>/gi, '')
+    .replace(/<img\b[^>]*>/gi, '')
     .replace(/<meta\b[^>]*http-equiv\s*=\s*(['"]?)refresh\1[^>]*>/gi, '')
     .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/url\s*\([^)]*\)/gi, 'none')
     .replace(/(href|src|action)\s*=\s*(['"]?)\s*(javascript|vbscript|data\s*:\s*text\/html):/gi, '$1=$2blocked:');
   return str;
 }
@@ -587,15 +664,29 @@ function verifyAndConsumePendingReset_(ss, userSheet, rowNum, cleanNip, inputPas
     }
   } catch (eCache) {}
 
-  // 2. Plan B Fallback: Antrean manual Admin di log_reset_pass (ketika WAHA sempat offline)
+  // 2. Plan B Fallback: Antrean manual Admin di log_reset_pass (maksimal berlaku 30 menit)
   try {
     const logSheet = ss.getSheetByName('log_reset_pass');
     if (logSheet && logSheet.getLastRow() > 1) {
       const lData = logSheet.getDataRange().getDisplayValues();
+      const nowMs = new Date().getTime();
+      const maxAgeMs = 30 * 60 * 1000;
       for (let r = lData.length - 1; r >= 1; r--) {
         if (normalizeNipKey_(decryptField_(lData[r][2])) === cleanNip) {
+          const rawTs = String(lData[r][1] || '').trim();
+          let tsMs = NaN;
+          const mIndoTs = rawTs.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+          if (mIndoTs) {
+            tsMs = new Date(Number(mIndoTs[3]), Number(mIndoTs[2]) - 1, Number(mIndoTs[1]), Number(mIndoTs[4] || 0), Number(mIndoTs[5] || 0), Number(mIndoTs[6] || 0)).getTime();
+          } else {
+            const parsedDt = new Date(rawTs);
+            tsMs = parsedDt.getTime();
+          }
+          if (isNaN(tsMs) || (nowMs - tsMs) > maxAgeMs) {
+            continue; // Kedaluwarsa (>30 menit) atau timestamp tidak valid -> fail-closed
+          }
           const candidateTemp = String(decryptField_(lData[r][5]) || '').trim();
-          if (candidateTemp && !candidateTemp.startsWith('SHA256$') && constantTimeEquals_(candidateTemp, passStr)) {
+          if (candidateTemp && !candidateTemp.startsWith('SHA256$') && !candidateTemp.startsWith('PBKDF2$') && constantTimeEquals_(candidateTemp, passStr)) {
             const promotedHash = hashPassword_(passStr);
             userSheet.getRange(rowNum, 6).setNumberFormat('@').setValue(promotedHash);
             logSheet.deleteRow(r + 1);
@@ -610,43 +701,71 @@ function verifyAndConsumePendingReset_(ss, userSheet, rowNum, cleanNip, inputPas
   return false;
 }
 
-// 5. Sentralisasi Hashing Kriptografis Salted SHA-256 & Enkripsi Dua Arah Kolom Rahasia (PII Vault)
-function hashPassword_(plainPassword, salt) {
-  if (!salt) salt = Utilities.getUuid().substring(0, 8);
+// 5. Sentralisasi Hashing Kriptografis Iterated PBKDF2-HMAC-SHA256 (128-bit salt) & Enkripsi PII Vault ENC$v2$
+var PBKDF2_DEFAULT_ITERATIONS_ = 2000;
+
+function legacySha256Hash_(plainPassword, salt) {
   const rawBytes = Utilities.computeDigest(
     Utilities.DigestAlgorithm.SHA_256,
     salt + ":" + plainPassword,
     Utilities.Charset.UTF_8
   );
-  let hashHex = '';
-  for (let i = 0; i < rawBytes.length; i++) {
-    let byteVal = rawBytes[i];
-    if (byteVal < 0) byteVal += 256;
-    let byteHex = byteVal.toString(16);
-    if (byteHex.length === 1) byteHex = '0' + byteHex;
-    hashHex += byteHex;
+  return "SHA256$" + salt + "$" + bytesToHex_(rawBytes);
+}
+
+function pbkdf2HmacSha256Hex_(plainPassword, salt, iterations) {
+  const iter = Math.max(1000, Math.min(10000, Number(iterations) || PBKDF2_DEFAULT_ITERATIONS_));
+  let uBytes = Utilities.computeHmacSha256Signature(salt + ":00000001", String(plainPassword), Utilities.Charset.UTF_8);
+  const dk = uBytes.slice(0, 32).map(b => (b < 0 ? b + 256 : b));
+  for (let i = 1; i < iter; i++) {
+    uBytes = Utilities.computeHmacSha256Signature(bytesToHex_(uBytes), String(plainPassword), Utilities.Charset.UTF_8);
+    for (let j = 0; j < 32; j++) {
+      const ub = uBytes[j] < 0 ? uBytes[j] + 256 : uBytes[j];
+      dk[j] = (dk[j] ^ ub) & 0xFF;
+    }
   }
-  return "SHA256$" + salt + "$" + hashHex;
+  const signedDk = dk.map(b => (b > 127 ? b - 256 : b));
+  return bytesToHex_(signedDk);
+}
+
+function hashPassword_(plainPassword, salt) {
+  const cleanSalt = salt ? String(salt) : Utilities.getUuid().replace(/-/g, '');
+  const hashHex = pbkdf2HmacSha256Hex_(plainPassword, cleanSalt, PBKDF2_DEFAULT_ITERATIONS_);
+  return "PBKDF2$" + PBKDF2_DEFAULT_ITERATIONS_ + "$" + cleanSalt + "$" + hashHex;
 }
 
 function verifyPasswordHash_(storedValue, inputPassword) {
   if (!storedValue || !inputPassword) return false;
   const storedStr = String(storedValue).replace(/^'+/, '').trim();
-  // 1. Format Enkripsi Dua Arah Kolom (ENC$<tag>$<hex>)
-  if (isEncryptedField_(storedStr)) {
-    return decryptField_(storedStr) === String(inputPassword);
+  // 1. Format Iterated PBKDF2-HMAC-SHA256 (PBKDF2$<iter>$<salt>$<hex>)
+  if (storedStr.startsWith("PBKDF2$")) {
+    const parts = storedStr.split("$");
+    if (parts.length === 4) {
+      const iter = parseInt(parts[1], 10);
+      const salt = parts[2];
+      const expectedHex = parts[3];
+      if (!isNaN(iter) && iter >= 1000 && salt && expectedHex) {
+        const calcHex = pbkdf2HmacSha256Hex_(inputPassword, salt, iter);
+        return constantTimeEquals_(calcHex.toLowerCase(), expectedHex.toLowerCase());
+      }
+    }
+    return false;
   }
-  // 2. Format Hash Salted SHA-256 Legacy (SHA256$<salt>$<hex>)
+  // 2. Format Enkripsi Dua Arah Kolom (ENC$v2$... atau legacy ENC$...)
+  if (isEncryptedField_(storedStr)) {
+    return constantTimeEquals_(decryptField_(storedStr), String(inputPassword));
+  }
+  // 3. Format Hash Salted SHA-256 Legacy (SHA256$<salt>$<hex>)
   if (storedStr.startsWith("SHA256$")) {
     const parts = storedStr.split("$");
     if (parts.length === 3) {
       const salt = parts[1];
-      const expectedHash = hashPassword_(inputPassword, salt);
-      return storedStr === expectedHash;
+      const expectedHash = legacySha256Hash_(inputPassword, salt);
+      return constantTimeEquals_(storedStr, expectedHash);
     }
   }
-  // 3. Mode Transisi / Input Darurat Plaintext di Sheet
-  return storedStr === String(inputPassword);
+  // 4. Mode Transisi / Input Darurat Plaintext di Sheet
+  return constantTimeEquals_(storedStr, String(inputPassword));
 }
 
 // 5B. Mesin Enkripsi Dua Arah Kolom Rahasia (NIP, Nomor WA, Password, Alamat Pegawai & Alamat Cuti)
@@ -699,7 +818,18 @@ function isEncryptedField_(val) {
   const s = String(val).replace(/^'+/, '').trim();
   if (!s.startsWith('ENC$')) return false;
   const parts = s.split('$');
+  // ENC$v2$<nonceHex>$<cipherHex>$<macHex>
+  if (parts.length === 5 && parts[1] === 'v2') {
+    return parts[2].length >= 16 && parts[3].length > 0 && (parts[3].length % 2 === 0) && parts[4].length === 64;
+  }
+  // Legacy ENC$<tagHex>$<cipherHex>
   return parts.length === 3 && parts[1].length > 0 && parts[2].length > 0 && (parts[2].length % 2 === 0);
+}
+
+function deriveVaultSubkeys_(secret) {
+  const encKey = bytesToHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'ENC_KEY:' + secret, Utilities.Charset.UTF_8));
+  const macKey = bytesToHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'MAC_KEY:' + secret, Utilities.Charset.UTF_8));
+  return { encKey: encKey, macKey: macKey };
 }
 
 function encryptField_(plainVal) {
@@ -708,11 +838,10 @@ function encryptField_(plainVal) {
   const str = rawStr.replace(/^'+/, '').trim();
   if (str === '' || str === '-') return rawStr;
   if (isEncryptedField_(str)) return str;
-  if (_encMemoryCache_[str]) return _encMemoryCache_[str];
 
   const secret = getEncryptionSecret_();
-  const macBytes = Utilities.computeHmacSha256Signature(str, secret, Utilities.Charset.UTF_8);
-  const tagHex = bytesToHex_(macBytes.slice(0, 4));
+  const keys = deriveVaultSubkeys_(secret);
+  const nonceHex = Utilities.getUuid().replace(/-/g, '');
 
   const plainBytes = Utilities.newBlob(str, 'text/plain').getBytes();
   const cipherBytes = [];
@@ -723,7 +852,7 @@ function encryptField_(plainVal) {
     if (i % 32 === 0) {
       keystream = Utilities.computeDigest(
         Utilities.DigestAlgorithm.SHA_256,
-        secret + ":" + tagHex + ":" + blockIdx,
+        keys.encKey + ':v2:' + nonceHex + ':' + blockIdx,
         Utilities.Charset.UTF_8
       );
       blockIdx++;
@@ -735,8 +864,9 @@ function encryptField_(plainVal) {
     cipherBytes.push(cByte);
   }
 
-  const result = "ENC$" + tagHex + "$" + bytesToHex_(cipherBytes);
-  _encMemoryCache_[str] = result;
+  const cipherHex = bytesToHex_(cipherBytes);
+  const macHex = bytesToHex_(Utilities.computeHmacSha256Signature('v2:' + nonceHex + ':' + cipherHex, keys.macKey, Utilities.Charset.UTF_8));
+  const result = 'ENC$v2$' + nonceHex + '$' + cipherHex + '$' + macHex;
   _decMemoryCache_[result] = str;
   return result;
 }
@@ -749,6 +879,47 @@ function decryptField_(cipherVal) {
   if (_decMemoryCache_[clean]) return _decMemoryCache_[clean];
 
   const parts = clean.split('$');
+  // 1. Format Terautentikasi ENC$v2$<nonceHex>$<cipherHex>$<macHex>
+  if (parts.length === 5 && parts[1] === 'v2') {
+    const nonceHex = parts[2];
+    const cipherHex = parts[3];
+    const macHex = parts[4];
+    if (!nonceHex || !cipherHex || !macHex || cipherHex.length % 2 !== 0) return '';
+    try {
+      const secret = getEncryptionSecret_();
+      const keys = deriveVaultSubkeys_(secret);
+      const expectedMac = bytesToHex_(Utilities.computeHmacSha256Signature('v2:' + nonceHex + ':' + cipherHex, keys.macKey, Utilities.Charset.UTF_8));
+      if (!constantTimeEquals_(macHex.toLowerCase(), expectedMac.toLowerCase())) {
+        return ''; // MAC gagal -> ciphertext telah dimodifikasi (fail-closed)
+      }
+      const cipherBytes = hexToBytes_(cipherHex);
+      const plainBytes = [];
+      let blockIdx = 0;
+      let keystream = [];
+      for (let i = 0; i < cipherBytes.length; i++) {
+        if (i % 32 === 0) {
+          keystream = Utilities.computeDigest(
+            Utilities.DigestAlgorithm.SHA_256,
+            keys.encKey + ':v2:' + nonceHex + ':' + blockIdx,
+            Utilities.Charset.UTF_8
+          );
+          blockIdx++;
+        }
+        let cByte = cipherBytes[i] < 0 ? cipherBytes[i] + 256 : cipherBytes[i];
+        let kByte = keystream[i % 32] < 0 ? keystream[i % 32] + 256 : keystream[i % 32];
+        let pByte = (cByte ^ kByte) & 0xFF;
+        if (pByte > 127) pByte -= 256;
+        plainBytes.push(pByte);
+      }
+      const plainText = Utilities.newBlob(plainBytes).getDataAsString('UTF-8');
+      _decMemoryCache_[clean] = plainText;
+      return plainText;
+    } catch (eV2) {
+      return '';
+    }
+  }
+
+  // 2. Fallback Legacy ENC$<tagHex>$<cipherHex>
   if (parts.length !== 3) return rawStr;
 
   const tagHex = parts[1];
@@ -780,7 +951,6 @@ function decryptField_(cipherVal) {
 
     const plainText = Utilities.newBlob(plainBytes).getDataAsString('UTF-8');
     _decMemoryCache_[clean] = plainText;
-    _encMemoryCache_[plainText] = clean;
     return plainText;
   } catch (e) {
     return rawStr;
@@ -791,7 +961,7 @@ function encryptPasswordField_(passVal) {
   if (passVal === null || passVal === undefined) return '';
   const clean = String(passVal).replace(/^'+/, '').trim();
   if (clean === '' || clean === '-') return '';
-  if (clean.startsWith('SHA256$') || isEncryptedField_(clean)) return clean;
+  if (clean.startsWith('PBKDF2$') || clean.startsWith('SHA256$') || isEncryptedField_(clean)) return clean;
   return hashPassword_(clean);
 }
 
@@ -844,9 +1014,9 @@ function readUserSheetDecrypted_(sheetUser) {
       data[i][colHp] = decryptField_(rawHp);
     }
 
-    // 3. Kolom Password (ketik manual darurat -> langsung di-hash satu arah SHA256$; tidak pernah didekripsi ke memori)
+    // 3. Kolom Password (ketik manual darurat -> langsung di-hash satu arah PBKDF2$; tidak pernah didekripsi ke memori)
     const rawPass = String(data[i][colPass] || '').replace(/^'+/, '').trim();
-    if (rawPass !== '' && rawPass !== '-' && !isEncryptedField_(rawPass) && !rawPass.startsWith('SHA256$')) {
+    if (rawPass !== '' && rawPass !== '-' && !isEncryptedField_(rawPass) && !rawPass.startsWith('PBKDF2$') && !rawPass.startsWith('SHA256$')) {
       dirtyPass = true;
       const hashedPass = hashPassword_(rawPass);
       encPassCol.push([hashedPass]);
@@ -995,7 +1165,7 @@ function ensureAllPiiSheetsEncrypted_() {
             sheetReset.getRange(i + 1, 5).setNumberFormat('@').setValue(encryptField_(rWa));
             dirtyR = true;
           }
-          if (rPass && !isEncryptedField_(rPass) && !rPass.startsWith('SHA256$')) {
+          if (rPass && !isEncryptedField_(rPass) && !rPass.startsWith('PBKDF2$') && !rPass.startsWith('SHA256$')) {
             sheetReset.getRange(i + 1, 6).setNumberFormat('@').setValue(encryptField_(rPass));
             dirtyR = true;
           }
@@ -1675,8 +1845,8 @@ function verifyLogin(nip, pass) {
         }
         if (isPrimaryMatch || isPendingResetMatch) {
           clearRateLimit_(loginRlKey);
-          // Auto-Upgrade ke Salted SHA-256 jika sandi masih format transisi ENC$ / plaintext
-          if (isPrimaryMatch && !storedPass.startsWith("SHA256$")) {
+          // Auto-Upgrade ke Iterated PBKDF2-HMAC-SHA256 jika sandi masih format lama (SHA256$ / ENC$ / plaintext)
+          if (isPrimaryMatch && !storedPass.startsWith("PBKDF2$")) {
             try {
               sheet.getRange(i + 1, 6).setNumberFormat('@').setValue(hashPassword_(pass));
             } catch (eUp) {}
@@ -2122,7 +2292,7 @@ function getBackgroundData(nip, clientToken, clientVersion) {
 // ==========================================
 // BACKEND FITUR LUPA PASSWORD
 // ==========================================
-function initResetPasswordSheet() {
+function initResetPasswordSheet_() {
   const ss = getDB(); // Menggunakan koneksi database terpusat
   let sheet = ss.getSheetByName('log_reset_pass');
   if (!sheet) {
@@ -2171,13 +2341,9 @@ function requestPasswordReset(no_wa) {
       let userPhoneRaw = normalizePhone_(userData[i][4]);
       
       let isMatch = false;
-      if (userPhoneRaw === phone && phone.length > 8) {
+      // Kecocokan penuh E.164 (tanpa fallback 9 digit terakhir yang lemah)
+      if (userPhoneRaw === phone && phone.length >= 10) {
         isMatch = true;
-      } else if (phone.length >= 9 && userPhoneRaw.length >= 9) {
-        // Fallback kecocokan 9 digit terakhir (mengantisipasi variasi awalan 0 / 62 / 8)
-        if (phone.slice(-9) === userPhoneRaw.slice(-9)) {
-          isMatch = true;
-        }
       }
       
       if (isMatch) {
@@ -2263,7 +2429,7 @@ function requestPasswordReset(no_wa) {
       // 4. PLAN B (CADANGAN): Hanya jika WAHA GAGAL / OFFLINE, catat ke antrean manual Admin!
       let logSheet = ss.getSheetByName('log_reset_pass');
       if (!logSheet) {
-        initResetPasswordSheet();
+        initResetPasswordSheet_();
         logSheet = ss.getSheetByName('log_reset_pass');
       }
 
@@ -2300,7 +2466,7 @@ function getResetPasswordQueue(adminNip, clientToken) {
         const uNoWa = String(decryptField_(data[i][4]));
         // Hanya tampilkan sandi sementara (TR-XXXXXX) yang tercatat di antrean log_reset_pass
         let currentPass = data[i][5] ? String(decryptField_(data[i][5])) : '';
-        if (!currentPass || currentPass === '-' || currentPass.startsWith("SHA256$")) {
+        if (!currentPass || currentPass === '-' || currentPass.startsWith("PBKDF2$") || currentPass.startsWith("SHA256$")) {
           currentPass = "[Telah Dienkripsi - Reset di Edit Pegawai]";
         }
         queue.push({
@@ -2314,7 +2480,7 @@ function getResetPasswordQueue(adminNip, clientToken) {
 }
 
 // Fungsi Pengujian & Trigger Otorisasi Satu Kali (Wajib Tanpa Try-Catch agar Google memunculkan dialog Otorisasi)
-function mintaIzinUrlFetch() {
+function mintaIzinUrlFetch_() {
   const cfg = getGatewayConfig_();
   if (!cfg.endpoint) {
     throw new Error('Endpoint WA Gateway (N8N_WEBHOOK_URL) belum dikonfigurasi di Script Properties.');
@@ -2329,10 +2495,8 @@ function mintaIzinUrlFetch() {
 }
 
 function testKoneksiWAHA(targetPhone, adminNip, clientToken) {
-  if (adminNip || clientToken) {
-    if (!cekOtorisasiAdmin(adminNip, clientToken)) {
-      return { status: 'error', message: 'Akses Ditolak: Hanya Admin yang dapat menjalankan diagnostik WAHA.' };
-    }
+  if (!cekOtorisasiAdmin(adminNip, clientToken)) {
+    return { status: 'error', message: 'Akses Ditolak: Hanya Admin yang dapat menjalankan diagnostik WAHA.' };
   }
   const dest = normalizePhone_(targetPhone || PropertiesService.getScriptProperties().getProperty('ADMIN_TEST_PHONE') || '');
   if (!dest) {
@@ -2516,16 +2680,15 @@ function doPost(e) {
  * Handler Webhook n8n / WA Surat Tugas (Preservasi Penuh)
  */
 function handleWebhookST_(payload) {
-  // 1. Validasi Keamanan (Secret Key dari ScriptProperties)
+  // 1. Validasi Keamanan Fail-Closed (Secret Key wajib dikonfigurasi di ScriptProperties)
   const scriptProps = PropertiesService.getScriptProperties();
-  let configuredKey = scriptProps.getProperty("TRANSKEP_WEBHOOK_KEY");
+  const configuredKey = String(scriptProps.getProperty("TRANSKEP_WEBHOOK_KEY") || '').trim();
   if (!configuredKey) {
-    configuredKey = "TRANSKEP_WA_BOT_2026";
-    scriptProps.setProperty("TRANSKEP_WEBHOOK_KEY", configuredKey);
+    throw new Error("Konfigurasi keamanan belum lengkap: TRANSKEP_WEBHOOK_KEY wajib disetel di ScriptProperties.");
   }
-  
+
   const incomingSecret = payload ? String(payload.secret_key || '').trim() : '';
-  if (!incomingSecret || !constantTimeEquals_(incomingSecret, String(configuredKey).trim())) {
+  if (!incomingSecret || !constantTimeEquals_(incomingSecret, configuredKey)) {
     throw new Error("Akses ditolak: Secret Key tidak valid.");
   }
 
@@ -2651,6 +2814,74 @@ function mintFirebaseCustomToken_(nip, role) {
     return signingInput + '.' + sigB64;
   } catch (e) {
     return null;
+  }
+}
+
+/**
+ * Helper: Mencabut sesi / Refresh Token Firebase Auth & memperbarui custom claims / status akun
+ * melalui Firebase Identity Toolkit Admin REST API saat pegawai dihapus, didemosi, atau diganti sandinya.
+ */
+function revokeFirebaseUserSession_(nip, opts) {
+  try {
+    const cleanNip = normalizeNipKey_(nip);
+    if (!cleanNip) return { status: 'skipped', reason: 'empty_nip' };
+    const options = opts || {};
+    const sa = parseFirebaseServiceAccount_();
+    if (!sa || !sa.private_key || !sa.client_email) {
+      return { status: 'skipped', reason: 'service_account_unconfigured' };
+    }
+    const nowSec = Math.floor(Date.now() / 1000);
+    const headerB64 = base64UrlEncodeObj_({ alg: 'RS256', typ: 'JWT' });
+    const claimsObj = {
+      iss: sa.client_email,
+      sub: sa.client_email,
+      scope: 'https://www.googleapis.com/auth/identitytoolkit',
+      aud: 'https://oauth2.googleapis.com/token',
+      iat: nowSec,
+      exp: nowSec + 3600
+    };
+    const signingInput = headerB64 + '.' + base64UrlEncodeObj_(claimsObj);
+    const sigBytes = Utilities.computeRsaSha256Signature(signingInput, sa.private_key);
+    const jwtAssertion = signingInput + '.' + Utilities.base64EncodeWebSafe(sigBytes).replace(/=+$/, '');
+    const tokResp = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', {
+      method: 'post',
+      contentType: 'application/x-www-form-urlencoded',
+      payload: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + encodeURIComponent(jwtAssertion),
+      muteHttpExceptions: true
+    });
+    if (tokResp.getResponseCode() !== 200) {
+      return { status: 'error', reason: 'oauth_failed' };
+    }
+    const tokJson = JSON.parse(tokResp.getContentText() || '{}');
+    const accessToken = tokJson && tokJson.access_token ? String(tokJson.access_token) : '';
+    if (!accessToken) return { status: 'error', reason: 'missing_access_token' };
+
+    const projectId = String(sa.project_id || 'transkep-314c0').trim();
+    const updateBody = {
+      localId: cleanNip,
+      validSince: String(nowSec)
+    };
+    if (options.disableUser === true) {
+      updateBody.disableUser = true;
+    } else if (options.disableUser === false) {
+      updateBody.disableUser = false;
+    }
+    if (options.updatedRole !== undefined && options.updatedRole !== null) {
+      updateBody.customAttributes = JSON.stringify({ nip: cleanNip, role: String(options.updatedRole || '').trim() });
+    }
+    const apiUrl = 'https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(projectId) + '/accounts:update';
+    const updResp = UrlFetchApp.fetch(apiUrl, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + accessToken },
+      payload: JSON.stringify(updateBody),
+      muteHttpExceptions: true
+    });
+    const code = updResp.getResponseCode();
+    return { status: code >= 200 && code < 300 ? 'success' : 'error', code: code };
+  } catch (e) {
+    Logger.log('⚠️ [revokeFirebaseUserSession_] ' + e.toString());
+    return { status: 'error', message: 'revoke_failed' };
   }
 }
 
@@ -3214,8 +3445,8 @@ function canUserAccessDriveFile_(file, fileId, callerSess, ss) {
 
   // 2. Cek folder brankas/arsip & dokumen PDF terbitan
   const meta = collectDriveAncestorMeta_(file, 5);
-  // Brankas TTD Basah Pegawai bersifat rahasia mutlak (non-admin dilarang via getDriveFileBlob)
-  if (meta.names.indexOf('Brankas TTD Pegawai TRANSKEP') !== -1) {
+  // Brankas TTD Basah Pegawai & Arsip Audio Rapat bersifat rahasia mutlak (non-admin dilarang via getDriveFileBlob)
+  if (meta.names.indexOf('Brankas TTD Pegawai TRANSKEP') !== -1 || meta.names.indexOf('Arsip Audio Rapat TRANSKEP') !== -1) {
     return false;
   }
   const publicInternalFolders = ['TRANSKEP SK', 'TRANSKEP SOP', 'Arsip SK TRANSKEP', 'Arsip SOP TRANSKEP', 'Arsip Dokumen Jobdes TRANSKEP', 'Arsip Foto Rapat TRANSKEP'];
@@ -3223,31 +3454,16 @@ function canUserAccessDriveFile_(file, fileId, callerSess, ss) {
     if (meta.names.indexOf(publicInternalFolders[i]) !== -1) return true;
   }
 
-  // Folder output PKP, PCK, WFH: cek kecocokan nama/NIP pemanggil atau penilai PKP/PCK
+  // Folder output PKP, PCK, WFH, KGB: hanya kecocokan NIP eksak (bukan substring nama / akses penilai blanket)
   const pkpFolderId = '1dpHLuhnsn8Q6OS3mCjyrgyEcnKebnpmG';
   const pckFolderId = '1wVS9MVbOiATy7u9iap7aWLE_za4K-wNg';
   const wfhFolderId = '1sl7QmtA-sOl02bO20ycxmNPaI83e164J';
   const kgbFolderId = String(PropertiesService.getScriptProperties().getProperty('FOLDER_KGB_DRIVE_ID') || '1IwQ96D4dY6HrPCqoXY2opX8FHWaMjAHQ').trim();
 
   const fileNameLower = String(file.getName() || '').toLowerCase();
-  let callerFirstName = '';
-  let callerFullName = '';
-  if (ss) {
-    const shUser = ss.getSheetByName('user_data');
-    if (shUser) {
-      const uData = readUserSheetDecrypted_(shUser);
-      for (let u = 1; u < uData.length; u++) {
-        if (normalizeNipKey_(uData[u][0]) === cleanNip) {
-          callerFullName = String(uData[u][1] || '').toLowerCase().trim();
-          callerFirstName = callerFullName.split(',')[0].trim();
-          break;
-        }
-      }
-    }
-  }
 
   if (meta.ids.indexOf(pkpFolderId) !== -1 || meta.ids.indexOf(pckFolderId) !== -1) {
-    if (fileNameLower.indexOf(cleanNip) !== -1 || (callerFirstName && fileNameLower.indexOf(callerFirstName.replace(/\s+/g, '_')) !== -1)) {
+    if (fileNameLower.indexOf(cleanNip) !== -1) {
       return true;
     }
     if (ss) {
@@ -3255,7 +3471,10 @@ function canUserAccessDriveFile_(file, fileId, callerSess, ss) {
       if (shPkp) {
         const pData = shPkp.getDataRange().getDisplayValues();
         for (let i = 1; i < pData.length; i++) {
-          if (normalizeNipKey_(pData[i][2]) === cleanNip || normalizeNipKey_(pData[i][7]) === cleanNip) {
+          const ownerNipRow = normalizeNipKey_(pData[i][1]);
+          const isCallerApproverForOwner = normalizeNipKey_(pData[i][2]) === cleanNip || normalizeNipKey_(pData[i][7]) === cleanNip;
+          // Hanya boleh mengakses berkas milik bawahan spesifik (NIP bawahan harus ada di nama file)
+          if (ownerNipRow && isCallerApproverForOwner && fileNameLower.indexOf(ownerNipRow) !== -1) {
             return true;
           }
         }
@@ -3265,13 +3484,78 @@ function canUserAccessDriveFile_(file, fileId, callerSess, ss) {
   }
 
   if (meta.ids.indexOf(wfhFolderId) !== -1 || meta.ids.indexOf(kgbFolderId) !== -1) {
-    if (fileNameLower.indexOf(cleanNip) !== -1 || (callerFirstName && fileNameLower.indexOf(callerFirstName) !== -1)) {
-      return true;
-    }
-    return false;
+    return fileNameLower.indexOf(cleanNip) !== -1;
   }
 
   return false;
+}
+
+// =========================================================================
+// VERIFIKASI QR KRIPTOGRAFIS SERVER-SIDE (Gelombang 3C - C7)
+// =========================================================================
+function signDocumentVerifyToken_(docType, docId, contentHash) {
+  const payload = {
+    t: String(docType || 'CUTI').trim().toUpperCase(),
+    i: String(docId || '').trim(),
+    h: String(contentHash || '').trim(),
+    ts: Math.floor(Date.now() / 1000)
+  };
+  const b64 = Utilities.base64EncodeWebSafe(JSON.stringify(payload)).replace(/=+$/, '');
+  const input = 'vdoc.' + b64;
+  const sigHex = bytesToHex_(Utilities.computeHmacSha256Signature(input, getSessionSecret_()));
+  return input + '.' + sigHex;
+}
+
+function verifyDocument(token) {
+  try {
+    const raw = String(token || '').trim();
+    const parts = raw.split('.');
+    if (parts.length !== 3 || parts[0] !== 'vdoc' || !parts[1] || !parts[2]) {
+      return { status: 'error', valid: false, message: 'Token verifikasi dokumen tidak valid.' };
+    }
+    const signingInput = parts[0] + '.' + parts[1];
+    const expectedHex = bytesToHex_(Utilities.computeHmacSha256Signature(signingInput, getSessionSecret_()));
+    if (!constantTimeEquals_(parts[2].toLowerCase(), expectedHex.toLowerCase())) {
+      return { status: 'error', valid: false, message: 'Tanda tangan digital dokumen tidak sah atau telah dimodifikasi.' };
+    }
+    const mod = parts[1].length % 4;
+    if (mod === 1) return { status: 'error', valid: false, message: 'Format token rusak.' };
+    const padded = mod === 0 ? parts[1] : parts[1] + '==='.slice(0, 4 - mod);
+    const parsed = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(padded)).getDataAsString('UTF-8'));
+    if (!parsed || !parsed.t || !parsed.i) {
+      return { status: 'error', valid: false, message: 'Metadata dokumen tidak lengkap.' };
+    }
+    let liveStatus = 'TERCATAT';
+    if (String(parsed.t).toUpperCase() === 'CUTI') {
+      const ss = getDB();
+      const sheetCuti = ss ? ss.getSheetByName('cuti_log') : null;
+      if (sheetCuti) {
+        const cData = sheetCuti.getDataRange().getDisplayValues();
+        let found = false;
+        for (let i = 1; i < cData.length; i++) {
+          if (String(cData[i][0] || '').trim() === String(parsed.i).trim()) {
+            liveStatus = String(cData[i][7] || 'Menunggu').trim();
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          return { status: 'error', valid: false, message: 'Dokumen tidak ditemukan di arsip resmi.' };
+        }
+      }
+    }
+    return {
+      status: 'success',
+      valid: true,
+      doc_type: String(parsed.t).toUpperCase(),
+      doc_id: String(parsed.i),
+      doc_status: liveStatus,
+      issued_at: new Date(Number(parsed.ts || 0) * 1000).toISOString(),
+      verified_at: new Date().toISOString()
+    };
+  } catch (e) {
+    return { status: 'error', valid: false, message: 'Gagal memverifikasi dokumen.' };
+  }
 }
 
 function fetchDriveFileAsBase64_(file) {

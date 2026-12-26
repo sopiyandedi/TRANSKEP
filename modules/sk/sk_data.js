@@ -245,21 +245,23 @@ const SkDataService = {
         if (typeof state !== 'undefined') state.skList = merged;
         if (window.vueState) window.vueState.skList = merged;
 
-        // Ekstrak acknowledgments terpadu dari dokumen Firestore
+        // Ekstrak acknowledgments terpadu dari dokumen Firestore (mendukung legacy array + acknowledgments_map baru)
         const currentAckList = [...((typeof state !== 'undefined' && state.skAckList) || (window.vueState && window.vueState.skAckList) || [])];
         merged.forEach(fSk => {
-          if (fSk.acknowledgments && Array.isArray(fSk.acknowledgments)) {
-            fSk.acknowledgments.forEach(ack => {
-              if (!currentAckList.some(a => String(a.sk_id) === String(fSk.id) && String(a.nip) === String(ack.nip))) {
-                currentAckList.push({
-                  id: 'ACK-' + fSk.id + '-' + ack.nip,
-                  sk_id: fSk.id,
-                  nip: ack.nip,
-                  tanggal_baca: ack.tanggal_baca || ''
-                });
-              }
-            });
-          }
+          const combinedAcks = [];
+          if (fSk.acknowledgments && Array.isArray(fSk.acknowledgments)) combinedAcks.push(...fSk.acknowledgments);
+          if (fSk.acknowledgments_map && typeof fSk.acknowledgments_map === 'object') combinedAcks.push(...Object.values(fSk.acknowledgments_map));
+          combinedAcks.forEach(ack => {
+            if (!ack || !ack.nip) return;
+            if (!currentAckList.some(a => String(a.sk_id) === String(fSk.id) && String(a.nip) === String(ack.nip))) {
+              currentAckList.push({
+                id: 'ACK-' + fSk.id + '-' + ack.nip,
+                sk_id: fSk.id,
+                nip: ack.nip,
+                tanggal_baca: ack.tanggal_baca || ''
+              });
+            }
+          });
         });
 
         if (typeof state !== 'undefined') state.skAckList = currentAckList;

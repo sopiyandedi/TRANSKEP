@@ -93,6 +93,10 @@ function saveDokumenPKPBaru(nipPegawai, nipPenilai, tahun) {
     }
 
     const sheet = getDB().getSheetByName("pkp_dokumen");
+    if (typeof validateApproverAssignment_ === 'function') {
+      const chk = validateApproverAssignment_(nipPegawai, nipPenilai, 'Pejabat Penilai', getDB(), sess.role, { required: false });
+      if (!chk.ok) return { success: false, message: chk.message };
+    }
     const newId = generateKodePKP("pkp_dokumen", "PKP");
     const timestamp = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'dd/MM/yyyy HH:mm:ss');
     const rowData = sanitizeRowArray([newId, nipPegawai, nipPenilai, tahun, "Draft", "0", timestamp, ""]); 

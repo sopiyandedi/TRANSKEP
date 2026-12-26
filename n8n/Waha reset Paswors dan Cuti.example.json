@@ -5,7 +5,14 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "transkep-gateway",
+        "authentication": "headerAuth",
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "<GANTI_WEBHOOK_HEADER_AUTH_ID>",
+          "name": "TRANSKEP WAHA Gateway Auth"
+        }
       },
       "id": "221e10e4-ada7-410e-bfe9-0fef03f9b7a6",
       "name": "1. Webhook Gateway (OTP & Cuti)",

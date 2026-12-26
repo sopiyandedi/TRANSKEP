@@ -154,6 +154,7 @@
           }
         }
 
+        var esc = window.escHtml || function(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]); }); };
         if (targetSk) {
           if (noSkEl.previousElementSibling) noSkEl.previousElementSibling.innerText = "Nomor SK";
           if (tglSkEl.previousElementSibling) tglSkEl.previousElementSibling.innerText = "Tanggal SK";
@@ -161,8 +162,6 @@
           noSkEl.innerText = targetSk.no_sk || '-';
           tglSkEl.innerText = window.formatTglIndoPdf(targetSk.tgl_sk);
           pjSkEl.innerText = targetSk.pj_sk || '-';
-
-          var esc = window.escHtml || function(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]); }); };
           if (targetSk.members && targetSk.members.length > 0) {
             var skHtml = '';
             targetSk.members.forEach(function(m, idx) {

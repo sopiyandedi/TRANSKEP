@@ -280,13 +280,13 @@
                             "<div style='width: 38%; display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-width: 180px;'>" +
                               
                               "<div style='font-size: 10pt !important; font-family: \"Times New Roman\", Times, serif; font-weight: bold; margin-bottom: 2px;'>" + 
-                                atasanJabatanStr + 
+                                ((typeof window !== 'undefined' && typeof window.escHtml === 'function') ? window.escHtml(atasanJabatanStr) : String(atasanJabatanStr || '').replace(/[&<>"']/g, function(c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]); })) + 
                               "</div>" +
                               
                               viewQrAtasan +
                               "<div style='font-size: 10pt !important; line-height: 1.2; font-family: \"Times New Roman\", Times, serif; margin-top: 2px; position: relative; z-index: 1;'>" +
-                                "<span style='text-decoration: underline; font-weight: bold;'>" + atasan.nama + "</span><br>" +
-                                "NIP. " + atasan.nip +
+                                "<span style='text-decoration: underline; font-weight: bold;'>" + ((typeof window !== 'undefined' && typeof window.escHtml === 'function') ? window.escHtml(atasan.nama) : String(atasan.nama || '').replace(/[&<>"']/g, function(c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]); })) + "</span><br>" +
+                                "NIP. " + ((typeof window !== 'undefined' && typeof window.escHtml === 'function') ? window.escHtml(atasan.nip) : String(atasan.nip || '').replace(/[&<>"']/g, function(c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]); })) +
                               "</div>" +
 
                             "</div>" +
@@ -296,13 +296,13 @@
                              "<div style='width: 38%; display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-width: 180px;'>" +
                                
                                "<div style='font-size: 10pt !important; font-family: \"Times New Roman\", Times, serif; font-weight: bold; margin-bottom: 2px;'>" + 
-                                 pejabatJabatanStr + 
+                                 ((typeof window !== 'undefined' && typeof window.escHtml === 'function') ? window.escHtml(pejabatJabatanStr) : String(pejabatJabatanStr || '').replace(/[&<>"']/g, function(c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]); })) + 
                                "</div>" +
                                
                                viewQrPejabat +
                                "<div style='font-size: 10pt !important; line-height: 1.2; font-family: \"Times New Roman\", Times, serif; margin-top: 2px; position: relative; z-index: 1;'>" +
-                                 "<span style='text-decoration: underline; font-weight: bold;'>" + pejabat.nama + "</span><br>" +
-                                 "NIP. " + pejabat.nip +
+                                 "<span style='text-decoration: underline; font-weight: bold;'>" + ((typeof window !== 'undefined' && typeof window.escHtml === 'function') ? window.escHtml(pejabat.nama) : String(pejabat.nama || '').replace(/[&<>"']/g, function(c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]); })) + "</span><br>" +
+                                 "NIP. " + ((typeof window !== 'undefined' && typeof window.escHtml === 'function') ? window.escHtml(pejabat.nip) : String(pejabat.nip || '').replace(/[&<>"']/g, function(c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]); })) +
                                "</div>" +
 
                              "</div>" +
@@ -321,41 +321,44 @@
       const isValidNomor = rawNomor !== '' && !rawNomor.includes('NOMOR_MYSIMS_TERCATAT') && !rawNomor.includes('undefined');
       const nomorSuratCetak = isValidNomor ? rawNomor : defaultNomorBlanko;
 
+      const _escCuti = (v) => (typeof window !== 'undefined' && typeof window.escHtml === 'function')
+        ? window.escHtml(v)
+        : String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
       const replacements = {
-          "{{formatPengajuanLengkap}}": formatDateIndoCetak(log.tgl_pengajuan),
-          "{{nomorSuratCetak}}": nomorSuratCetak,
-          "{{romawiCetak}}": romawiBulan,
-          "{{tahunCetak}}": tahunPengajuan,
+          "{{formatPengajuanLengkap}}": _escCuti(formatDateIndoCetak(log.tgl_pengajuan)),
+          "{{nomorSuratCetak}}": isValidNomor ? _escCuti(rawNomor) : defaultNomorBlanko,
+          "{{romawiCetak}}": _escCuti(romawiBulan),
+          "{{tahunCetak}}": _escCuti(tahunPengajuan),
           
-          "{{pns_nama}}": pns.nama,
-          "{{pns_nip}}": pns.nip,
-          "{{pns_jabatan}}": formatJabatanSingkat(pns.jabatan),
-          "{{pns_no_hp}}": pns.no_hp,
+          "{{pns_nama}}": _escCuti(pns.nama),
+          "{{pns_nip}}": _escCuti(pns.nip),
+          "{{pns_jabatan}}": _escCuti(formatJabatanSingkat(pns.jabatan)),
+          "{{pns_no_hp}}": _escCuti(pns.no_hp),
           
           "{{chk_tahunan}}": cTahunan, "{{chk_besar}}": cBesar, "{{chk_sakit}}": cSakit, 
           "{{chk_melahirkan}}": cMelahirkan, "{{chk_penting}}": cPenting, "{{chk_cltn}}": cCltn,
           
-          "{{log_alasan}}": showAlasan,
-          "{{log_sisa_cuti}}": (log.sisa_cuti || 0),
-          "{{log_tgl_mulai}}": formatDateIndoCetak(log.tgl_mulai),
-          "{{log_tgl_selesai}}": formatDateIndoCetak(log.tgl_selesai),
-          "{{log_alamat}}": (log.alamat || '-'),
+          "{{log_alasan}}": _escCuti(showAlasan),
+          "{{log_sisa_cuti}}": _escCuti(log.sisa_cuti || 0),
+          "{{log_tgl_mulai}}": _escCuti(formatDateIndoCetak(log.tgl_mulai)),
+          "{{log_tgl_selesai}}": _escCuti(formatDateIndoCetak(log.tgl_selesai)),
+          "{{log_alamat}}": _escCuti(log.alamat || '-'),
           
           "{{yearN2}}": (leaveYear - 2),
           "{{yearN1}}": (leaveYear - 1),
           "{{yearN}}": leaveYear,
-          "{{before24}}": sisaAw24, "{{after24}}": sisaAk24,
-          "{{before25}}": sisaAw25, "{{after25}}": sisaAk25,
-          "{{before26}}": sisaAw26, "{{after26}}": sisaAk26,
+          "{{before24}}": _escCuti(sisaAw24), "{{after24}}": _escCuti(sisaAk24),
+          "{{before25}}": _escCuti(sisaAw25), "{{after25}}": _escCuti(sisaAk25),
+          "{{before26}}": _escCuti(sisaAw26), "{{after26}}": _escCuti(sisaAk26),
           
-          "{{cuti_besar}}": (pns.s_besar || 0), "{{cuti_sakit}}": (pns.s_sakit || 0),
-          "{{cuti_melahirkan}}": (pns.s_melahirkan || 0), "{{cuti_penting}}": (pns.s_penting || 0),
-          "{{cuti_cltn}}": (pns.s_cltn || 0),
+          "{{cuti_besar}}": _escCuti(pns.s_besar || 0), "{{cuti_sakit}}": _escCuti(pns.s_sakit || 0),
+          "{{cuti_melahirkan}}": _escCuti(pns.s_melahirkan || 0), "{{cuti_penting}}": _escCuti(pns.s_penting || 0),
+          "{{cuti_cltn}}": _escCuti(pns.s_cltn || 0),
           
           "{{qrPegawaiImg}}": viewPemohonSig,
-          "{{qrParafImg}}": "<img src='" + qrParaf + "' width='45' height='45' alt='Paraf' style='margin: 0 auto; display: block;' />",
-          "{{qrPegawaiUrl}}": qrPegawai,
-          "{{qrParafUrl}}": qrParaf,
+          "{{qrParafImg}}": "<img src='" + _escCuti(qrParaf) + "' width='45' height='45' alt='Paraf' style='margin: 0 auto; display: block;' />",
+          "{{qrPegawaiUrl}}": _escCuti(qrPegawai),
+          "{{qrParafUrl}}": _escCuti(qrParaf),
           "{{atasanSignatureContent}}": atasanSig,
           "{{pejabatSignatureContent}}": pejabatSig,
           
@@ -369,7 +372,7 @@
           htmlContent = htmlContent.split(key).join(replacements[key]);
       }
 
-      let finalHTML = "<!DOCTYPE html><html lang='id'><head><meta charset='UTF-8'><title>Cetak Cuti - " + pns.nama + "</title>";
+      let finalHTML = "<!DOCTYPE html><html lang='id'><head><meta charset='UTF-8'><title>Cetak Cuti - " + _escCuti(pns.nama) + "</title>";
       finalHTML += "</head><body>";
       finalHTML += htmlContent;
       finalHTML += "</body></html>";

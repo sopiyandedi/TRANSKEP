@@ -31,10 +31,11 @@ rules_version = '2';
 //   - lampiran: list (optional, <=50)
 //   - template_gdoc_id: string (optional, <=200)
 //   - revisi_history: list (optional, <=100)
-//   - acknowledgments: list (optional, <=500, append-only for employees)
+//   - acknowledgments: list (optional, <=500, legacy backward-compat)
+//   - acknowledgments_map: map (optional, <=500, keyed by NIP, write-once per user)
 //   - is_firebase: bool (optional)
 //   - updated_at: timestamp (required)
-//   - created_at: timestamp (optional, immutable if present)
+//   - created_at: timestamp (optional, immutable if timestamp)
 //
 // Collection: sop_documents
 // Document ID: {docId} (matches field `id`, e.g. "SOP-...")
@@ -49,10 +50,11 @@ rules_version = '2';
 //   - link_drive: string (optional, <=1000, URL or "-"/"")
 //   - pelaksana: list (optional, <=300)
 //   - pelaksana_json: string (optional, <=50000)
-//   - acknowledgments: list (optional, <=500, append-only for employees)
+//   - acknowledgments: list (optional, <=500, legacy backward-compat)
+//   - acknowledgments_map: map (optional, <=500, keyed by NIP, write-once per user)
 //   - is_firebase: bool (optional)
 //   - updated_at: timestamp (required)
-//   - created_at: timestamp (optional, immutable if present)
+//   - created_at: timestamp (optional, immutable if timestamp)
 //
 // Collection: jobdes_documents
 // Document ID: {docId} (employee NIP, matches field `nip`)
@@ -375,31 +377,37 @@ service cloud.firestore {
     function isValidCreatedAtOnUpdate(oldData, newData) {
       return !('created_at' in oldData) ||
              (('created_at' in newData) &&
-              (newData.created_at == oldData.created_at ||
-               newData.created_at == request.time));
+              ((oldData.created_at is timestamp && newData.created_at == oldData.created_at) ||
+               (!(oldData.created_at is timestamp) &&
+                (newData.created_at == oldData.created_at || newData.created_at == request.time))));
     }
 
-    function isValidAckAppend(oldData, newData) {
-      let oldSize = ('acknowledgments' in oldData && oldData.acknowledgments is list) ? oldData.acknowledgments.size() : 0;
-      let newSize = ('acknowledgments' in newData && newData.acknowledgments is list) ? newData.acknowledgments.size() : -1;
-      return newData.diff(oldData).affectedKeys().hasOnly(['acknowledgments', 'updated_at']) &&
-             ('acknowledgments' in newData) &&
-             newData.acknowledgments is list &&
-             newSize >= oldSize &&
-             newSize <= 500 &&
-             (!('acknowledgments' in oldData && oldData.acknowledgments is list) || newData.acknowledgments.hasAll(oldData.acknowledgments)) &&
-             newSize <= oldSize + 1 &&
-             (newSize == oldSize ||
-              (newData.acknowledgments[newSize - 1] is map &&
-               newData.acknowledgments[newSize - 1].keys().hasAll(['nip', 'tanggal_baca']) &&
-               newData.acknowledgments[newSize - 1].keys().hasOnly(['nip', 'tanggal_baca']) &&
-               newData.acknowledgments[newSize - 1].nip is string &&
-               newData.acknowledgments[newSize - 1].nip.size() >= 1 &&
-               newData.acknowledgments[newSize - 1].nip.size() <= 30 &&
-               newData.acknowledgments[newSize - 1].nip == uid() &&
-               newData.acknowledgments[newSize - 1].tanggal_baca is string &&
-               newData.acknowledgments[newSize - 1].tanggal_baca.size() <= 50)) &&
-             isValidTimestamp(newData.updated_at);
+    function isValidAckMapDiff(oldMap, newMap) {
+      let d = newMap.diff(oldMap);
+      return !(uid() in oldMap) &&
+             d.addedKeys().hasOnly([uid()]) &&
+             d.addedKeys().size() == 1 &&
+             d.removedKeys().size() == 0 &&
+             d.changedKeys().size() == 0 &&
+             newMap[uid()] is map &&
+             newMap[uid()].keys().hasAll(['nip', 'tanggal_baca']) &&
+             newMap[uid()].keys().hasOnly(['nip', 'tanggal_baca']) &&
+             newMap[uid()].nip is string &&
+             newMap[uid()].nip == uid() &&
+             newMap[uid()].tanggal_baca is string &&
+             newMap[uid()].tanggal_baca.size() >= 1 &&
+             newMap[uid()].tanggal_baca.size() <= 50;
+    }
+
+    function isValidAckMapUpdate(oldData, newData) {
+      let oldMap = ('acknowledgments_map' in oldData && oldData.acknowledgments_map is map) ? oldData.acknowledgments_map : {};
+      return newData.diff(oldData).affectedKeys().hasOnly(['acknowledgments_map', 'updated_at']) &&
+             ('acknowledgments_map' in newData) &&
+             newData.acknowledgments_map is map &&
+             newData.acknowledgments_map.size() <= 500 &&
+             isValidAckMapDiff(oldMap, newData.acknowledgments_map) &&
+             ('updated_at' in newData) &&
+             newData.updated_at == request.time;
     }
 
     // =========================================================================
@@ -410,8 +418,8 @@ service cloud.firestore {
       let allowed = [
         'id', 'judul_sk', 'no_sk', 'pj_sk', 'link_drive', 'tgl_sk', 'tgl_input',
         'status', 'versi_aktif', 'members', 'naskah_utama', 'lampiran',
-        'template_gdoc_id', 'revisi_history', 'acknowledgments', 'is_firebase',
-        'updated_at', 'created_at'
+        'template_gdoc_id', 'revisi_history', 'acknowledgments', 'acknowledgments_map',
+        'is_firebase', 'updated_at', 'created_at'
       ];
       return hasRequiredFields(['id', 'judul_sk', 'no_sk', 'status', 'updated_at']) &&
              hasOnlyAllowedFields(allowed) &&
@@ -430,6 +438,7 @@ service cloud.firestore {
              isValidOptionalString(data, 'template_gdoc_id', 0, 200) &&
              isValidOptionalList(data, 'revisi_history', 100) &&
              isValidOptionalList(data, 'acknowledgments', 500) &&
+             (!('acknowledgments_map' in data) || (data.acknowledgments_map is map && data.acknowledgments_map.size() <= 500)) &&
              isValidOptionalBool(data, 'is_firebase') &&
              data.updated_at is timestamp &&
              isValidOptionalTimestamp(data, 'created_at');
@@ -439,7 +448,8 @@ service cloud.firestore {
       let allowed = [
         'id', 'judul_sop', 'nomor_sop', 'kategori_pj', 'tanggal_pembuatan',
         'tanggal_revisi', 'tanggal_efektif', 'link_drive', 'pelaksana',
-        'pelaksana_json', 'acknowledgments', 'is_firebase', 'updated_at', 'created_at'
+        'pelaksana_json', 'acknowledgments', 'acknowledgments_map',
+        'is_firebase', 'updated_at', 'created_at'
       ];
       return hasRequiredFields(['id', 'judul_sop', 'nomor_sop', 'updated_at']) &&
              hasOnlyAllowedFields(allowed) &&
@@ -454,6 +464,7 @@ service cloud.firestore {
              isValidOptionalList(data, 'pelaksana', 300) &&
              isValidOptionalString(data, 'pelaksana_json', 0, 50000) &&
              isValidOptionalList(data, 'acknowledgments', 500) &&
+             (!('acknowledgments_map' in data) || (data.acknowledgments_map is map && data.acknowledgments_map.size() <= 500)) &&
              isValidOptionalBool(data, 'is_firebase') &&
              data.updated_at is timestamp &&
              isValidOptionalTimestamp(data, 'created_at');
@@ -553,9 +564,9 @@ service cloud.firestore {
       return ('status' in oldData) &&
              (
                (oldData.status == 'Draft' && isFieldOwner(oldData, 'nip_pegawai') && newData.status in ['Draft', 'Menunggu Penilai']) ||
-               (oldData.status == 'Menunggu Penilai' && isFieldOwner(oldData, 'nip_penilai') && newData.status in ['Menunggu Atasan Penilai', 'Draft']) ||
-               (oldData.status == 'Dikirim' && isFieldOwner(oldData, 'nip_penilai') && newData.status in ['Menunggu Atasan Penilai', 'Disetujui', 'Draft']) ||
-               (oldData.status in ['Menunggu Atasan Penilai', 'Dikirim'] && isFieldOwner(oldData, 'nip_atasan_pejabat') && newData.status in ['Disetujui', 'Draft'])
+               (oldData.status == 'Menunggu Penilai' && isApproverRole() && isFieldOwner(oldData, 'nip_penilai') && newData.status in ['Menunggu Atasan Penilai', 'Draft']) ||
+               (oldData.status == 'Dikirim' && isApproverRole() && isFieldOwner(oldData, 'nip_penilai') && newData.status in ['Menunggu Atasan Penilai', 'Disetujui', 'Draft']) ||
+               (oldData.status in ['Menunggu Atasan Penilai', 'Dikirim'] && isApproverRole() && isFieldOwner(oldData, 'nip_atasan_pejabat') && newData.status in ['Disetujui', 'Draft'])
              );
     }
 
@@ -579,7 +590,11 @@ service cloud.firestore {
              (!('nip' in newData) || newData.nip == oldData.nip_pegawai || !newData.diff(oldData).affectedKeys().hasAny(['nip'])) &&
              areImmutableFieldsUnchanged(['id_pkp', 'nip_pegawai', 'tahun']) &&
              isValidCreatedAtOnUpdate(oldData, newData) &&
-             (oldData.status == 'Draft' || areImmutableFieldsUnchanged(['nip_penilai', 'nip_atasan_pejabat'])) &&
+             (oldData.status == 'Draft'
+               ? ((!('nip_penilai' in newData) || newData.nip_penilai == '' || newData.nip_penilai != uid()) &&
+                  (!('nip_atasan_pejabat' in newData) || newData.nip_atasan_pejabat == '' || newData.nip_atasan_pejabat != uid()))
+               : areImmutableFieldsUnchanged(['nip_penilai', 'nip_atasan_pejabat'])) &&
+             (!('last_action_by' in newData) || newData.last_action_by == '' || newData.last_action_by == uid()) &&
              isValidPkpStatusTransition(oldData, newData);
     }
 
@@ -617,6 +632,7 @@ service cloud.firestore {
              (
                (oldData.status == 'Draft' && isFieldOwner(oldData, 'nip_pegawai') && newData.status in ['Draft', 'Menunggu Penilai']) ||
                (oldData.status in ['Menunggu Penilai', 'Dikirim'] &&
+                isApproverRole() &&
                 (isFieldOwner(oldData, 'nip_penilai') || isFieldOwner(oldData, 'nip_atasan_pejabat')) &&
                 newData.status in ['Disetujui', 'Draft'])
              );
@@ -642,7 +658,11 @@ service cloud.firestore {
              (!('nip' in newData) || newData.nip == oldData.nip_pegawai || !newData.diff(oldData).affectedKeys().hasAny(['nip'])) &&
              areImmutableFieldsUnchanged(['id_pck', 'nip_pegawai', 'bulan', 'tahun']) &&
              isValidCreatedAtOnUpdate(oldData, newData) &&
-             (oldData.status == 'Draft' || areImmutableFieldsUnchanged(['nip_penilai', 'nip_atasan_pejabat'])) &&
+             (oldData.status == 'Draft'
+               ? ((!('nip_penilai' in newData) || newData.nip_penilai == '' || newData.nip_penilai != uid()) &&
+                  (!('nip_atasan_pejabat' in newData) || newData.nip_atasan_pejabat == '' || newData.nip_atasan_pejabat != uid()))
+               : areImmutableFieldsUnchanged(['nip_penilai', 'nip_atasan_pejabat'])) &&
+             (!('last_action_by' in newData) || newData.last_action_by == '' || newData.last_action_by == uid()) &&
              isValidPckStatusTransition(oldData, newData);
     }
 
@@ -692,6 +712,15 @@ service cloud.firestore {
              data.nip is string && data.nip.size() >= 1 && data.nip.size() <= 30 &&
              data.status is string && data.status.size() >= 1 && data.status.size() <= 60 &&
              isValidOptionalString(data, 'nama_pegawai', 0, 150) &&
+             (!('nama' in data) || (data.nama is string && data.nama.size() <= 150)) &&
+             (!('nokgb' in data) || (data.nokgb is string && data.nokgb.size() <= 60)) &&
+             (!('nomor_surat' in data) || (data.nomor_surat is string && data.nomor_surat.size() <= 150)) &&
+             (!('gaji_lama' in data) || (data.gaji_lama is string && data.gaji_lama.size() <= 40) || (data.gaji_lama is number && data.gaji_lama >= 0)) &&
+             (!('gaji_baru' in data) || (data.gaji_baru is string && data.gaji_baru.size() <= 40) || (data.gaji_baru is number && data.gaji_baru >= 0)) &&
+             (!('tte_status' in data) || (data.tte_status is string && data.tte_status.size() <= 60)) &&
+             (!('tte_pejabat_nip' in data) || (data.tte_pejabat_nip is string && data.tte_pejabat_nip.size() <= 30)) &&
+             (!('created_by' in data) || (data.created_by is string && data.created_by.size() <= 40)) &&
+             (!('updated_by' in data) || (data.updated_by is string && data.updated_by.size() <= 40)) &&
              isValidOptionalUrlOrDash(data, 'file_doc_url', 1000) &&
              isValidOptionalUrlOrDash(data, 'file_pdf_url', 1000) &&
              isValidOptionalUrlOrDashOrNull(data, 'doc_url', 1000) &&
@@ -732,8 +761,13 @@ service cloud.firestore {
              (!('jumlah_baris_hadir' in data) || (data.jumlah_baris_hadir is int && data.jumlah_baris_hadir >= 1 && data.jumlah_baris_hadir <= 100)) &&
              isValidOptionalString(data, 'tembusan_undangan', 0, 2000) &&
              isValidOptionalString(data, 'agenda', 0, 1000) &&
+             (!('agenda_poin' in data) || (data.agenda_poin is string && data.agenda_poin.size() <= 10000)) &&
              isValidOptionalString(data, 'tujuan_undangan_json', 0, 50000) &&
+             (!('peserta_json' in data) || (data.peserta_json is string && data.peserta_json.size() <= 50000)) &&
+             (!('pengarahan_umum' in data) || (data.pengarahan_umum is string && data.pengarahan_umum.size() <= 30000)) &&
+             (!('pembahasan' in data) || (data.pembahasan is string && data.pembahasan.size() <= 50000)) &&
              isValidOptionalString(data, 'pembahasan_json', 0, 100000) &&
+             (!('kesimpulan' in data) || (data.kesimpulan is string && data.kesimpulan.size() <= 30000)) &&
              isValidOptionalString(data, 'foto_rapat_json', 0, 50000) &&
              isValidOptionalString(data, 'ai_transcript', 0, 100000) &&
              isValidOptionalUrlOrDash(data, 'audio_rapat_url', 1000) &&
@@ -859,7 +893,7 @@ service cloud.firestore {
              isValidOptionalString(data, 'actor_role', 0, 150) &&
              isValidOptionalString(data, 'target', 0, 150) &&
              isValidOptionalString(data, 'detail', 0, 1000) &&
-             isValidTimestamp(data.timestamp);
+             data.timestamp is timestamp && data.timestamp == request.time;
     }
 
     // =========================================================================
@@ -867,12 +901,12 @@ service cloud.firestore {
     // =========================================================================
 
     // 1. Surat Keputusan (SK) - All employees read; Admin/Operator manage;
-    //    employees may append read acknowledgments only (bypasses legacy schema on ack-only updates).
+    //    employees may record their own write-once acknowledgment in acknowledgments_map.
     match /sk_documents/{docId} {
       allow read: if isAuthenticated();
       allow create: if isAdminOrOperator() &&
                        isValidSkDocument(request.resource.data, docId);
-      allow update: if (isAuthenticated() && isValidAckAppend(resource.data, request.resource.data)) ||
+      allow update: if (isAuthenticated() && isValidAckMapUpdate(resource.data, request.resource.data)) ||
                        (isAdminOrOperator() &&
                         isValidSkDocument(request.resource.data, docId) &&
                         areImmutableFieldsUnchanged(['id']) &&
@@ -881,12 +915,12 @@ service cloud.firestore {
     }
 
     // 2. Standar Operasional Prosedur (SOP) - All employees read; Admin/Operator
-    //    manage; employees may append read acknowledgments only (bypasses legacy schema on ack-only updates).
+    //    manage; employees may record their own write-once acknowledgment in acknowledgments_map.
     match /sop_documents/{docId} {
       allow read: if isAuthenticated();
       allow create: if isAdminOrOperator() &&
                        isValidSopDocument(request.resource.data, docId);
-      allow update: if (isAuthenticated() && isValidAckAppend(resource.data, request.resource.data)) ||
+      allow update: if (isAuthenticated() && isValidAckMapUpdate(resource.data, request.resource.data)) ||
                        (isAdminOrOperator() &&
                         isValidSopDocument(request.resource.data, docId) &&
                         areImmutableFieldsUnchanged(['id']) &&
@@ -922,12 +956,11 @@ service cloud.firestore {
                            request.resource.data.pengusul_nip == '' ||
                            isFieldOwner(request.resource.data, 'pengusul_nip')) &&
                           (isApproverRole() ||
-                           isFieldOwner(request.resource.data, 'nip_pegawai') ||
-                           isFieldOwner(request.resource.data, 'pengusul_nip'))
+                           isFieldOwner(request.resource.data, 'nip_pegawai'))
                         )) &&
                        request.resource.data.status == 'Menunggu' &&
                        ('created_at' in request.resource.data) &&
-                       isValidTimestamp(request.resource.data.created_at) &&
+                       request.resource.data.created_at == request.time &&
                        !('completed_at' in request.resource.data);
       allow update: if isAdminOrOperator() &&
                        isValidJobdesUsulan(request.resource.data, docId) &&
@@ -963,7 +996,10 @@ service cloud.firestore {
                        (isAdminOrOperator() ||
                         (isFieldOwner(request.resource.data, 'nip_pegawai') &&
                          (!('nip' in request.resource.data) || request.resource.data.nip == uid()) &&
-                         request.resource.data.status in ['Draft', 'Menunggu Penilai']));
+                         docId == 'PKP_' + request.resource.data.tahun + '_' + uid() &&
+                         request.resource.data.status == 'Draft' &&
+                         (!('nip_penilai' in request.resource.data) || request.resource.data.nip_penilai == '' || request.resource.data.nip_penilai != uid()) &&
+                         (!('nip_atasan_pejabat' in request.resource.data) || request.resource.data.nip_atasan_pejabat == '' || request.resource.data.nip_atasan_pejabat != uid())));
       allow update: if isAuthenticated() &&
                        (
                          isValidPkpStatusOnlyUpdate(resource.data, request.resource.data) ||
@@ -988,7 +1024,10 @@ service cloud.firestore {
                        (isAdminOrOperator() ||
                         (isFieldOwner(request.resource.data, 'nip_pegawai') &&
                          (!('nip' in request.resource.data) || request.resource.data.nip == uid()) &&
-                         request.resource.data.status in ['Draft', 'Menunggu Penilai']));
+                         docId == 'PCK_' + request.resource.data.tahun + '_' + request.resource.data.bulan + '_' + uid() &&
+                         request.resource.data.status == 'Draft' &&
+                         (!('nip_penilai' in request.resource.data) || request.resource.data.nip_penilai == '' || request.resource.data.nip_penilai != uid()) &&
+                         (!('nip_atasan_pejabat' in request.resource.data) || request.resource.data.nip_atasan_pejabat == '' || request.resource.data.nip_atasan_pejabat != uid())));
       allow update: if isAuthenticated() &&
                        (
                          isValidPckStatusOnlyUpdate(resource.data, request.resource.data) ||
@@ -1042,33 +1081,28 @@ service cloud.firestore {
     }
 
     // 11. Surat Tugas, SPD & Plh - Authenticated users read (Dashboard & ST);
-    //     non-empty creator or Admin/Operator may create, update, and delete.
+    //     strictly Admin/Operator may create, update, and delete.
     match /surat_tugas_documents/{docId} {
       allow read: if isAuthenticated();
-      allow create: if isAuthenticated() &&
-                       isValidSuratTugas(request.resource.data, docId) &&
-                       (isAdminOrOperator() ||
-                        (isFieldOwner(request.resource.data, 'created_by') &&
-                         request.resource.data.created_by.size() >= 1));
-      allow update: if isAuthenticated() &&
+      allow create: if isAdminOrOperator() &&
+                       isValidSuratTugas(request.resource.data, docId);
+      allow update: if isAdminOrOperator() &&
                        isValidSuratTugas(request.resource.data, docId) &&
                        areImmutableFieldsUnchanged(['id']) &&
-                       isValidCreatedAtOnUpdate(resource.data, request.resource.data) &&
-                       (isAdminOrOperator() ||
-                        (isFieldOwner(resource.data, 'created_by') &&
-                         resource.data.created_by.size() >= 1 &&
-                         areImmutableFieldsUnchanged(['created_by'])));
-      allow delete: if isAdminOrOperator() ||
-                       (isAuthenticated() &&
-                        isFieldOwner(resource.data, 'created_by') &&
-                        resource.data.created_by.size() >= 1);
+                       isValidCreatedAtOnUpdate(resource.data, request.resource.data);
+      allow delete: if isAdminOrOperator();
     }
 
-    // 12. Security Incidents Audit Log - Allows strictly schema-bounded pre-auth
-    //     or post-tamper incident creation; Admin-only read; immutable (no update/delete).
+    // 12. Security Incidents Audit Log - Authenticated incident creation scoped
+    //     to caller NIP (or empty) with server timestamp; Admin-only read; immutable.
     match /security_incidents/{docId} {
       allow read: if isAdmin();
-      allow create: if isValidSecurityIncident(request.resource.data);
+      allow create: if isAuthenticated() &&
+                       isValidSecurityIncident(request.resource.data) &&
+                       (!('nip' in request.resource.data) ||
+                        request.resource.data.nip == '' ||
+                        isFieldOwner(request.resource.data, 'nip')) &&
+                       request.resource.data.timestamp == request.time;
       allow update, delete: if false;
     }
 
@@ -1083,20 +1117,26 @@ service cloud.firestore {
     }
 
     // 14. Centralized Audit Logs - Admin-only read; authenticated users may
-    //     append their own log (actor_nip == uid()) or Admin may append any log;
-    //     strictly immutable append-only (no update/delete).
+    //     append their own client log (actor_nip == uid(), sumber == 'client')
+    //     or Admin may append any server/client log; strictly immutable append-only.
     match /audit_logs/{docId} {
       allow read: if isAdmin();
       allow create: if isAuthenticated() &&
                        isValidAuditLog(request.resource.data) &&
-                       (isAdmin() || request.resource.data.actor_nip == uid());
+                       (!('id' in request.resource.data) || request.resource.data.id == docId) &&
+                       (isAdmin() ||
+                        (isFieldOwner(request.resource.data, 'actor_nip') &&
+                         ('sumber' in request.resource.data) &&
+                         request.resource.data.sumber == 'client'));
       allow update, delete: if false;
     }
 
-    // 15. E-Office Jadwal Apel & Piket Satpam - Authenticated users read;
-    //     Admin/Operator create, update, and delete.
+    // 15. E-Office Jadwal Apel & Piket Satpam - Non-Admin authenticated users may
+    //     read only 'tahun' schedule docs (hiding 'satpam' phone numbers & 'settings');
+    //     Admin/Operator read, create, update, and delete all docs.
     match /eoffice_apel/{docId} {
-      allow read: if isAuthenticated();
+      allow read: if isAdminOrOperator() ||
+                     (isAuthenticated() && resource.data.doc_type == 'tahun');
       allow create: if isAdminOrOperator() &&
                        isValidEofficeApel(request.resource.data, docId);
       allow update: if isAdminOrOperator() &&

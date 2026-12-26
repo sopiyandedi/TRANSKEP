@@ -38,25 +38,20 @@
     },
     {
       "parameters": {
-        "method": "GET",
+        "method": "POST",
         "url": "https://script.google.com/macros/s/<GANTI_DEPLOYMENT_ID_GAS>/exec",
-        "sendQuery": true,
-        "queryParameters": {
+        "sendHeaders": true,
+        "headerParameters": {
           "parameters": [
             {
-              "name": "api",
-              "value": "true"
-            },
-            {
-              "name": "action",
-              "value": "getApelMingguanDispatch"
-            },
-            {
-              "name": "secret_key",
-              "value": "<GANTI_TRANSKEP_WEBHOOK_KEY>"
+              "name": "Content-Type",
+              "value": "text/plain;charset=utf-8"
             }
           ]
         },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"action\":\"getApelMingguanDispatch\",\"secret_key\":\"<GANTI_TRANSKEP_WEBHOOK_KEY>\"}",
         "options": {
           "redirect": {
             "redirect": {
@@ -103,6 +98,10 @@
             {
               "name": "Content-Type",
               "value": "application/json"
+            },
+            {
+              "name": "X-Api-Key",
+              "value": "<GANTI_RENDERER_API_KEY>"
             }
           ]
         },
@@ -274,7 +273,8 @@
         "httpMethod": "POST",
         "path": "transkep-apel-import",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "id": "a1b2c3d4-0002-4000-8000-000000000001",
       "name": "Webhook Import Tabel SK Apel",
@@ -284,11 +284,17 @@
         -860,
         680
       ],
-      "webhookId": "transkep-apel-import"
+      "webhookId": "transkep-apel-import",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "<GANTI_WEBHOOK_HEADER_AUTH_ID>",
+          "name": "TRANSKEP Apel Webhook Auth"
+        }
+      }
     },
     {
       "parameters": {
-        "jsCode": "const raw = $input.first().json || {};\nconst body = raw.body || raw;\nconst b64 = String(body.file_base64 || '').trim();\nconst mimeType = String(body.mime_type || 'image/jpeg').trim();\nconst tahun = String(body.tahun || new Date().getFullYear()).trim();\nconst prompt = 'Ekstrak seluruh baris tabel JADWAL APEL SENIN PAGI DAN JUMAT SORE pada lampiran SK ini menjadi JSON object dengan properti rows: array objek {no, hari_mode (\"Sn & Jm\" | \"Sn\" | \"Jm\"), tgl_senin (YYYY-MM-DD tahun ' + tahun + ' atau string kosong jika Jm saja), tgl_jumat (YYYY-MM-DD tahun ' + tahun + ' atau string kosong jika Sn saja), pembina, pemimpin, doa, nilai_ma, budaya_malu, mc}. Kembalikan HANYA JSON valid.';\nconst geminiRequestBody = { contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mimeType, data: b64 } }, { text: prompt }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 16384 } };\nreturn [{ json: { geminiRequestBody } }];"
+        "jsCode": "const raw = $input.first().json || {};\nconst body = raw.body || raw;\nconst b64 = String(body.file_base64 || '').trim();\nconst mimeType = String(body.mime_type || 'image/jpeg').trim();\nconst rawTahun = String(body.tahun || new Date().getFullYear()).replace(/[^0-9]/g, ''); const tahun = /^\\d{4}$/.test(rawTahun) ? rawTahun : String(new Date().getFullYear());\nconst prompt = 'Ekstrak seluruh baris tabel JADWAL APEL SENIN PAGI DAN JUMAT SORE pada lampiran SK ini menjadi JSON object dengan properti rows: array objek {no, hari_mode (\"Sn & Jm\" | \"Sn\" | \"Jm\"), tgl_senin (YYYY-MM-DD tahun ' + tahun + ' atau string kosong jika Jm saja), tgl_jumat (YYYY-MM-DD tahun ' + tahun + ' atau string kosong jika Sn saja), pembina, pemimpin, doa, nilai_ma, budaya_malu, mc}. Kembalikan HANYA JSON valid.';\nconst geminiRequestBody = { contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mimeType, data: b64 } }, { text: prompt }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 16384 } };\nreturn [{ json: { geminiRequestBody } }];"
       },
       "id": "a1b2c3d4-0002-4000-8000-000000000002",
       "name": "Siapkan Request Gemini OCR Tabel SK",

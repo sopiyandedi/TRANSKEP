@@ -4,9 +4,16 @@
 
 function submitIzinPribadi(payload, clientToken) {
   try {
-    if (!cekOtorisasi(payload.nip, clientToken)) return { status: 'error', message: 'Akses Ditolak: Sesi tidak valid.' };
+    const sessIp = (typeof resolveCallerSession_ === 'function') ? resolveCallerSession_(payload.nip, clientToken) : null;
+    if (!sessIp) return { status: 'error', message: 'Akses Ditolak: Sesi tidak valid.' };
 
     const ss = getDB();
+    if (typeof validateApproverAssignment_ === 'function') {
+      const chkA = validateApproverAssignment_(payload.nip, payload.atasan_nip, 'Atasan Langsung', ss, sessIp.role, { required: false });
+      if (!chkA.ok) return { status: 'error', message: chkA.message };
+      const chkP = validateApproverAssignment_(payload.nip, payload.pejabat_nip, 'Pejabat Berwenang', ss, sessIp.role, { required: false });
+      if (!chkP.ok) return { status: 'error', message: chkP.message };
+    }
     let sheetIP = ss.getSheetByName('izin_pribadi_log');
     
     if(!sheetIP) {
@@ -180,6 +187,12 @@ function updateIzinPribadiLog(payload, clientToken) {
     
     if (data[rowIndex-1][7] !== 'Menunggu' && data[rowIndex-1][7] !== 'Ditolak') {
         throw new Error("Akses Ditolak: Hanya data berstatus Menunggu atau Ditolak yang bisa diubah.");
+    }
+    if (typeof validateApproverAssignment_ === 'function') {
+      const chkA = validateApproverAssignment_(data[rowIndex - 1][2], payload.atasan_nip, 'Atasan Langsung', ss, sess.role, { required: false });
+      if (!chkA.ok) throw new Error(chkA.message);
+      const chkP = validateApproverAssignment_(data[rowIndex - 1][2], payload.pejabat_nip, 'Pejabat Berwenang', ss, sess.role, { required: false });
+      if (!chkP.ok) throw new Error(chkP.message);
     }
     
     sheet.getRange(rowIndex, 4).setValue(sf(payload.tanggal));

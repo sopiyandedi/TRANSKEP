@@ -59,7 +59,9 @@ const allGasFiles = walkGasFiles('.').sort();
 const propsStore = {
   WAHA_API_KEY: 'test-waha-key',
   ADMIN_TEST_PHONE: '6281200000001',
-  TRANSKEP_WEBHOOK_KEY: 'TEST_WEBHOOK_SECRET'
+  TRANSKEP_WEBHOOK_KEY: 'TEST_WEBHOOK_SECRET',
+  N8N_WEBHOOK_AI_NOTULEN: 'https://n8n.example.internal/webhook/transkep-ai-notulen',
+  N8N_WEBHOOK_SURAT_KELUAR: 'https://n8n.example.internal/webhook/generate-surat-keluar'
 };
 let cacheStore = {};
 const sentWaCalls = [];
@@ -431,14 +433,17 @@ assert(!cacheStore['pending_reset_' + pegA.data.nip], 'pending_reset_ cache entr
 // Re-login still flagged by regex / force_reset_ until changed:
 const otpReLogin = sandbox.verifyLogin(pegA.data.nip, pegAOtp);
 assert.strictEqual(otpReLogin.must_change_password, true, 'Re-login with TR-XXXXXXXX must still flag must_change_password');
-// Plan B fallback test via log_reset_pass on Pegawai B:
+// Plan B fallback test via log_reset_pass on Pegawai B (fresh timestamp < 30 min):
 const planBTemp = 'TR-PLANB999';
-mockSheets.log_reset_pass.appendRow(['RST-PLANB', '2026-11-14', sandbox.encryptField_(pegB.data.nip), 'Pegawai B', '6281399991111', sandbox.encryptField_(planBTemp), '', 'Menunggu']);
+mockSheets.log_reset_pass.appendRow(['RST-PLANB', new Date().toISOString(), sandbox.encryptField_(pegB.data.nip), 'Pegawai B', '6281399991111', sandbox.encryptField_(planBTemp), '', 'Menunggu']);
 const planBLogin = sandbox.verifyLogin(pegB.data.nip, planBTemp);
 assert.strictEqual(planBLogin.status, 'success', 'Admin log_reset_pass Plan B login must succeed');
 assert.strictEqual(planBLogin.must_change_password, true);
-assert(String(userRows[4][5]).startsWith('SHA256$'), 'Plan B login must promote to SHA256$ in col 6');
+assert(String(userRows[4][5]).startsWith('PBKDF2$'), 'Plan B login must promote to PBKDF2$ in col 6');
 assert.strictEqual(mockSheets.log_reset_pass._rows.length, 1, 'Consumed Plan B row must be deleted from log_reset_pass');
+// Expired Plan B entry (> 30 min old) must be rejected (fail-closed)
+mockSheets.log_reset_pass.appendRow(['RST-EXPIRED', new Date(Date.now() - 45 * 60 * 1000).toISOString(), sandbox.encryptField_(pegB.data.nip), 'Pegawai B', '6281399991111', sandbox.encryptField_('TR-EXPIRED1'), '', 'Menunggu']);
+assert.strictEqual(sandbox.verifyLogin(pegB.data.nip, 'TR-EXPIRED1').status, 'error', 'Expired Plan B reset password (>30 min) must be rejected');
 console.log('[PASS] Password reset non-lockout, neutral enumeration, TR-XXXXXXXX & Plan B consumption verified.');
 
 // =========================================================================
@@ -801,8 +806,15 @@ for (const n8nPath of n8nNotulenPaths) {
   }
 }
 const exNotulenRaw = fs.readFileSync('n8n/transkep-ai-notulen.example.json', 'utf8');
-for (const secretPat of ['TRANSKEP_WA_BOT_2026', 'AKfycb', 'ekWDS9nBCNqDspRg', 'YWZ8dADUWtnM4zyx', '9ed8b316a1d5192e09dbfab4b713922f8ffb7a2b9191d04fdcc83d4167a6cebd', 'BEGIN PRIVATE KEY']) {
-  assert(!exNotulenRaw.includes(secretPat), `transkep-ai-notulen.example.json leaked secret: ${secretPat}`);
+for (const pat of [
+  { name: 'hardcoded-webhook-fallback', re: /TRANSKEP_WA_BOT_\d{4}/ },
+  { name: 'gas-deployment-id', re: /AKfycb[A-Za-z0-9_-]{10,}/ },
+  { name: 'private-key-header', re: /BEGIN [A-Z ]*PRIVATE KEY/ },
+  { name: 'legacy-ngrok-url', re: /ngrok-free\.dev/i },
+  { name: 'google-api-key', re: /AIza[0-9A-Za-z_-]{35}/ },
+  { name: 'real-id-phone', re: /\b(?:628|08)\d{8,11}\b/ }
+]) {
+  assert(!pat.re.test(exNotulenRaw), `transkep-ai-notulen.example.json leaked secret pattern: ${pat.name}`);
 }
 assert(exNotulenRaw.includes('n8n-nodes-base.googleDrive') &&
   exNotulenRaw.includes('"authentication": "serviceAccount"') &&
@@ -899,7 +911,7 @@ try {
   assert.strictEqual(initOk.status, 'success', 'initAudioDriveUploadSession must succeed for 77 MB M4A');
   assert(initOk.data.upload_url.includes('upload_id=mockSess146'));
   assert.strictEqual(initOk.data.mime_type, 'audio/mp4', 'audio/x-m4a must normalize to audio/mp4');
-  assert.strictEqual(initOk.data.folder_path, 'Arsip Foto Rapat TRANSKEP / 2026 / November / 21 Nov - Rapat Panitera Pengganti [146]');
+  assert.strictEqual(initOk.data.folder_path, 'Arsip Audio Rapat TRANSKEP / 2026 / November / 21 Nov - Rapat Panitera Pengganti [146]');
 
   const init1113 = reqAdminCall('initAudioDriveUploadSession', [{
     id_rapat: 'RPT-1795142607875',
@@ -921,11 +933,11 @@ try {
   }, adm.data.nip, adm.token]);
   assert.strictEqual(
     init1113.data.folder_path,
-    'Arsip Foto Rapat TRANSKEP / 2026 / November / No. 1113 - Rapat Monitoring dan Evaluasi Kinerja Bidang Kepaniteraan'
+    'Arsip Audio Rapat TRANSKEP / 2026 / November / No. 1113 - Rapat Monitoring dan Evaluasi Kinerja Bidang Kepaniteraan'
   );
   assert.strictEqual(
     init1114.data.folder_path,
-    'Arsip Foto Rapat TRANSKEP / 2026 / November / No. 1114 - Rapat Monitoring dan Evaluasi Kinerja Bidang Kepaniteraan'
+    'Arsip Audio Rapat TRANSKEP / 2026 / November / No. 1114 - Rapat Monitoring dan Evaluasi Kinerja Bidang Kepaniteraan'
   );
   const driveCall146 = fetchLog146.find((x) => x.url.includes('googleapis.com/upload/drive/v3/files'));
   assert(driveCall146 && driveCall146.opts.headers.Origin === 'https://sso.pa-indramayu.go.id', 'Drive Resumable init must forward safe Origin for browser CORS PUT');
@@ -956,7 +968,10 @@ try {
   }).getContent());
   assert.strictEqual(badCb.status, 'error', 'callbackAiNotulenJob must reject invalid secret_key');
 
-  const configuredWebhookKey = sandbox.PropertiesService.getScriptProperties().getProperty('TRANSKEP_WEBHOOK_KEY') || 'TRANSKEP_WA_BOT_2026';
+  if (!sandbox.PropertiesService.getScriptProperties().getProperty('TRANSKEP_WEBHOOK_KEY')) {
+    sandbox.PropertiesService.getScriptProperties().setProperty('TRANSKEP_WEBHOOK_KEY', 'TEST_WEBHOOK_SECRET_KEY_FASE3A_32B');
+  }
+  const configuredWebhookKey = sandbox.PropertiesService.getScriptProperties().getProperty('TRANSKEP_WEBHOOK_KEY');
   const okCb = JSON.parse(sandbox.handleApiPost_({
     action: 'callbackAiNotulenJob',
     secret_key: configuredWebhookKey,

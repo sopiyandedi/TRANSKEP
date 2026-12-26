@@ -5,7 +5,14 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "update-server",
+        "authentication": "headerAuth",
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "<GANTI_WEBHOOK_HEADER_AUTH_ID>",
+          "name": "TRANSKEP CI/CD Webhook Secret"
+        }
       },
       "id": "a6226c33-08e4-4eb5-bef5-9db0886b80e5",
       "name": "2. GitHub Webhook (Auto CI/CD)",
@@ -19,7 +26,7 @@
     },
     {
       "parameters": {
-        "command": "git config --global --add safe.directory * && (if exist <GANTI_DEPLOY_DIR_PRIMARY> (cd /d <GANTI_DEPLOY_DIR_PRIMARY>) else (cd /d <GANTI_DEPLOY_DIR_FALLBACK>)) && git remote set-url origin <GANTI_GIT_REPO_URL> && git fetch origin main && git reset --hard origin/main && docker compose up -d",
+        "command": "(if exist <GANTI_DEPLOY_DIR_PRIMARY> (cd /d <GANTI_DEPLOY_DIR_PRIMARY>) else (cd /d <GANTI_DEPLOY_DIR_FALLBACK>)) && git -c safe.directory=<GANTI_DEPLOY_DIR_PRIMARY> remote set-url origin <GANTI_GIT_REPO_URL> && git -c safe.directory=<GANTI_DEPLOY_DIR_PRIMARY> fetch origin main && git -c safe.directory=<GANTI_DEPLOY_DIR_PRIMARY> reset --hard origin/main && docker compose up -d",
         "cwd": "."
       },
       "id": "9d3d5f35-e7a7-4b73-99e6-5fbc57aa7fd7",

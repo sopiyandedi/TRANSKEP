@@ -4,9 +4,14 @@
 
 function submitIzinKeluar(payload, clientToken) {
   try {
-    if (!cekOtorisasi(payload.nip, clientToken)) return { status: 'error', message: 'Akses Ditolak: Sesi tidak valid.' };
+    const sessIk = (typeof resolveCallerSession_ === 'function') ? resolveCallerSession_(payload.nip, clientToken) : null;
+    if (!sessIk) return { status: 'error', message: 'Akses Ditolak: Sesi tidak valid.' };
 
     const ss = getDB();
+    if (typeof validateApproverAssignment_ === 'function') {
+      const chk = validateApproverAssignment_(payload.nip, payload.atasan_nip, 'Atasan Langsung', ss, sessIk.role, { required: false });
+      if (!chk.ok) return { status: 'error', message: chk.message };
+    }
     let sheetIK = ss.getSheetByName('izin_keluar_log');
     
     if(!sheetIK) {
@@ -175,6 +180,10 @@ function updateIzinKeluarLog(payload, clientToken) {
     
     if (data[rowIndex-1][8] !== 'Menunggu' && data[rowIndex-1][8] !== 'Ditolak') {
         throw new Error("Akses Ditolak: Hanya data berstatus Menunggu atau Ditolak yang bisa diubah.");
+    }
+    if (typeof validateApproverAssignment_ === 'function') {
+      const chk = validateApproverAssignment_(data[rowIndex - 1][2], payload.atasan_nip, 'Atasan Langsung', ss, sess.role, { required: false });
+      if (!chk.ok) throw new Error(chk.message);
     }
     
     sheet.getRange(rowIndex, 4).setValue(sf(payload.tanggal));

@@ -90,12 +90,20 @@ function saveJobdes(payload, userNip, clientToken) {
 function createPdfJobdes(htmlContent, fileName, userNip, clientToken) {
   try {
     if (!cekOtorisasi(userNip, clientToken)) return { status: 'error', message: 'Akses Ditolak: Sesi tidak valid.' };
+    if (String(htmlContent || '').length > 500000) {
+      return { status: 'error', message: 'Ukuran konten PDF melebihi batas maksimal 500 KB.' };
+    }
+    const rlKey = 'pdf_jobdes_' + String(userNip || '').trim();
+    if (typeof checkRateLimitBlocked_ === 'function' && checkRateLimitBlocked_(rlKey, 10)) {
+      return { status: 'error', message: 'Batas pembuatan PDF sementara tercapai (maks 10/menit).' };
+    }
+    if (typeof recordRateLimitHit_ === 'function') recordRateLimitHit_(rlKey, 10, 60, 60);
 
     const cleanHtml = (typeof sanitizePdfHtml_ === 'function') ? sanitizePdfHtml_(htmlContent) : String(htmlContent || '');
     const safeFileName = String(fileName || 'Jobdes').replace(/[^a-zA-Z0-9._-]/g, '_');
     const blob = Utilities.newBlob(cleanHtml, MimeType.HTML, safeFileName + ".html");
     const pdfBlob = blob.getAs(MimeType.PDF);
-    pdfBlob.setName(fileName + ".pdf");
+    pdfBlob.setName(safeFileName + ".pdf");
     
     const folderName = "Arsip Dokumen Jobdes TRANSKEP";
     let folders = DriveApp.getFoldersByName(folderName);
@@ -114,7 +122,7 @@ function createPdfJobdes(htmlContent, fileName, userNip, clientToken) {
   }
 }
 
-function autoTrashJobdesPdfs() {
+function autoTrashJobdesPdfs_() {
   try {
     const folderName = "Arsip Dokumen Jobdes TRANSKEP";
     const folders = DriveApp.getFoldersByName(folderName);

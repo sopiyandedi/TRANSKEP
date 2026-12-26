@@ -143,12 +143,8 @@ const TranskepAPI = (function () {
 
   return {
     /**
-     * Konfigurasi URL Endpoint Apps Script
+     * URL Endpoint Apps Script bersifat immutable (anti-redirect token exfiltration)
      */
-    setApiUrl(url) {
-      CONFIG.apiUrl = url;
-      localStorage.setItem('transkep_api_url', url);
-    },
     getApiUrl() {
       return CONFIG.apiUrl;
     },
@@ -245,33 +241,38 @@ const TranskepAPI = (function () {
       } catch (e) {
         console.warn('Gagal revokasi sesi di server:', e);
       } finally {
+        const purgeApiStorage = () => {
+          if (typeof window !== 'undefined') window._memForceChangePassword = '';
+          const keepKeys = { transkep_theme: true, transkep_active_build: true };
+          const toRemove = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && !keepKeys[k] && (/^transkep_/i.test(k) || /^TRANSKEP_/i.test(k))) {
+              toRemove.push(k);
+            }
+          }
+          toRemove.forEach((k) => {
+            try { localStorage.removeItem(k); } catch (e) {}
+          });
+        };
         if (typeof window !== 'undefined' && window.SessionIntegrityGuard && typeof window.SessionIntegrityGuard.runInternal === 'function') {
           window.SessionIntegrityGuard.runInternal(() => {
             if (typeof window.SessionIntegrityGuard.resetSession === 'function') {
               window.SessionIntegrityGuard.resetSession();
             }
-            localStorage.removeItem('transkep_active_nip');
-            localStorage.removeItem('transkep_user_nip');
-            localStorage.removeItem('transkep_session_token');
-            localStorage.removeItem('transkep_token');
-            localStorage.removeItem('transkep_user_role');
-            localStorage.removeItem('transkep_user_nama');
-            localStorage.removeItem('transkep_user_profile');
-            localStorage.removeItem('transkep_user');
-            localStorage.removeItem('transkep_session_sig');
-            localStorage.removeItem('transkep_last_active_time');
+            purgeApiStorage();
           });
         } else {
           if (typeof window !== 'undefined' && window.SessionIntegrityGuard && typeof window.SessionIntegrityGuard.resetSession === 'function') {
             window.SessionIntegrityGuard.resetSession();
           }
-          localStorage.removeItem('transkep_active_nip');
-          localStorage.removeItem('transkep_user_nip');
-          localStorage.removeItem('transkep_session_token');
-          localStorage.removeItem('transkep_token');
-          localStorage.removeItem('transkep_user');
-          localStorage.removeItem('transkep_session_sig');
+          purgeApiStorage();
         }
+        try {
+          if (typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage({ action: 'clearDynamicCaches' });
+          }
+        } catch (eSw) {}
         memoryCache.clear();
       }
     },

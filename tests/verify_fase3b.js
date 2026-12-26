@@ -41,22 +41,28 @@ const n8nExampleFiles = [
   'n8n/transkep-ai-notulen.example.json',
   'n8n/transkep-apel-mingguan.example.json'
 ];
-const leakedPatterns = [
-  '192.168.188.10', 'TRANSKEP_WA_BOT_2026', 'AKfycb', "pass: 'admin'", "pass: 'panitera'", "pass: 'sekretaris'",
-  "encodeURIComponent('ketua')", "encodeURIComponent('admin')",
-  'KunciRahasiaWahaTranskep2026!', '6289630211345', '089630211345', '89630211345', '6285139811819',
-  'YWZ8dADUWtnM4zyx', 'ekWDS9nBCNqDspRg', '9ed8b316a1d5192e09dbfab4b713922f8ffb7a2b9191d04fdcc83d4167a6cebd',
-  'D:/transkep-engine', 'D:/transkep-docker', 'zPO2QXi7Q7dlU0JC', 'TAIcTSnnqZpMXReY', 'qyvrBwRW6msGd1VP'
+const leakedRegexPatterns = [
+  { name: 'private-ipv4-192', re: /\b192\.168\.\d{1,3}\.\d{1,3}\b/ },
+  { name: 'private-ipv4-10', re: /\b10\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/ },
+  { name: 'google-api-key', re: /AIza[0-9A-Za-z_-]{35}/ },
+  { name: 'gas-deployment-id', re: /AKfycb[A-Za-z0-9_-]{10,}/ },
+  { name: 'hardcoded-fallback-webhook-key', re: /TRANSKEP_WA_BOT_\d{4}/ },
+  { name: 'real-id-phone-number', re: /\b(?:628|08)\d{8,11}\b/ },
+  { name: 'plaintext-pass-assignment', re: /pass:\s*'(?!<GANTI_)[^']{3,}'/i },
+  { name: 'plaintext-urlencoded-cred', re: /encodeURIComponent\('(?!<GANTI_)[^']+'\)/i },
+  { name: 'private-key-header', re: /BEGIN [A-Z ]*PRIVATE KEY/ },
+  { name: 'local-windows-path', re: /[A-Z]:\/transkep-/i },
+  { name: 'legacy-ngrok-url', re: /ngrok-free\.dev/i }
 ];
 for (const exFile of n8nExampleFiles) {
   const raw = fs.readFileSync(exFile, 'utf8');
   const parsed = JSON.parse(raw);
   assert(parsed && Array.isArray(parsed.nodes) && parsed.nodes.length > 0, `${exFile} should have nodes`);
-  for (const leaked of leakedPatterns) {
-    assert(!raw.includes(leaked), `${exFile} leaked secret/PII: ${leaked}`);
+  for (const pat of leakedRegexPatterns) {
+    assert(!pat.re.test(raw), `${exFile} leaked secret/PII pattern: ${pat.name}`);
   }
 }
-console.log('[PASS] A1 (.gitignore, .claspignore, 5 sanitized n8n/*.example.json blueprints) checks passed.');
+console.log('[PASS] A1 (.gitignore, .claspignore, 6 sanitized n8n/*.example.json blueprints) checks passed.');
 
 // A4 checks
 const indexHtml = fs.readFileSync('index.html', 'utf8');
@@ -66,7 +72,10 @@ assert(!indexHtml.includes('https://cdn.jsdelivr.net/npm/chart.js"'), 'index.htm
 assert(indexHtml.includes('https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js'), 'Vue 3.5.13 pinned URL missing');
 assert(indexHtml.includes('https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js'), 'Chart.js 4.6.1 pinned URL missing');
 assert(indexHtml.includes('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js'), 'firebase-auth-compat 10.14.1 missing');
-assert(indexHtml.includes("object-src 'self' blob:"), "CSP must include object-src 'self' blob:");
+assert(indexHtml.includes("object-src 'none'"), "CSP must include object-src 'none'");
+assert(indexHtml.includes("form-action 'self'"), "CSP must include form-action 'self'");
+assert(!indexHtml.includes('cdn.tailwindcss.com'), "CSP must not include unused cdn.tailwindcss.com");
+assert(!indexHtml.includes('debug=1'), "Production index.html must not allow ?debug=1 console bypass");
 const mTopVer = indexHtml.match(/window\.APP_BUILD_VER\s*=\s*'(\d+\.\d+\.\d+)'/);
 const mLoaderVer = indexHtml.match(/const APP_BUILD_VER\s*=\s*window\.APP_BUILD_VER\s*\|\|\s*'(\d+\.\d+\.\d+)'/);
 const mSwVer = swJs.match(/const CACHE_NAME\s*=\s*'transkep-v(\d+\.\d+\.\d+)'/);
@@ -105,9 +114,14 @@ for (const col of ['sk_documents', 'sop_documents', 'jobdes_documents', 'jobdes_
   assert(rulesSrc.includes(`match /${col}`), `firestore.rules missing match /${col}`);
 }
 assert(/match \/\{document=\*\*\}[\s\S]*allow read, write: if false;/.test(rulesSrc), 'firestore.rules missing catch-all deny');
-assert(/function isValidAckAppend[\s\S]*?newData\.acknowledgments\[newSize - 1\]\.nip == uid\(\)/.test(rulesSrc), 'isValidAckAppend must bind new Ack nip to uid()');
-assert(/match \/surat_tugas_documents\/\{docId\}[\s\S]*?isFieldOwner\(request\.resource\.data, 'created_by'\) &&[\s\S]*?request\.resource\.data\.created_by\.size\(\) >= 1/.test(rulesSrc), 'surat_tugas_documents must forbid unowned created_by create');
+assert(/function isValidAckMapDiff[\s\S]*?newMap\[uid\(\)\]\.nip == uid\(\)/.test(rulesSrc), 'isValidAckMapDiff must bind new Ack nip to uid()');
+assert(/function isValidAckMapUpdate[\s\S]*?newData\.updated_at == request\.time/.test(rulesSrc), 'isValidAckMapUpdate must enforce server request.time');
+assert(/match \/surat_tugas_documents\/\{docId\}[\s\S]*?allow create: if isAdminOrOperator\(\)/.test(rulesSrc), 'surat_tugas_documents must restrict create to Admin/Operator');
 assert(/function isValidJobdesUsulan[\s\S]*?'pengusul_nip'/.test(rulesSrc) && /match \/jobdes_usulan\/\{docId\}[\s\S]*?isApproverRole\(\)/.test(rulesSrc), 'jobdes_usulan must support approver / pengusul_nip proposals');
+assert(/match \/jobdes_usulan\/\{docId\}[\s\S]*?isFieldOwner\(request\.resource\.data, 'nip_pegawai'\)/.test(rulesSrc), 'jobdes_usulan non-approver create must bind nip_pegawai');
+assert(/match \/security_incidents\/\{docId\}[\s\S]*?allow create: if isAuthenticated\(\)/.test(rulesSrc), 'security_incidents create must require authentication');
+assert(/match \/audit_logs\/\{docId\}[\s\S]*?sumber == 'client'/.test(rulesSrc), 'audit_logs non-admin create must restrict sumber to client');
+assert(/match \/eoffice_apel\/\{docId\}[\s\S]*?resource\.data\.doc_type == 'tahun'/.test(rulesSrc), 'eoffice_apel non-admin read must be scoped to doc_type == tahun');
 assert(/function isValidSecurityIncident[\s\S]*?isValidOptionalString\(data, 'url', 0, 2000\)/.test(rulesSrc), 'security_incidents must allow URLs up to 2000 chars');
 assert(fs.readFileSync('modules/sop/sop.js', 'utf8').includes('canManageSop() {\r\n                return this.isAdminOrOperator;') || fs.readFileSync('modules/sop/sop.js', 'utf8').includes('canManageSop() {\n                return this.isAdminOrOperator;'), 'sop.js canManageSop must match Admin/Operator rules');
 assert(fs.readFileSync('modules/pkp/view_pkp.html', 'utf8').includes(':readonly="isReadOnlyPK || isVerifikasiPK"'), 'view_pkp.html must lock penilai/atasan inputs during verifikasi');
@@ -467,6 +481,78 @@ assert.strictEqual(cisFull.data.configuredCount, 8);
 assert(!JSON.stringify(cisFull).includes('waha-secret-999') && !JSON.stringify(cisFull).includes('PRIVATE KEY'), 'checkInfraSecrets must never expose secret values');
 console.log('[PASS] A1 checkInfraSecrets RBAC & zero secret disclosure verified.');
 
+// Gelombang 0-1 Regression Checks: Zero fallback secrets/ngrok, Dinas Luar wet-TTD block, testKoneksiWAHA, GET deprecation, Apel RBAC
+const backendCheckFiles = ['code.js', 'api_router.js', 'permohonan/persetujuan.js', 'permohonan/st/st.js', 'eoffice/kgb.js', 'eoffice/rapat.js', 'eoffice/apel.js', 'sk/sk.js'];
+for (const bf of backendCheckFiles) {
+  const bSrc = fs.readFileSync(bf, 'utf8');
+  assert(!bSrc.includes('ngrok-free.dev'), `${bf} must not contain hardcoded ngrok-free.dev fallback`);
+  assert(!/TRANSKEP_WA_BOT_\d{4}/.test(bSrc), `${bf} must not contain hardcoded fallback webhook secret`);
+}
+assert.strictEqual(gasSandbox.testKoneksiWAHA('6281200000000').status, 'error', 'testKoneksiWAHA without admin creds must fail');
+const badGetCuti = JSON.parse(gasSandbox.handleApiGet_({ parameter: { action: 'updateNomorSuratCuti', id: 'CUTI-1', nomor_surat: '1' } }).getContent());
+const badGetBulk = JSON.parse(gasSandbox.handleApiGet_({ parameter: { action: 'getBulkData', nip: '1', token: '2' } }).getContent());
+assert.strictEqual(badGetCuti.status, 'error', 'GET updateNomorSuratCuti must be disabled');
+assert.strictEqual(badGetBulk.status, 'error', 'GET getBulkData must be disabled');
+assert.strictEqual(gasSandbox.getApelDriveFolderUrl('199002022015012002', pegA.token).status, 'error', 'Non-admin getApelDriveFolderUrl must be rejected');
+const selfAppChk = gasSandbox.validateApproverAssignment_('199002022015012002', '199002022015012002', 'Atasan Langsung', null, 'Pegawai', { skipExistsCheck: true });
+assert.strictEqual(selfAppChk.ok, false, 'validateApproverAssignment_ must reject self-approval for Pegawai');
+const dlWetEligible = gasSandbox.isCutiEligibleForWetTtd_(['DL-1790000000001', '01/11/2026', '199002022015012002', 'Dinas Luar'], { mode: 'wet', cutoff_ms: 0 });
+assert.strictEqual(dlWetEligible, false, 'Dinas Luar (DL-) must NOT be eligible for wet signature vault');
+console.log('[PASS] Gelombang 0-1 backend security regression checks passed.');
+
+// Gelombang 2 Regression Checks: Print XSS escaping, Rapat strict image regex, isEvalSupported:false, sw.js same-origin, apel-renderer hardening
+for (const pf of [
+  'modules/permohonan/cetak/cetak_cuti.js',
+  'modules/permohonan/cetak/cetak_st.js',
+  'modules/permohonan/cetak/cetak_plh.js',
+  'modules/permohonan/cetak/cetak_spd.js',
+  'modules/permohonan/cetak/cetak_wfh_rencana.js',
+  'modules/eoffice/cetak/js_cetak_kgb.js',
+  'modules/pkp/cetak/cetak_rekap_pkp.js',
+  'modules/jobdes/cetak/cetak_jobdes.js'
+]) {
+  assert(fs.readFileSync(pf, 'utf8').includes('window.escHtml'), `${pf} must use window.escHtml to prevent Stored XSS`);
+}
+assert(fs.readFileSync('modules/eoffice/rapat.js', 'utf8').includes('data:image\\/(jpeg|jpg|png|webp);base64'), 'rapat.js must enforce strict base64 image Data URI regex');
+assert(fs.readFileSync('modules/eoffice/cetak/js_cetak_notula.js', 'utf8').includes('data:image\\/(jpeg|jpg|png|webp);base64'), 'js_cetak_notula.js must enforce strict base64 image Data URI regex');
+assert(fs.readFileSync('modules/eoffice/apel.js', 'utf8').includes('getSafePosterUrl'), 'apel.js must expose getSafePosterUrl');
+assert(fs.readFileSync('core/pdf_signer.js', 'utf8').includes('isEvalSupported: false'), 'pdf_signer.js must set isEvalSupported: false');
+assert((fs.readFileSync('modules/sk/sk_doc_parser.js', 'utf8').match(/isEvalSupported:\s*false/g) || []).length === 2, 'sk_doc_parser.js must set isEvalSupported: false on both getDocument calls');
+assert(!fs.readFileSync('core/core.js', 'utf8').includes("localStorage.setItem('transkep_force_change_password'"), 'core.js must not persist plaintext temp password in localStorage');
+assert(fs.readFileSync('sw.js', 'utf8').includes('reqUrl.origin !== self.location.origin'), 'sw.js must restrict caching strictly to same-origin');
+assert(fs.readFileSync('sw.js', 'utf8').includes('clearDynamicCaches'), 'sw.js must support clearDynamicCaches on logout');
+assert(!fs.readFileSync('core/api.js', 'utf8').includes('setApiUrl('), 'core/api.js must not expose mutable setApiUrl');
+const rendererSrc = fs.readFileSync('docker/apel-renderer/server.js', 'utf8');
+assert(rendererSrc.includes('RENDERER_API_KEY') && rendererSrc.includes('timingSafeEqual') && rendererSrc.includes('isPrivateOrBlockedIp') && rendererSrc.includes('resolveSafeStaticFilename'), 'apel-renderer must enforce API key auth, anti-SSRF, and safe static filenames');
+assert(fs.readFileSync('docker/apel-renderer/Dockerfile', 'utf8').includes('USER node'), 'apel-renderer Dockerfile must run as non-root USER node');
+console.log('[PASS] Gelombang 2 security regression checks passed.');
+
+// Gelombang 3 Regression Checks: PBKDF2$, ENC$v2$ random nonce + MAC tamper rejection, sanitizePdfHtml_, verifyDocument
+const pwHash1 = gasSandbox.hashPassword_('Str0ngPass!');
+const pwHash2 = gasSandbox.hashPassword_('Str0ngPass!');
+assert(pwHash1.startsWith('PBKDF2$2000$'), 'hashPassword_ must produce PBKDF2$ hash');
+assert.notStrictEqual(pwHash1, pwHash2, 'hashPassword_ must use unique random salt per call');
+assert.strictEqual(gasSandbox.verifyPasswordHash_(pwHash1, 'Str0ngPass!'), true);
+assert.strictEqual(gasSandbox.verifyPasswordHash_(pwHash1, 'WrongPass'), false);
+
+const encA = gasSandbox.encryptField_('199002022015012002');
+const encB = gasSandbox.encryptField_('199002022015012002');
+assert(encA.startsWith('ENC$v2$'), 'encryptField_ must emit ENC$v2$ authenticated ciphertext');
+assert.notStrictEqual(encA, encB, 'ENC$v2$ must use fresh random nonce per encryption');
+assert.strictEqual(gasSandbox.decryptField_(encA), '199002022015012002');
+const encParts = encA.split('$');
+encParts[4] = encParts[4].slice(0, -1) + (encParts[4].slice(-1) === '0' ? '1' : '0');
+assert.strictEqual(gasSandbox.decryptField_(encParts.join('$')), '', 'Tampered ENC$v2$ ciphertext MUST fail MAC verification');
+
+const cleanPdfHtml = gasSandbox.sanitizePdfHtml_('<div>OK<script>x</script><img src="http://evil"><link rel="stylesheet" href="http://evil"><style>@import url(http://evil)</style><svg onload=x></svg></div>');
+assert(!/<(script|img|link|style|svg)\b/i.test(cleanPdfHtml) && !/url\(/i.test(cleanPdfHtml), 'sanitizePdfHtml_ must strip SSRF/XSS tags and url()');
+
+const vTok = gasSandbox.signDocumentVerifyToken_('TEST', 'DOC-99', 'abc123');
+const vOk = gasSandbox.verifyDocument(vTok);
+assert.strictEqual(vOk.valid, true, 'Valid signed verifyDocument token must succeed');
+assert.strictEqual(gasSandbox.verifyDocument(vTok.slice(0, -1) + (vTok.slice(-1) === '0' ? '1' : '0')).valid, false, 'Tampered verifyDocument token must fail');
+console.log('[PASS] Gelombang 3 crypto, PDF sanitization & verifyDocument regression checks passed.');
+
 // A2 Custom Token RS256 cryptographic signature check
 const admCutover = gasSandbox.verifyLogin('198001012005011001', 'adminPass123');
 assert(admCutover.firebase_custom_token && admCutover.firebase_custom_token.split('.').length === 3, 'Custom token must be 3-segment RS256 JWT');
@@ -813,12 +899,20 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
   const pckWrite = recordedFirestoreOps.find(o => o.colName === 'pck_documents' && o.type === 'set');
   assert(pckWrite && pckWrite.data.nip_penilai === '197901012003011008' && pckWrite.data.nip_atasan_pejabat === '198001012005011001');
 
-  await browserSandbox.TranskepFirebase.saveSuratTugasToFirestore({ id: 'ST-9', peserta: [{ nip: '199002022015012002' }] });
-  const stWrite = recordedFirestoreOps.find(o => o.colName === 'surat_tugas_documents' && o.type === 'set');
-  assert(stWrite && stWrite.data.created_by === '199002022015012002');
+  // ST write is Admin/Operator-only (Gelombang 1B C4a)
+  let stBlockedForPegawai = false;
+  try {
+    await browserSandbox.TranskepFirebase.saveSuratTugasToFirestore({ id: 'ST-9', peserta: [{ nip: '199002022015012002' }] });
+  } catch (eSt) {
+    stBlockedForPegawai = true;
+  }
+  assert(stBlockedForPegawai || !recordedFirestoreOps.some(o => o.colName === 'surat_tugas_documents' && o.type === 'set'), 'Non-admin must NOT write surat_tugas_documents directly');
 
   // Admin attaches admin-only listeners cleanly
   await browserSandbox.TranskepFirebase.authenticateWithCustomToken(null, { nip: '198001012005011001', role: 'Admin' });
+  await browserSandbox.TranskepFirebase.saveSuratTugasToFirestore({ id: 'ST-9', peserta: [{ nip: '199002022015012002' }] });
+  const stWrite = recordedFirestoreOps.find(o => o.colName === 'surat_tugas_documents' && o.type === 'set');
+  assert(stWrite && stWrite.data.created_by === '198001012005011001');
   recordedFirestoreOps = [];
   browserSandbox.TranskepFirebase.subscribeFirestoreKgbs(() => { });
   assert.strictEqual(recordedFirestoreOps.length, 1, 'Admin must be able to attach KGB listener');
@@ -1027,7 +1121,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     await browserSandbox.TranskepFirebase.acknowledgeSkInFirestore('SK-2026-4812', "'199002022015012002", '16/11/2026 10:00:00');
     const skAckOp = recordedFirestoreOps.find(o => o.colName === 'sk_documents' && o.type === 'update');
     assert(skAckOp && skAckOp.docId === 'SK-2026-4812', `acknowledgeSkInFirestore must preserve Builder ID SK-2026-4812, got: ${skAckOp && skAckOp.docId}`);
-    assert.strictEqual(skAckOp.data.acknowledgments._arrayUnion[0].nip, '199002022015012002');
+    assert.strictEqual(skAckOp.data['acknowledgments_map.199002022015012002'].nip, '199002022015012002');
 
     browserSandbox.vueState = {
       pkpDokumen: [{ id_pkp: 'PKP_2026_199002022015012002', nip: '199002022015012002', tahun: '2026', penilai: "'197901012003011008", atasan_pejabat: '198001012005011001' }],
@@ -1804,6 +1898,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
         })
       };
     };
+    propsStore.N8N_WEBHOOK_AI_NOTULEN = 'https://n8n.example.internal/webhook/transkep-ai-notulen';
     try {
       const aiRpcOk = gasSandbox.generateAiNotulenRapat({
         id_rapat: 'RPT-140-TEST',
@@ -1887,8 +1982,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
 
     // Tahap 141: Otomasi Nomor Surat Keluar & Suntik PDF Undangan Rapat MYSIMS
     const routerSrc141 = fs.readFileSync('api_router.js', 'utf8');
-    assert(routerSrc141.includes('requestRapatUndanganSuratKeluar: true') && routerSrc141.includes('getRapatMysimsStatus: true') && routerSrc141.includes("action === 'updateNomorSuratRapat'"),
-      'api_router.js must allow and dispatch Rapat MYSIMS RPCs & GET/POST callback');
+    assert(routerSrc141.includes('requestRapatUndanganSuratKeluar: true') && routerSrc141.includes('getRapatMysimsStatus: true') && routerSrc141.includes("case 'updateNomorSuratRapat':"),
+      'api_router.js must allow and dispatch Rapat MYSIMS RPCs & POST callback');
     assert(fs.existsSync('eoffice/undangan_pdf_compiler.js') && fs.readFileSync('eoffice/undangan_pdf_compiler.js', 'utf8').includes('function generateUndanganPdfBase64_('),
       'eoffice/undangan_pdf_compiler.js must declare generateUndanganPdfBase64_');
     assert(fs.readFileSync('modules/eoffice/view_eoffice.html', 'utf8').includes('id="rapatMysimsBadge"'),
@@ -3193,12 +3288,15 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
         })
       };
 
-      const trigRes = gasSandbox.pasangTriggerBackupHarian();
+      const trigAnon = gasSandbox.pasangTriggerBackupHarian();
+      assert.strictEqual(trigAnon.status, 'error', 'Anonymous pasangTriggerBackupHarian must be blocked');
+      gasSandbox.cekOtorisasiAdmin = () => true;
+      const trigRes = gasSandbox.pasangTriggerBackupHarian('198001012005011001', 'TOK_ADM');
       assert.strictEqual(trigRes.status, 'success');
       assert.deepStrictEqual(deletedTriggers, ['runDailyBackup_']);
       assert.deepStrictEqual(createdTriggers, [{ fnName: 'jalankanBackupHarianTerjadwal', hr: 1, days: 1, tz: 'Asia/Jakarta' }]);
 
-      const bkRes = gasSandbox.jalankanBackupHarianTerjadwal();
+      const bkRes = gasSandbox.jalankanBackupHarianTerjadwal({ triggerUid: 'trig-daily-01' });
       assert.strictEqual(bkRes.status, 'success', 'Combined daily backup must succeed: ' + (bkRes && bkRes.message));
       assert.strictEqual(bkRes.firestoreErrors.length, 0);
       assert.strictEqual(bkRes.firestoreDocs, 13, '11 collections x 1 + pkp_documents paginated 2 = 13 docs');

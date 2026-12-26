@@ -2,13 +2,27 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+const dns = require('dns').promises;
+const net = require('net');
 const express = require('express');
 const { createCanvas, loadImage, GlobalFonts } = require('@napi-rs/canvas');
 
 const PORT = Number(process.env.PORT || 3000);
 const ASSET_BASE_URL = String(process.env.ASSET_BASE_URL || 'https://sso.pa-indramayu.go.id/img').replace(/\/+$/, '');
-const LOCAL_ASSETS_DIR = path.join(__dirname, 'assets');
-const CACHE_ASSETS_DIR = '/tmp/apel-assets';
+const ALLOWED_ASSET_HOSTS = new Set(
+  String(process.env.ALLOWED_ASSET_HOSTS || 'sso.pa-indramayu.go.id')
+    .split(',')
+    .map(h => h.trim().toLowerCase())
+    .filter(Boolean)
+);
+const LOCAL_ASSETS_DIR = path.resolve(__dirname, 'assets');
+const CACHE_ASSETS_DIR = path.resolve('/tmp/apel-assets');
+const MAX_REMOTE_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_STATIC_CACHE_ENTRIES = 20;
+const MAX_CONCURRENT_RENDERS = 2;
+const STATIC_ASSET_RE = /^[A-Za-z0-9._-]+\.(png|jpe?g|webp)$/i;
+let activeRenderCount = 0;
 
 // Daftarkan font jika tersedia
 let FONT_FAMILY = 'sans-serif';
@@ -33,50 +47,163 @@ let FONT_FAMILY = 'sans-serif';
   }
 })();
 
-const assetImgCache = {};
+const assetImgCache = new Map();
+
+function setStaticCache(key, img) {
+  if (!key || !img) return;
+  if (assetImgCache.has(key)) assetImgCache.delete(key);
+  assetImgCache.set(key, img);
+  while (assetImgCache.size > MAX_STATIC_CACHE_ENTRIES) {
+    const oldestKey = assetImgCache.keys().next().value;
+    assetImgCache.delete(oldestKey);
+  }
+}
+
+function isPrivateOrBlockedIp(ip) {
+  if (!ip) return true;
+  const v = net.isIP(ip);
+  if (v === 4) {
+    const p = ip.split('.').map(Number);
+    if (p.length !== 4 || p.some(n => isNaN(n) || n < 0 || n > 255)) return true;
+    if (p[0] === 0 || p[0] === 10 || p[0] === 127) return true;
+    if (p[0] === 169 && p[1] === 254) return true;
+    if (p[0] === 172 && p[1] >= 16 && p[1] <= 31) return true;
+    if (p[0] === 192 && p[1] === 168) return true;
+    if (p[0] === 100 && p[1] >= 64 && p[1] <= 127) return true;
+    return false;
+  }
+  if (v === 6) {
+    const low = ip.toLowerCase();
+    if (low === '::' || low === '::1') return true;
+    if (low.startsWith('fc') || low.startsWith('fd') || low.startsWith('fe80:')) return true;
+    if (low.startsWith('::ffff:')) return isPrivateOrBlockedIp(low.slice(7));
+    return false;
+  }
+  return true;
+}
+
+function hasValidImageMagicBytes(buf) {
+  if (!buf || buf.length < 12) return false;
+  // PNG: 89 50 4E 47
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47) return true;
+  // JPEG: FF D8 FF
+  if (buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF) return true;
+  // WEBP: RIFF....WEBP
+  if (buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 &&
+      buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50) return true;
+  return false;
+}
+
+function resolveSafeStaticFilename(src) {
+  const raw = String(src || '').trim();
+  if (!raw || raw.includes('/') || raw.includes('\\') || raw.includes('..') || raw.includes('%')) {
+    return null;
+  }
+  return STATIC_ASSET_RE.test(raw) ? raw : null;
+}
+
+async function isAllowedRemoteUrl(rawUrl) {
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch (e) {
+    return null;
+  }
+  if (parsed.protocol !== 'https:') return null;
+  const host = parsed.hostname.toLowerCase();
+  if (!ALLOWED_ASSET_HOSTS.has(host)) return null;
+  try {
+    const addrs = await dns.lookup(host, { all: true });
+    if (!addrs || addrs.length === 0) return null;
+    for (const entry of addrs) {
+      if (isPrivateOrBlockedIp(entry.address)) return null;
+    }
+  } catch (e) {
+    return null;
+  }
+  return parsed.toString();
+}
 
 async function loadImageFromAny(src) {
   if (!src) return null;
-  const key = String(src).slice(0, 120);
-  if (/^data:image\//i.test(src)) {
+  const rawSrc = String(src).trim();
+
+  // 0. Strict Base64 Data URI (PNG/JPEG/WEBP only, no SVG)
+  if (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(rawSrc)) {
     try {
-      const b64 = src.replace(/^data:image\/[^;]+;base64,/i, '');
-      return await loadImage(Buffer.from(b64, 'base64'));
+      const b64 = rawSrc.replace(/^data:image\/[^;]+;base64,/i, '');
+      const buf = Buffer.from(b64, 'base64');
+      if (buf.length > MAX_REMOTE_IMAGE_BYTES || !hasValidImageMagicBytes(buf)) return null;
+      return await loadImage(buf);
     } catch (e) {
       return null;
     }
   }
-  if (assetImgCache[key]) return assetImgCache[key];
+  if (/^data:/i.test(rawSrc)) return null;
 
-  // 1. Cek local /app/assets/
-  const cleanName = decodeURIComponent(String(src).split('/').pop() || '');
-  const localPath = path.join(LOCAL_ASSETS_DIR, cleanName);
-  if (fs.existsSync(localPath)) {
-    const img = await loadImage(fs.readFileSync(localPath));
-    assetImgCache[key] = img;
-    return img;
+  // 1. Cek local static asset allowlist (tanpa path traversal)
+  const decodedStatic = (() => {
+    try { return decodeURIComponent(rawSrc); } catch (e) { return ''; }
+  })();
+  const staticName = resolveSafeStaticFilename(decodedStatic);
+  if (staticName) {
+    if (assetImgCache.has(staticName)) {
+      const hit = assetImgCache.get(staticName);
+      setStaticCache(staticName, hit);
+      return hit;
+    }
+    const localPath = path.resolve(LOCAL_ASSETS_DIR, staticName);
+    if (localPath.startsWith(LOCAL_ASSETS_DIR + path.sep) && fs.existsSync(localPath)) {
+      try {
+        const buf = fs.readFileSync(localPath);
+        if (hasValidImageMagicBytes(buf)) {
+          const img = await loadImage(buf);
+          setStaticCache(staticName, img);
+          return img;
+        }
+      } catch (e) {}
+    }
   }
 
-  // 2. Cek /tmp cache
+  // 2. Bangun URL remote & validasi strict HTTPS allowlist + anti-SSRF DNS check
+  const candidateUrl = /^https?:\/\//i.test(rawSrc)
+    ? rawSrc
+    : (staticName ? (ASSET_BASE_URL + '/' + encodeURIComponent(staticName)) : '');
+  if (!candidateUrl) return null;
+
+  const safeUrl = await isAllowedRemoteUrl(candidateUrl);
+  if (!safeUrl) return null;
+
+  const cacheFileName = crypto.createHash('sha256').update(safeUrl).digest('hex') + '.img';
+  const cachePath = path.resolve(CACHE_ASSETS_DIR, cacheFileName);
+  if (!cachePath.startsWith(CACHE_ASSETS_DIR + path.sep)) return null;
+
   try { fs.mkdirSync(CACHE_ASSETS_DIR, { recursive: true }); } catch (e) {}
-  const cachePath = path.join(CACHE_ASSETS_DIR, cleanName);
   if (fs.existsSync(cachePath)) {
     try {
-      const img = await loadImage(fs.readFileSync(cachePath));
-      assetImgCache[key] = img;
-      return img;
+      const buf = fs.readFileSync(cachePath);
+      if (buf.length <= MAX_REMOTE_IMAGE_BYTES && hasValidImageMagicBytes(buf)) {
+        const img = await loadImage(buf);
+        if (staticName) setStaticCache(staticName, img);
+        return img;
+      }
     } catch (e) {}
   }
 
-  // 3. Unduh dari ASSET_BASE_URL
+  // 3. Fetch remote dengan redirect blocked, timeout 5 detik, size cap, & verifikasi magic bytes
   try {
-    const url = /^https?:\/\//i.test(src) ? src : (ASSET_BASE_URL + '/' + src.replace(/^\/+/, ''));
-    const resp = await fetch(url);
+    const resp = await fetch(safeUrl, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000)
+    });
     if (!resp.ok) return null;
+    const lenHdr = Number(resp.headers.get('content-length') || 0);
+    if (lenHdr > MAX_REMOTE_IMAGE_BYTES) return null;
     const buf = Buffer.from(await resp.arrayBuffer());
+    if (buf.length > MAX_REMOTE_IMAGE_BYTES || !hasValidImageMagicBytes(buf)) return null;
     try { fs.writeFileSync(cachePath, buf); } catch (e) {}
     const img = await loadImage(buf);
-    assetImgCache[key] = img;
+    if (staticName) setStaticCache(staticName, img);
     return img;
   } catch (e) {
     return null;
@@ -494,34 +621,74 @@ async function renderApelPosterPng(payload) {
   return canvas.toBuffer('image/png');
 }
 
-const app = express();
-app.use(express.json({ limit: '15mb' }));
+function constantTimeKeyMatch(provided, expected) {
+  if (typeof provided !== 'string' || typeof expected !== 'string' || !expected) return false;
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
-app.get('/health', (req, res) => {
-  res.json({ ok: true, service: 'transkep-apel-renderer', font: FONT_FAMILY });
-});
+function createApp() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '5mb' }));
 
-app.post('/render', async (req, res) => {
-  try {
-    const body = (req.body && req.body.data) ? req.body.data : (req.body || {});
-    const pngBuf = await renderApelPosterPng(body);
-    const tag = body.tgl_senin || body.tgl_jumat || ('Minggu_' + (body.week_no || '1'));
-    const filename = 'Jadwal_Apel_' + String(tag).replace(/[^a-zA-Z0-9_-]/g, '_') + '_AUTO.png';
-    res.json({
-      status: 'success',
-      filename,
-      mimetype: 'image/png',
-      size_bytes: pngBuf.length,
-      poster_png_base64: pngBuf.toString('base64')
-    });
-  } catch (err) {
-    res.status(500).json({
-      status: 'error',
-      message: 'Gagal merender poster PNG: ' + (err && err.message ? err.message : String(err))
-    });
-  }
-});
+  app.get('/health', (req, res) => {
+    res.json({ ok: true, service: 'transkep-apel-renderer' });
+  });
 
-app.listen(PORT, () => {
-  console.log('[TRANSKEP Apel Renderer] Listening on port ' + PORT + ' (assets: ' + ASSET_BASE_URL + ')');
-});
+  app.post('/render', async (req, res) => {
+    const configuredKey = String(process.env.RENDERER_API_KEY || '').trim();
+    if (!configuredKey) {
+      return res.status(503).json({ status: 'error', message: 'Layanan belum dikonfigurasi (RENDERER_API_KEY wajib disetel).' });
+    }
+    const providedKey = String(req.headers['x-api-key'] || '').trim();
+    if (!constantTimeKeyMatch(providedKey, configuredKey)) {
+      return res.status(401).json({ status: 'error', message: 'Akses ditolak.' });
+    }
+    if (activeRenderCount >= MAX_CONCURRENT_RENDERS) {
+      return res.status(429).json({ status: 'error', message: 'Server sibuk memproses poster lain. Silakan coba sesaat lagi.' });
+    }
+    activeRenderCount++;
+    try {
+      const body = (req.body && req.body.data) ? req.body.data : (req.body || {});
+      const pngBuf = await renderApelPosterPng(body);
+      const tag = body.tgl_senin || body.tgl_jumat || ('Minggu_' + (body.week_no || '1'));
+      const filename = 'Jadwal_Apel_' + String(tag).replace(/[^a-zA-Z0-9_-]/g, '_') + '_AUTO.png';
+      res.json({
+        status: 'success',
+        filename,
+        mimetype: 'image/png',
+        size_bytes: pngBuf.length,
+        poster_png_base64: pngBuf.toString('base64')
+      });
+    } catch (err) {
+      console.error('[TRANSKEP Apel Renderer] Render failed:', err && err.message ? err.message : String(err));
+      res.status(500).json({
+        status: 'error',
+        message: 'Gagal merender poster PNG.'
+      });
+    } finally {
+      activeRenderCount = Math.max(0, activeRenderCount - 1);
+    }
+  });
+
+  return app;
+}
+
+const app = createApp();
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log('[TRANSKEP Apel Renderer] Listening on port ' + PORT);
+  });
+}
+
+module.exports = {
+  createApp,
+  isPrivateOrBlockedIp,
+  hasValidImageMagicBytes,
+  resolveSafeStaticFilename,
+  isAllowedRemoteUrl,
+  constantTimeKeyMatch
+};

@@ -474,60 +474,73 @@
 
     var htmlContent = template.innerHTML;
 
+    var _escKgb = function (v) {
+      return (typeof window !== 'undefined' && typeof window.escHtml === 'function')
+        ? window.escHtml(v)
+        : String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    };
+    var _safeQrUrl = '';
+    if (kgbObj.tte_qr_url) {
+      var rawQr = String(kgbObj.tte_qr_url).trim();
+      if (/^https:\/\//i.test(rawQr) || /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(rawQr)) {
+        _safeQrUrl = _escKgb(rawQr);
+      }
+    }
+
     // Jika nomor surat kustom penuh di luar pola standar, timpa blok gabungan terlebih dahulu
     if (kgbObj.nomor_surat && kgbObj.nomor_surat.indexOf('KPA.W10-A2') === -1 && kgbObj.nomor_surat.indexOf('...') === -1) {
-      htmlContent = htmlContent.split('{{nokgb}}/KPA.W10-A2/KP2.1.2/{{bulan}}/{{tahun}}').join(kgbObj.nomor_surat);
+      htmlContent = htmlContent.split('{{nokgb}}/KPA.W10-A2/KP2.1.2/{{bulan}}/{{tahun}}').join(_escKgb(kgbObj.nomor_surat));
     }
 
     var replacements = {
-      '{{nokgb}}': noInfo.nokgb,
-      '{{bulan}}': noInfo.bulan,
-      '{{tahun}}': noInfo.tahun,
-      '{{nomor_surat}}': noInfo.full,
-      '{{tanggal}}': tglSuratStr,
-      '{{tanggal_surat}}': tglSuratStr,
-      '{{nama}}': namaPegawai,
-      '{{nama_gelar}}': namaPegawai,
-      '{{nama}}/{{tempat_tanggal_lahir}}': (tglLahirAngka && tglLahirAngka !== '-') ? (namaPegawai + '/' + tglLahirAngka) : (namaPegawai + '/-'),
-      '{{nama}}/{{tanggal_lahir}}': (tglLahirAngka && tglLahirAngka !== '-') ? (namaPegawai + '/' + tglLahirAngka) : (namaPegawai + '/-'),
-      '{{tempat_lahir}}': tempatLahir,
-      '{{tempat_tanggal_lahir}}': tglLahirAngka,
-      '{{tanggl lahir}}': tglLahirAngka,
-      '{{tanggal lahir}}': tglLahirAngka,
-      '{{tanggal_lahir}}': tglLahirAngka,
-      '{{NIP}}': nipPegawai,
-      '{{nip}}': nipPegawai,
-      '{{pangkat}}': pangkat,
-      '{{golongan_lama}}': golonganLama,
-      '{{golongan_baru}}': golongan,
-      '{{jabatan}}': jabatan,
-      '{{unit_kerja}}': unitKerja,
-      '{{gaji_lama}}': gajiLamaStr,
-      '{{pejabat_lama}}': kgbObj.pejabat_lama || 'Ketua Pengadilan Agama Indramayu',
-      '{{tanggal_sk_lama}}': tglSkLamaStr,
-      '{{nomor_sk_lama}}': kgbObj.nomor_sk_lama || '-',
-      '{{tmt_gaji_lama}}': tmtLamaStr,
-      '{{tmt_lama}}': tmtLamaStr,
-      '{{tahun_lama}}': mkgLama.tahun,
-      '{{bulan_lama}}': mkgLama.bulan,
-      '{{tahun_lama}} Tahun {{bulan_lama}} bulan': mkgLamaText,
-      '{{mkg_lama_text}}': mkgLamaText,
-      '{{gaji_baru}}': gajiBaruStr,
-      '{{hurif_gaji}}': hurufGaji,
-      '{{huruf_gaji}}': hurufGaji,
-      '{{terbilang_gaji}}': hurufGaji,
-      '{{tahun_baru}}': mkgBaru.tahun,
-      '{{bulan_baru}}': mkgBaru.bulan,
-      '{{golongan}}': golongan,
-      '{{tmt_mulai}}': tmtBaruStr,
-      '{{tmt_baru}}': tmtBaruStr,
-      '{{tmt_datang}}': tmtYadStr,
-      '{{tmt_yad}}': tmtYadStr,
-      '{{dasar_pp}}': dasarPp,
-      '{{nama_ttd}}': namaTtd,
-      '{{nama_ketua}}': namaTtd,
-      '{{tte_qr_slot}}': kgbObj.tte_qr_url
-        ? '<img src="' + kgbObj.tte_qr_url + '" style="width:58px;height:58px;" alt="QR TTE">'
+      '{{nokgb}}': _escKgb(noInfo.nokgb),
+      '{{bulan}}': _escKgb(noInfo.bulan),
+      '{{tahun}}': _escKgb(noInfo.tahun),
+      '{{nomor_surat}}': _escKgb(noInfo.full),
+      '{{tanggal}}': _escKgb(tglSuratStr),
+      '{{tanggal_surat}}': _escKgb(tglSuratStr),
+      '{{nama}}': _escKgb(namaPegawai),
+      '{{nama_gelar}}': _escKgb(namaPegawai),
+      '{{nama}}/{{tempat_tanggal_lahir}}': _escKgb((tglLahirAngka && tglLahirAngka !== '-') ? (namaPegawai + '/' + tglLahirAngka) : (namaPegawai + '/-')),
+      '{{nama}}/{{tanggal_lahir}}': _escKgb((tglLahirAngka && tglLahirAngka !== '-') ? (namaPegawai + '/' + tglLahirAngka) : (namaPegawai + '/-')),
+      '{{tempat_lahir}}': _escKgb(tempatLahir),
+      '{{tempat_tanggal_lahir}}': _escKgb(tglLahirAngka),
+      '{{tanggl lahir}}': _escKgb(tglLahirAngka),
+      '{{tanggal lahir}}': _escKgb(tglLahirAngka),
+      '{{tanggal_lahir}}': _escKgb(tglLahirAngka),
+      '{{NIP}}': _escKgb(nipPegawai),
+      '{{nip}}': _escKgb(nipPegawai),
+      '{{pangkat}}': _escKgb(pangkat),
+      '{{golongan_lama}}': _escKgb(golonganLama),
+      '{{golongan_baru}}': _escKgb(golongan),
+      '{{jabatan}}': _escKgb(jabatan),
+      '{{unit_kerja}}': _escKgb(unitKerja),
+      '{{gaji_lama}}': _escKgb(gajiLamaStr),
+      '{{pejabat_lama}}': _escKgb(kgbObj.pejabat_lama || 'Ketua Pengadilan Agama Indramayu'),
+      '{{tanggal_sk_lama}}': _escKgb(tglSkLamaStr),
+      '{{nomor_sk_lama}}': _escKgb(kgbObj.nomor_sk_lama || '-'),
+      '{{tmt_gaji_lama}}': _escKgb(tmtLamaStr),
+      '{{tmt_lama}}': _escKgb(tmtLamaStr),
+      '{{tahun_lama}}': _escKgb(mkgLama.tahun),
+      '{{bulan_lama}}': _escKgb(mkgLama.bulan),
+      '{{tahun_lama}} Tahun {{bulan_lama}} bulan': _escKgb(mkgLamaText),
+      '{{mkg_lama_text}}': _escKgb(mkgLamaText),
+      '{{gaji_baru}}': _escKgb(gajiBaruStr),
+      '{{hurif_gaji}}': _escKgb(hurufGaji),
+      '{{huruf_gaji}}': _escKgb(hurufGaji),
+      '{{terbilang_gaji}}': _escKgb(hurufGaji),
+      '{{tahun_baru}}': _escKgb(mkgBaru.tahun),
+      '{{bulan_baru}}': _escKgb(mkgBaru.bulan),
+      '{{golongan}}': _escKgb(golongan),
+      '{{tmt_mulai}}': _escKgb(tmtBaruStr),
+      '{{tmt_baru}}': _escKgb(tmtBaruStr),
+      '{{tmt_datang}}': _escKgb(tmtYadStr),
+      '{{tmt_yad}}': _escKgb(tmtYadStr),
+      '{{dasar_pp}}': _escKgb(dasarPp),
+      '{{nama_ttd}}': _escKgb(namaTtd),
+      '{{nama_ketua}}': _escKgb(namaTtd),
+      '{{tte_qr_slot}}': _safeQrUrl
+        ? '<img src="' + _safeQrUrl + '" style="width:58px;height:58px;" alt="QR TTE">'
         : ''
     };
 

@@ -4,7 +4,7 @@
 // ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.93 - ST Firestore-Only & Cleanup 7 Legacy Sheets)
 // =========================================================================
 
-const CACHE_NAME = 'transkep-v3.9.93';
+const CACHE_NAME = 'transkep-v3.9.94';
 
 // Production Console Guard untuk Service Worker Thread (Tahap 238)
 (function () {
@@ -95,11 +95,15 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const reqUrl = new URL(event.request.url);
 
-  // A. WAJIB BYPASS: Jangan pernah cache request API backend Google Apps Script / POST
+  // A. WAJIB BYPASS: Hanya cache aset statis same-origin; tolak cross-origin, API, Auth header, dan non-GET
   if (
+    event.request.method !== 'GET' ||
+    reqUrl.origin !== self.location.origin ||
     reqUrl.hostname.includes('script.google.com') ||
     reqUrl.hostname.includes('googleusercontent.com') ||
-    event.request.method !== 'GET'
+    reqUrl.hostname.includes('googleapis.com') ||
+    reqUrl.hostname.includes('firebaseio.com') ||
+    event.request.headers.has('Authorization')
   ) {
     return; // Serahkan sepenuhnya ke jaringan langsung (Network Only)
   }
@@ -159,7 +163,8 @@ self.addEventListener('fetch', (event) => {
       return cache.match(event.request).then((cachedResponse) => {
         const fetchPromise = fetch(event.request)
           .then((networkResponse) => {
-            if (networkResponse && networkResponse.status === 200 && networkResponse.type !== 'opaque') {
+            const cc = (networkResponse && networkResponse.headers) ? String(networkResponse.headers.get('Cache-Control') || '').toLowerCase() : '';
+            if (networkResponse && networkResponse.status === 200 && networkResponse.type !== 'opaque' && !cc.includes('no-store') && !cc.includes('private')) {
               cache.put(event.request, networkResponse.clone());
             }
             return networkResponse;
@@ -182,5 +187,13 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('message', (event) => {
   if (event.data && event.data.action === 'skipWaiting') {
     self.skipWaiting();
+  } else if (event.data && event.data.action === 'clearDynamicCaches') {
+    event.waitUntil(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const reqs = await cache.keys();
+        const precacheSet = new Set(PRECACHE_ASSETS.map((p) => new URL(p, self.location.href).href));
+        await Promise.all(reqs.map((r) => (!precacheSet.has(r.url) ? cache.delete(r) : Promise.resolve())));
+      }).catch(() => {})
+    );
   }
 });

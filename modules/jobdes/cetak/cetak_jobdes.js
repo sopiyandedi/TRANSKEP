@@ -105,7 +105,10 @@
         </table>
     `;
 
-    var printHTML = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Uraian Tugas - ' + vm.selectedUser.nama + '</title></head><body>' + magicWrapper + '</body></html>';
+    var _escJob = (typeof window !== 'undefined' && typeof window.escHtml === 'function')
+        ? window.escHtml
+        : function(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); };
+    var printHTML = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Uraian Tugas - ' + _escJob(vm.selectedUser && vm.selectedUser.nama) + '</title></head><body>' + magicWrapper + '</body></html>';
 
     var iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
