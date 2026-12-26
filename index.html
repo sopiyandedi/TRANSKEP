@@ -62,10 +62,8 @@
     integrity="sha384-Emf5ZVIUiarAdhkgtqK+5/Z5qIvM6QoVrS+qAVtfyZVuD5lIHrac0me485+Antp0"
     crossorigin="anonymous"></script>
 
-  <!-- SheetJS (Excel Importer/Exporter) -->
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"
-    integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw"
-    crossorigin="anonymous"></script>
+  <!-- SheetJS 0.20.3 (Excel Importer/Exporter — Self-Hosted Patched) -->
+  <script defer src="vendor/xlsx.full.min.js?v=3.9.95"></script>
   <!-- Mammoth.js (.docx Word Parser) -->
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"
     integrity="sha384-nFoSjZIoH3CCp8W639jJyQkuPHinJ2NHe7on1xvlUA7SuGfJAfvMldrsoAVm6ECz"
@@ -101,7 +99,7 @@
         if (inflight[key]) return inflight[key];
         inflight[key] = new Promise(function (resolve, reject) {
           var s = document.createElement('script');
-          var ver = window.APP_BUILD_VER || '3.9.94';
+          var ver = window.APP_BUILD_VER || '3.9.95';
           s.src = spec.src + '?v=' + ver;
           s.async = true;
           s.onload = function () { resolve(); };
@@ -130,14 +128,14 @@
     crossorigin="anonymous">
 
   <!-- Pre-Compiled Tailwind CSS v3 (Static Zero-Runtime — Tahap 235) -->
-  <link rel="stylesheet" href="css/tailwind.min.css?v=3.9.94">
+  <link rel="stylesheet" href="css/tailwind.min.css?v=3.9.95">
 
   <!-- Modular Stylesheets (100% Identik dengan TRANSKEP Asli) -->
-  <link rel="stylesheet" href="css/stylesheet.css?v=3.9.94">
-  <link rel="stylesheet" href="css/mobile.css?v=3.9.94">
-  <link rel="stylesheet" href="css/animations.css?v=3.9.94">
-  <link rel="stylesheet" href="css/custom.css?v=3.9.94">
-  <link rel="stylesheet" href="css/sk_builder.css?v=3.9.94">
+  <link rel="stylesheet" href="css/stylesheet.css?v=3.9.95">
+  <link rel="stylesheet" href="css/mobile.css?v=3.9.95">
+  <link rel="stylesheet" href="css/animations.css?v=3.9.95">
+  <link rel="stylesheet" href="css/custom.css?v=3.9.95">
+  <link rel="stylesheet" href="css/sk_builder.css?v=3.9.95">
 
   <!-- TRANSKEP: Instant Anti-FOUC Session Guard & Pre-Load Form Submit Protection -->
   <script>
@@ -222,7 +220,7 @@
 
   <!-- TRANSKEP: Auto-Bust PWA Cache & Stale Service Worker Guard -->
   <script>
-    window.APP_BUILD_VER = '3.9.94';
+    window.APP_BUILD_VER = '3.9.95';
     (async function () {
       const CURRENT_APP_BUILD = 'transkep-v' + window.APP_BUILD_VER;
       if (localStorage.getItem('transkep_active_build') !== CURRENT_APP_BUILD) {
@@ -261,7 +259,7 @@
   <!-- KANVAS BACKGROUND ANIMASI PARTIKEL JARINGAN (INSTANT RENDER 0ms) -->
   <canvas id="loginParticleCanvas" style="z-index: -10 !important;"
     class="fixed inset-0 w-full h-full pointer-events-none opacity-40"></canvas>
-  <script src="dist/particles.min.js?v=3.9.94"></script>
+  <script src="dist/particles.min.js?v=3.9.95"></script>
 
   <!-- ========================================================= -->
   <!-- 1. SLOT LOGIN SECTION & RESET PASSWORD                   -->
@@ -502,8 +500,8 @@
   <!-- ========================================================= -->
   <!-- 4. TRANSKEP BUNDLED FRONTEND LOADER (Tahap 239)           -->
   <!-- ========================================================= -->
-  <script>const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.94';</script>
-  <script defer src="dist/boot.min.js?v=3.9.94"></script>
+  <script>const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.95';</script>
+  <script defer src="dist/boot.min.js?v=3.9.95"></script>
 
 </body>
 

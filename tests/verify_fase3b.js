@@ -88,7 +88,6 @@ assert(verParts[0] > 3 || (verParts[0] === 3 && (verParts[1] > 8 || (verParts[1]
 const sriAssets = [
   'vue@3.5.13/dist/vue.global.prod.js',
   'chart.js@4.6.1/dist/chart.umd.min.js',
-  'xlsx/0.18.5/xlsx.full.min.js',
   'mammoth/1.6.0/mammoth.browser.min.js',
   'firebasejs/10.14.1/firebase-app-compat.js',
   'firebasejs/10.14.1/firebase-app-check-compat.js',
@@ -104,6 +103,12 @@ for (const asset of sriAssets) {
   assert(/integrity="sha384-[A-Za-z0-9+/=]+"/.test(m[0]), `Missing SHA-384 integrity on ${asset}`);
   assert(/crossorigin="anonymous"/.test(m[0]), `Missing crossorigin="anonymous" on ${asset}`);
 }
+assert(indexHtml.includes('vendor/xlsx.full.min.js'), 'index.html must load self-hosted vendor/xlsx.full.min.js');
+assert(swJs.includes('./vendor/xlsx.full.min.js'), 'sw.js must precache ./vendor/xlsx.full.min.js');
+assert(fs.readFileSync('vendor/xlsx.full.min.js', 'utf8').includes('0.20.3'), 'vendor/xlsx.full.min.js must be >= 0.20.3');
+assert(fs.readFileSync('vendor/pdf.min.js', 'utf8').includes('4.10.38'), 'vendor/pdf.min.js must be pdfjs-dist 4.10.38');
+assert(fs.readFileSync('vendor/pdf.worker.min.mjs', 'utf8').includes('4.10.38'), 'vendor/pdf.worker.min.mjs must be pdfjs-dist 4.10.38');
+assert(fs.existsSync('vendor/forge.min.js') && fs.statSync('vendor/forge.min.js').size >= 295000, 'vendor/forge.min.js must be upgraded from 1.3.1 (281651 bytes) to >= 1.4.5');
 assert(fs.readFileSync('core/firebase.js', 'utf8').includes('AIzaSyBS64rl8AAwofd-tLfNTu_ibcFwHydiAgE'), 'core/firebase.js must use active Browser API Key ...HydiAgE');
 console.log(`[PASS] A4 (CDN version pinning, SHA-384 SRI, CSP object-src, PWA v${mTopVer[1]}) checks passed.`);
 
@@ -3956,6 +3961,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     const signerCtx158 = vm.createContext({
       console,
       Uint8Array,
+      Uint32Array,
+      ArrayBuffer,
       Array,
       Object,
       Date,
@@ -3966,6 +3973,8 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
       Error,
       Promise,
       Buffer,
+      navigator: { userAgent: 'Mozilla/5.0', appName: 'Netscape' },
+      crypto: crypto.webcrypto,
       atob: (s) => Buffer.from(s, 'base64').toString('binary'),
       btoa: (s) => Buffer.from(s, 'binary').toString('base64'),
       SkDocParser
@@ -4167,7 +4176,7 @@ vm.runInContext(fs.readFileSync('modules/pdf_viewer/pdf_viewer.js', 'utf8'), bro
     assert.ok(idxHtml158.includes('vendor/pdf.min.js'));
     assert.ok(buildManifest158.includes('modules/sk/sk_doc_parser.js'));
     assert.ok(swJs158.includes('./vendor/pdf.min.js'));
-    assert.ok(swJs158.includes('./vendor/pdf.worker.min.js'));
+    assert.ok(swJs158.includes('./vendor/pdf.worker.min.mjs'));
     assert.ok(swJs158.includes('./dist/app.min.js'));
     assert.ok(viewSk158.includes('skProtectAntiEdit'));
     assert.ok(viewSk158.includes('skUnmatchedMembers'));

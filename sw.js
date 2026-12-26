@@ -1,10 +1,10 @@
 // =========================================================================
 // FILE: sw.js (TRANSKEP Progressive Web App Service Worker)
 // DESKRIPSI: Offline Asset Caching, Fast Load & Network Pass-Through
-// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.93 - ST Firestore-Only & Cleanup 7 Legacy Sheets)
+// ENGINE: TRANSKEP PWA Engine v1.0.0 (Build: v3.9.95 - Patched Vendor Binaries & Security Hardening)
 // =========================================================================
 
-const CACHE_NAME = 'transkep-v3.9.94';
+const CACHE_NAME = 'transkep-v3.9.95';
 
 // Production Console Guard untuk Service Worker Thread (Tahap 238)
 (function () {
@@ -37,7 +37,8 @@ const PRECACHE_ASSETS = [
   './vendor/pdf-lib.min.js',
   './vendor/forge.min.js',
   './vendor/pdf.min.js',
-  './vendor/pdf.worker.min.js',
+  './vendor/pdf.worker.min.mjs',
+  './vendor/xlsx.full.min.js',
   './img/logo.png',
   './img/logo_pengadilan.png',
   './img/Logo_PA_Imy.png',
@@ -134,11 +135,12 @@ self.addEventListener('fetch', (event) => {
     reqUrl.pathname === '/' ||
     reqUrl.pathname.endsWith('/') ||
     reqUrl.pathname.endsWith('.js') ||
+    reqUrl.pathname.endsWith('.mjs') ||
     reqUrl.pathname.endsWith('.html') ||
     reqUrl.pathname.endsWith('.css')
   ) {
     event.respondWith(
-      fetch(event.request, (event.request.mode === 'navigate' || reqUrl.pathname.endsWith('/') || reqUrl.pathname.endsWith('.html') || reqUrl.pathname.endsWith('.css') || reqUrl.pathname.endsWith('.js')) ? { cache: 'no-cache' } : undefined)
+      fetch(event.request, (event.request.mode === 'navigate' || reqUrl.pathname.endsWith('/') || reqUrl.pathname.endsWith('.html') || reqUrl.pathname.endsWith('.css') || reqUrl.pathname.endsWith('.js') || reqUrl.pathname.endsWith('.mjs')) ? { cache: 'no-cache' } : undefined)
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200 && networkResponse.type !== 'opaque') {
             const clone = networkResponse.clone();

@@ -1472,7 +1472,7 @@ ${absXrefOffset}
           throw new Error('Pembaca PDF (pdf.js) atau Canvas browser belum tersedia untuk proses Flatten.');
         }
         if (global.pdfjsLib.GlobalWorkerOptions && !global.pdfjsLib.GlobalWorkerOptions.workerSrc) {
-          global.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+          global.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.mjs';
         }
 
         const loadingTask = global.pdfjsLib.getDocument({ data: inputBytes.slice(0), isEvalSupported: false });

@@ -1686,7 +1686,7 @@
   function configurePdfJsWorker() {
     if (typeof global.pdfjsLib !== 'undefined' && global.pdfjsLib.GlobalWorkerOptions) {
       if (!global.pdfjsLib.GlobalWorkerOptions.workerSrc) {
-        global.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+        global.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.mjs';
       }
     }
   }
