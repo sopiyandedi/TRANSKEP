@@ -350,12 +350,12 @@ body.light-mode {
     color: #475569 !important; /* Warna slate-600 agar tetap terbaca meski ada class opacity (contoh text-white/50) */
 }
 
-/* Memaksa elemen pudar di Dark Mode menjadi lebih solid di Light Mode agar bisa dibaca */
-.light-mode .opacity-10, 
-.light-mode .opacity-20, 
-.light-mode .opacity-30, 
-.light-mode .opacity-40, 
-.light-mode .opacity-50 {
+/* Memaksa elemen pudar di Dark Mode menjadi lebih solid di Light Mode agar bisa dibaca (kecuali animasi ping agar fade-out tetap mulus) */
+.light-mode .opacity-10:not(.animate-ping), 
+.light-mode .opacity-20:not(.animate-ping), 
+.light-mode .opacity-30:not(.animate-ping), 
+.light-mode .opacity-40:not(.animate-ping), 
+.light-mode .opacity-50:not(.animate-ping) {
     opacity: 0.8 !important; 
 }
 
@@ -1948,6 +1948,28 @@ body.light-mode {
 .light-mode #main-sidebar button[id^="nav-"].bg-gradient-to-r i {
     color: #0891b2 !important;
     filter: drop-shadow(0 0 6px rgba(8, 145, 178, 0.35)) !important;
+}
+
+/* 11I. Animasi Debaran Kartu Ketidakhadiran 100% Hadir di Light Mode (Biru Muda Transparan Tipis) */
+@keyframes tkLightPulseRing {
+    0% {
+        transform: scale(1);
+        opacity: 0.85;
+    }
+    75%, 100% {
+        transform: scale(1.65);
+        opacity: 0;
+    }
+}
+.light-mode .tk-hadir-trophy-badge {
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.18) !important;
+}
+.light-mode .tk-hadir-trophy-ring {
+    background-color: rgba(56, 189, 248, 0.14) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.42) !important;
+    box-shadow: 0 0 14px rgba(14, 165, 233, 0.15) !important;
+    opacity: 1;
+    animation: tkLightPulseRing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite !important;
 }
 
 /* =========================================================================

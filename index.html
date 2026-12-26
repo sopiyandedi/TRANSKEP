@@ -102,7 +102,7 @@
         if (inflight[key]) return inflight[key];
         inflight[key] = new Promise(function (resolve, reject) {
           var s = document.createElement('script');
-          var ver = window.APP_BUILD_VER || '3.9.92';
+          var ver = window.APP_BUILD_VER || '3.9.93';
           s.src = spec.src + '?v=' + ver;
           s.async = true;
           s.onload = function () { resolve(); };
@@ -131,14 +131,14 @@
     crossorigin="anonymous">
 
   <!-- Pre-Compiled Tailwind CSS v3 (Static Zero-Runtime — Tahap 235) -->
-  <link rel="stylesheet" href="css/tailwind.min.css?v=3.9.92">
+  <link rel="stylesheet" href="css/tailwind.min.css?v=3.9.93">
 
   <!-- Modular Stylesheets (100% Identik dengan TRANSKEP Asli) -->
-  <link rel="stylesheet" href="css/stylesheet.css?v=3.9.92">
-  <link rel="stylesheet" href="css/mobile.css?v=3.9.92">
-  <link rel="stylesheet" href="css/animations.css?v=3.9.92">
-  <link rel="stylesheet" href="css/custom.css?v=3.9.92">
-  <link rel="stylesheet" href="css/sk_builder.css?v=3.9.92">
+  <link rel="stylesheet" href="css/stylesheet.css?v=3.9.93">
+  <link rel="stylesheet" href="css/mobile.css?v=3.9.93">
+  <link rel="stylesheet" href="css/animations.css?v=3.9.93">
+  <link rel="stylesheet" href="css/custom.css?v=3.9.93">
+  <link rel="stylesheet" href="css/sk_builder.css?v=3.9.93">
 
   <!-- TRANSKEP: Instant Anti-FOUC Session Guard & Pre-Load Form Submit Protection -->
   <script>
@@ -223,7 +223,7 @@
 
   <!-- TRANSKEP: Auto-Bust PWA Cache & Stale Service Worker Guard -->
   <script>
-    window.APP_BUILD_VER = '3.9.92';
+    window.APP_BUILD_VER = '3.9.93';
     (async function () {
       const CURRENT_APP_BUILD = 'transkep-v' + window.APP_BUILD_VER;
       if (localStorage.getItem('transkep_active_build') !== CURRENT_APP_BUILD) {
@@ -262,7 +262,7 @@
   <!-- KANVAS BACKGROUND ANIMASI PARTIKEL JARINGAN (INSTANT RENDER 0ms) -->
   <canvas id="loginParticleCanvas" style="z-index: -10 !important;"
     class="fixed inset-0 w-full h-full pointer-events-none opacity-40"></canvas>
-  <script src="dist/particles.min.js?v=3.9.92"></script>
+  <script src="dist/particles.min.js?v=3.9.93"></script>
 
   <!-- ========================================================= -->
   <!-- 1. SLOT LOGIN SECTION & RESET PASSWORD                   -->
@@ -503,8 +503,8 @@
   <!-- ========================================================= -->
   <!-- 4. TRANSKEP BUNDLED FRONTEND LOADER (Tahap 239)           -->
   <!-- ========================================================= -->
-  <script>const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.92';</script>
-  <script defer src="dist/boot.min.js?v=3.9.92"></script>
+  <script>const APP_BUILD_VER = window.APP_BUILD_VER || '3.9.93';</script>
+  <script defer src="dist/boot.min.js?v=3.9.93"></script>
 
 </body>
 
